@@ -18,32 +18,36 @@ BOOT="$ROOT/04_upstream_ro/bootloader/author"
 FIT="$ROOT/05_images/fit.itb"
 ROOTFS="$ROOT/05_images/rootfs"
 IMG="$ROOT/05_images/sd.img"
+TMP="$ROOT/tmp/image-build"
+FAT_IMG="$TMP/fat.img"
+ROOT_IMG="$TMP/root.img"
 
 for file in "$BOOT/boot.bin" "$BOOT/u-boot.img" "$FIT" "$ROOTFS/bin/busybox"; do
   [ -f "$file" ] || { echo "ERROR: missing ${file}" >&2; exit 1; }
 done
 
-rm -f "$IMG"
-dd if=/dev/zero of="$IMG" bs=1M count="$IMAGE_SIZE_MB" status=none
+mkdir -p "$TMP"
+rm -f "$FAT_IMG" "$ROOT_IMG" "$IMG"
 
+dd if=/dev/zero of="$FAT_IMG" bs=512 count="$FAT_SECTORS" status=none
+mkfs.vfat -n "$FAT_LABEL" "$FAT_IMG" >/dev/null
+mcopy -i "$FAT_IMG" "$BOOT/boot.bin" ::boot.bin
+mcopy -i "$FAT_IMG" "$BOOT/u-boot.img" ::u-boot.img
+mcopy -i "$FAT_IMG" "$SCRIPT_DIR/08_uenv.txt" ::uEnv.txt
+mcopy -i "$FAT_IMG" "$FIT" ::fit.itb
+
+ROOT_MB=$((IMAGE_SIZE_MB - EXT4_START_SECTOR / 2048))
+dd if=/dev/zero of="$ROOT_IMG" bs=1M count="$ROOT_MB" status=none
+mkfs.ext4 -F -q -L "$ROOT_LABEL" -b 4096 -d "$ROOTFS" "$ROOT_IMG"
+
+dd if=/dev/zero of="$IMG" bs=1M count="$IMAGE_SIZE_MB" status=none
 sfdisk "$IMG" >/dev/null <<EOF
 label: dos
 start=${FAT_START_SECTOR}, size=${FAT_SECTORS}, type=c, bootable
 start=${EXT4_START_SECTOR}, type=83
 EOF
 
-FAT_OFFSET=$((FAT_START_SECTOR * 512))
-EXT4_OFFSET=$((EXT4_START_SECTOR * 512))
-
-mkfs.vfat --offset "$FAT_START_SECTOR" -n "$FAT_LABEL" "$IMG" "$FAT_SECTORS" >/dev/null
-mcopy -i "$IMG@@${FAT_OFFSET}" "$BOOT/boot.bin" ::boot.bin
-mcopy -i "$IMG@@${FAT_OFFSET}" "$BOOT/u-boot.img" ::u-boot.img
-mcopy -i "$IMG@@${FAT_OFFSET}" "$SCRIPT_DIR/08_uenv.txt" ::uEnv.txt
-mcopy -i "$IMG@@${FAT_OFFSET}" "$FIT" ::fit.itb
-
-EXT4_BYTES=$((IMAGE_SIZE_MB * 1024 * 1024 - EXT4_OFFSET))
-EXT4_BLOCKS=$((EXT4_BYTES / 4096))
-mkfs.ext4 -F -q -L "$ROOT_LABEL" -b 4096 -E "offset=${EXT4_OFFSET}" \
-  -d "$ROOTFS" "$IMG" "$EXT4_BLOCKS"
+dd if="$FAT_IMG" of="$IMG" bs=512 seek="$FAT_START_SECTOR" conv=notrunc status=none
+dd if="$ROOT_IMG" of="$IMG" bs=512 seek="$EXT4_START_SECTOR" conv=notrunc status=none
 
 echo "OK: sd.img $(wc -c < "$IMG") bytes"
