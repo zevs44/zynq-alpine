@@ -18,9 +18,10 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 
 ROOT="${1:-.}"
 WORK="$ROOT/tmp/qemu"
-ROOTFS="$WORK/rootfs"
 LOG="$ROOT/05_images/qemu/qemu-smoke.log"
 MINIROOTFS="$ROOT/04_upstream_ro/alpine/${ALPINE_MINIROOTFS}"
+BUILT_ROOTFS="$ROOT/05_images/rootfs"
+ROOTFS="$WORK/rootfs"
 
 die() {
   echo "ERROR: $*" >&2
@@ -30,14 +31,21 @@ die() {
 QEMU_BIN=$(command -v qemu-arm-static 2>/dev/null || command -v qemu-arm 2>/dev/null || true)
 [ -n "$QEMU_BIN" ] || die "qemu-arm is missing"
 
-if [ ! -f "$MINIROOTFS" ]; then
-  sh "$SCRIPT_DIR/01_fetch_sources.sh" "$ROOT/04_upstream_ro/alpine"
-fi
-
 mkdir -p "$ROOT/05_images/qemu"
-rm -rf "$ROOTFS"
-mkdir -p "$ROOTFS"
-tar -xzf "$MINIROOTFS" -C "$ROOTFS"
+
+if [ -d "$BUILT_ROOTFS" ]; then
+  ROOTFS="$BUILT_ROOTFS"
+  [ -f "$ROOTFS/boot/initramfs-lts" ] || die "missing initramfs in ${ROOTFS}"
+  find "$ROOTFS/lib/modules" -name "sdhci-of-arasan.ko*" | grep -q . \
+    || die "missing sdhci-of-arasan module in ${ROOTFS}"
+else
+  if [ ! -f "$MINIROOTFS" ]; then
+    sh "$SCRIPT_DIR/01_fetch_sources.sh" "$ROOT/04_upstream_ro/alpine"
+  fi
+  rm -rf "$ROOTFS"
+  mkdir -p "$ROOTFS"
+  tar -xzf "$MINIROOTFS" -C "$ROOTFS"
+fi
 
 cp "$QEMU_BIN" "$ROOTFS/usr/bin/qemu-arm"
 

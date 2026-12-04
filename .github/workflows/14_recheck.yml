@@ -40,9 +40,9 @@ jobs:
           sha="$(gh run view "$RUN_ID" --json headSha --jq '.headSha')"
           test -n "$sha"
           short="${sha:0:7}"
-          mkdir -p "$WORK" 05_images
-          gh run download "$RUN_ID" -n "kernel-${short}" -D 05_images/kernel
-          gh run download "$RUN_ID" -n "dtb-${short}" -D 05_images/dts
+          mkdir -p "$WORK" 05_images/rootfs
+          gh run download "$RUN_ID" -n "rootfs-${short}" -D 05_images
+          tar -C 05_images/rootfs -xzf 05_images/rootfs.tar.gz
 
       - name: 1.3 prepare check tools
         run: |

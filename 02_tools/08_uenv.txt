@@ -1,0 +1,2 @@
+bootargs=console=ttyPS0,115200 root=/dev/mmcblk0p2 rw rootwait
+uenvcmd=load mmc 0 0x4000000 fit.itb; bootm 0x4000000

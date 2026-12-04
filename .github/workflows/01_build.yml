@@ -4,8 +4,8 @@ name: 01 build
 # W-07: задания идут по ролям — 01 lint → 02 build → 03 qemu smoke → 04 release.
 # W-09: шаги внутри задания нумеруются <номер задания>.<порядок>.
 # W-12: линт и проверки проекта идут до сборки.
-# W-15: проверка запуском — qemu-user: Alpine armv7 в chroot; конвейер
-# 14 recheck повторяет её на артефакте завершённого прогона.
+# W-15: проверка запуском — qemu-user на собранном корне; 14 recheck
+# повторяет её на артефакте завершённого прогона.
 # W-16: qemu-user не проверяет ядро, загрузчик, NAND и Ethernet —
 # это делает плата.
 
@@ -83,7 +83,7 @@ jobs:
     name: 02 build
     needs: lint
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: 2.1 checkout
         uses: actions/checkout@v7
@@ -126,21 +126,64 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sh 02_tools/04_verify_kernel.sh .
 
-      - name: 2.8 upload dtb
+      - name: 2.8 setup qemu
+        uses: docker/setup-qemu-action@v3
+
+      - name: 2.9 build rootfs
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          docker run --rm --platform linux/arm/v7 \
+            -v "$PWD:/src" -w /src alpine:3.25 \
+            sh 02_tools/06_build_rootfs.sh
+
+      - name: 2.10 build fit
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          sudo apt-get install -y -qq u-boot-tools
+          sh 02_tools/07_build_fit.sh .
+
+      - name: 2.11 build sd image
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          sudo apt-get install -y -qq dosfstools mtools e2fsprogs fdisk
+          sh 02_tools/08_build_sd_image.sh .
+
+      - name: 2.12 verify sd image
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          sh 02_tools/09_verify_sd_image.sh .
+
+      - name: 2.13 pack rootfs
+        run: |
+          set -euo pipefail
+          tar -C 05_images/rootfs -czf 05_images/rootfs.tar.gz .
+
+      - name: 2.14 upload rootfs
         uses: actions/upload-artifact@v7
         with:
-          name: dtb-${{ env.SHORT_SHA }}
-          path: 05_images/dts/
+          name: rootfs-${{ env.SHORT_SHA }}
+          path: 05_images/rootfs.tar.gz
           retention-days: 14
 
-      - name: 2.9 upload kernel
+      - name: 2.15 pack sd image
+        run: |
+          set -euo pipefail
+          gzip -9 -c 05_images/sd.img > "05_images/sd-${SHORT_SHA}.img.gz"
+          sha256sum "05_images/sd-${SHORT_SHA}.img.gz" > "05_images/sd-${SHORT_SHA}.img.gz.sha256"
+      - name: 2.16 upload sd artifact
         uses: actions/upload-artifact@v7
         with:
-          name: kernel-${{ env.SHORT_SHA }}
-          path: 05_images/kernel/
+          name: sd-${{ env.SHORT_SHA }}
+          path: |
+            05_images/sd-${{ env.SHORT_SHA }}.img.gz
+            05_images/sd-${{ env.SHORT_SHA }}.img.gz.sha256
           retention-days: 14
 
-      - name: 2.10 upload report
+      - name: 2.17 upload report
         if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -161,17 +204,17 @@ jobs:
       - name: 3.2 short sha
         run: echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
 
-      - name: 3.3 download kernel
+      - name: 3.3 download rootfs
         uses: actions/download-artifact@v8
         with:
-          name: kernel-${{ env.SHORT_SHA }}
-          path: 05_images/kernel
+          name: rootfs-${{ env.SHORT_SHA }}
+          path: 05_images
 
-      - name: 3.4 download dtb
-        uses: actions/download-artifact@v8
-        with:
-          name: dtb-${{ env.SHORT_SHA }}
-          path: 05_images/dts
+      - name: 3.4 unpack rootfs
+        run: |
+          set -euo pipefail
+          mkdir -p 05_images/rootfs
+          tar -C 05_images/rootfs -xzf 05_images/rootfs.tar.gz
 
       - name: 3.5 qemu smoke
         run: |

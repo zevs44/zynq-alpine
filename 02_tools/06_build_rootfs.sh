@@ -1,0 +1,64 @@
+#!/bin/sh
+# 06_build_rootfs.sh — build the Alpine armv7 root filesystem (runs in armv7 Alpine).
+#
+# Usage (inside the armv7 container): 02_tools/06_build_rootfs.sh [project_root]
+# Inputs: 04_upstream_ro/alpine minirootfs and 05_images/kernel modules.
+# Output: 05_images/rootfs with packages, services and initramfs.
+#
+# Messages are printed in English (W-41); comments stay in the project language.
+
+set -eu
+
+SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=01_sources.env
+. "$SCRIPT_DIR/01_sources.env"
+# shellcheck source=03_kernel.env
+. "$SCRIPT_DIR/03_kernel.env"
+
+ROOT="${1:-.}"
+MINIROOTFS="$ROOT/04_upstream_ro/alpine/${ALPINE_MINIROOTFS}"
+ROOTFS="$ROOT/05_images/rootfs"
+
+die() {
+  echo "ERROR: $*" >&2
+  exit 1
+}
+
+[ -f "$MINIROOTFS" ] || die "missing ${MINIROOTFS}"
+[ -d "$ROOT/05_images/kernel" ] || die "missing 05_images/kernel"
+
+rm -rf "$ROOTFS"
+mkdir -p "$ROOTFS"
+tar -xzf "$MINIROOTFS" -C "$ROOTFS"
+
+cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
+
+echo "installing packages"
+chroot "$ROOTFS" /sbin/apk update --no-progress
+chroot "$ROOTFS" /sbin/apk add --no-progress \
+  "linux-lts=${KERNEL_PACKAGE_VERSION}" \
+  dropbear ifupdown-ng e2fsprogs mtd-utils mtd-utils-ubi mkinitfs
+
+echo "configuring the system"
+printf '%s\n' "zynq-alpine" > "$ROOTFS/etc/hostname"
+cat > "$ROOTFS/etc/network/interfaces" <<'EOF'
+auto lo
+iface lo inet loopback
+
+auto eth0
+iface eth0 inet dhcp
+EOF
+if ! grep -q "ttyPS0" "$ROOTFS/etc/inittab"; then
+  echo "ttyPS0::respawn:/sbin/getty -L ttyPS0 115200 vt100" >> "$ROOTFS/etc/inittab"
+fi
+chroot "$ROOTFS" /bin/sh -c "echo 'root:alpine' | chpasswd"
+chroot "$ROOTFS" rc-update add networking default
+chroot "$ROOTFS" rc-update add dropbear default
+
+echo "building initramfs"
+mkdir -p "$ROOTFS/etc/mkinitfs"
+printf '%s\n' 'features="base mmc ext4"' > "$ROOTFS/etc/mkinitfs/mkinitfs.conf"
+chroot "$ROOTFS" mkinitfs -o /boot/initramfs-lts
+
+[ -s "$ROOTFS/boot/initramfs-lts" ] || die "initramfs was not built"
+echo "OK: rootfs built, initramfs $(wc -c < "$ROOTFS/boot/initramfs-lts") bytes"
