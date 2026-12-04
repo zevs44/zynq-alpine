@@ -1,11 +1,11 @@
 name: 01 build
 
 # Конвейер сборки образа Alpine для Antminer S9.
-# W-07: группы шагов идут по порядку — 1 lint, 2 build, 3 artifacts.
+# W-07: группы шагов по ролям — 1 lint, 2 build, 3 verify, 4 release.
 # W-12: линт и проверки проекта идут до скачивания и сборки.
-# W-15: проверка запуском (chroot armv7 под qemu-user) добавляется вместе
-# с корневой файловой системой.
-# W-16: конвейер не проверяет загрузчик, NAND и Ethernet — это делает плата.
+# W-15: проверка запуском — qemu-system-arm до консоли; конвейер 14 recheck
+# повторяет её на артефакте завершённого прогона.
+# W-16: qemu не проверяет загрузчик, NAND и Ethernet — это делает плата.
 
 on:
   push:
@@ -98,25 +98,34 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sh 02_tools/04_verify_kernel.sh .
 
-      - name: 3.1 upload dtb
+      - name: 2.6 upload dtb
         uses: actions/upload-artifact@v7
         with:
           name: dtb-${{ github.sha }}
           path: 05_images/dts/
           retention-days: 14
 
-      - name: 3.2 upload kernel
+      - name: 2.7 upload kernel
         uses: actions/upload-artifact@v7
         with:
           name: kernel-${{ github.sha }}
           path: 05_images/kernel/
           retention-days: 14
 
-      - name: 3.3 upload report
+      - name: 3.1 qemu smoke
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          sudo apt-get install -y -qq qemu-system-arm cpio
+          sh 02_tools/05_qemu_smoke.sh .
+
+      - name: 3.2 upload report
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: build-reports-${{ github.sha }}
-          path: tmp/build-report.txt
+          path: |
+            tmp/build-report.txt
+            05_images/qemu/qemu-smoke.log
           retention-days: 30
           if-no-files-found: ignore
