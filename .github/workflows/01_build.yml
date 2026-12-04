@@ -1,8 +1,9 @@
 name: 01 build
 
 # Конвейер сборки образа Alpine для Antminer S9.
-# W-07: группы шагов по ролям — 1 lint, 2 build, 3 verify, 4 release.
-# W-12: линт и проверки проекта идут до скачивания и сборки.
+# W-07: задания идут по ролям — 01 lint → 02 build → 03 qemu smoke → 04 release.
+# W-09: шаги внутри задания нумеруются <номер задания>.<порядок>.
+# W-12: линт и проверки проекта идут до сборки.
 # W-15: проверка запуском — qemu-system-arm до консоли; конвейер 14 recheck
 # повторяет её на артефакте завершённого прогона.
 # W-16: qemu не проверяет загрузчик, NAND и Ethernet — это делает плата.
@@ -23,9 +24,10 @@ env:
   BUILD_LOG: tmp/build-report.txt
 
 jobs:
-  build:
+  lint:
+    name: 01 lint
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
     steps:
       - name: 1.1 checkout
         uses: actions/checkout@v7
@@ -64,13 +66,32 @@ jobs:
             "https://x-access-token:${TOKEN}@github.com/zevs44/ai-standards.git" .standards
           node .standards/scripts/check_all.js .
 
-      - name: 2.1 fetch sources
+      - name: 1.5 upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lint-reports-${{ github.sha }}
+          path: tmp/build-report.txt
+          retention-days: 30
+          if-no-files-found: ignore
+
+  build:
+    name: 02 build
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 2.1 checkout
+        uses: actions/checkout@v7
+
+      - name: 2.2 fetch sources
         run: |
           set -euo pipefail
+          mkdir -p tmp
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sh 02_tools/01_fetch_sources.sh
 
-      - name: 2.2 build dtb
+      - name: 2.3 build dtb
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
@@ -80,50 +101,82 @@ jobs:
           dtc -I dts -O dtb -o 05_images/dts/zynq_antminer_s9.dtb \
             05_images/dts/zynq_antminer_s9.dts
 
-      - name: 2.3 verify dtb
+      - name: 2.4 verify dtb
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sh 02_tools/02_verify_dtb.sh 05_images/dts/zynq_antminer_s9.dtb
 
-      - name: 2.4 prepare kernel
+      - name: 2.5 prepare kernel
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sh 02_tools/03_prepare_kernel.sh .
 
-      - name: 2.5 verify kernel
+      - name: 2.6 verify kernel
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sh 02_tools/04_verify_kernel.sh .
 
-      - name: 2.6 upload dtb
+      - name: 2.7 upload dtb
         uses: actions/upload-artifact@v7
         with:
           name: dtb-${{ github.sha }}
           path: 05_images/dts/
           retention-days: 14
 
-      - name: 2.7 upload kernel
+      - name: 2.8 upload kernel
         uses: actions/upload-artifact@v7
         with:
           name: kernel-${{ github.sha }}
           path: 05_images/kernel/
           retention-days: 14
 
-      - name: 3.1 qemu smoke
-        run: |
-          set -euo pipefail
-          exec > >(tee -a "$BUILD_LOG") 2>&1
-          sudo apt-get install -y -qq qemu-system-arm cpio
-          sh 02_tools/05_qemu_smoke.sh .
-
-      - name: 3.2 upload report
+      - name: 2.9 upload report
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: build-reports-${{ github.sha }}
+          path: tmp/build-report.txt
+          retention-days: 30
+          if-no-files-found: ignore
+
+  verify:
+    name: 03 qemu smoke
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 3.1 checkout
+        uses: actions/checkout@v7
+
+      - name: 3.2 download kernel
+        uses: actions/download-artifact@v8
+        with:
+          name: kernel-${{ github.sha }}
+          path: 05_images/kernel
+
+      - name: 3.3 download dtb
+        uses: actions/download-artifact@v8
+        with:
+          name: dtb-${{ github.sha }}
+          path: 05_images/dts
+
+      - name: 3.4 qemu smoke
+        run: |
+          set -euo pipefail
+          mkdir -p tmp
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq device-tree-compiler qemu-system-arm cpio
+          sh 02_tools/05_qemu_smoke.sh .
+
+      - name: 3.5 upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: verify-reports-${{ github.sha }}
           path: |
             tmp/build-report.txt
             05_images/qemu/qemu-smoke.log

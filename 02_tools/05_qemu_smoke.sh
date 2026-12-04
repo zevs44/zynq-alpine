@@ -25,7 +25,6 @@ WORK="$ROOT/tmp/qemu"
 ROOTFS="$WORK/rootfs"
 LOG="$ROOT/05_images/qemu/qemu-smoke.log"
 KERNEL="$ART/vmlinuz-lts"
-DTB="$ART/${DTS_PROJECT_NAME}.dtb"
 
 die() {
   echo "ERROR: $*" >&2
