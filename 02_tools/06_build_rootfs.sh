@@ -62,7 +62,8 @@ chroot "$ROOTFS" rc-update add dropbear default
 echo "building initramfs"
 mkdir -p "$ROOTFS/etc/mkinitfs"
 printf '%s\n' 'features="base mmc ext4"' > "$ROOTFS/etc/mkinitfs/mkinitfs.conf"
-chroot "$ROOTFS" mkinitfs -o /boot/initramfs-lts
+release="$(cat "$ROOTFS/usr/share/kernel/lts/kernel.release")"
+chroot "$ROOTFS" mkinitfs -k "$release" -o /boot/initramfs-lts
 
 [ -s "$ROOTFS/boot/initramfs-lts" ] || die "initramfs was not built"
 echo "OK: rootfs built, initramfs $(wc -c < "$ROOTFS/boot/initramfs-lts") bytes"
