@@ -39,9 +39,10 @@ jobs:
           set -euo pipefail
           sha="$(gh run view "$RUN_ID" --json headSha --jq '.headSha')"
           test -n "$sha"
+          short="${sha:0:7}"
           mkdir -p "$WORK" 05_images
-          gh run download "$RUN_ID" -n "kernel-${sha}" -D 05_images/kernel
-          gh run download "$RUN_ID" -n "dtb-${sha}" -D 05_images/dts
+          gh run download "$RUN_ID" -n "kernel-${short}" -D 05_images/kernel
+          gh run download "$RUN_ID" -n "dtb-${short}" -D 05_images/dts
 
       - name: 1.3 prepare check tools
         run: |

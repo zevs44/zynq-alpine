@@ -32,7 +32,10 @@ jobs:
       - name: 1.1 checkout
         uses: actions/checkout@v7
 
-      - name: 1.2 lint scripts
+      - name: 1.2 short sha
+        run: echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
+
+      - name: 1.3 lint scripts
         run: |
           set -euo pipefail
           mkdir -p tmp
@@ -44,7 +47,7 @@ jobs:
           tar -xJf "/tmp/${archive}" -C /tmp
           /tmp/shellcheck-v${SHELLCHECK_VERSION}/shellcheck -P SCRIPTDIR -S warning 02_tools/*.sh
 
-      - name: 1.3 lint workflows
+      - name: 1.4 lint workflows
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
@@ -55,7 +58,7 @@ jobs:
           tar -xzf "/tmp/${archive}" -C /tmp actionlint
           /tmp/actionlint -color
 
-      - name: 1.4 check project
+      - name: 1.5 check project
         env:
           TOKEN: ${{ secrets.STANDARDS_TOKEN }}
         run: |
@@ -66,11 +69,11 @@ jobs:
             "https://x-access-token:${TOKEN}@github.com/zevs44/ai-standards.git" .standards
           node .standards/scripts/check_all.js .
 
-      - name: 1.5 upload report
+      - name: 1.6 upload report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: lint-reports-${{ github.sha }}
+          name: lint-reports-${{ env.SHORT_SHA }}
           path: tmp/build-report.txt
           retention-days: 30
           if-no-files-found: ignore
@@ -84,14 +87,17 @@ jobs:
       - name: 2.1 checkout
         uses: actions/checkout@v7
 
-      - name: 2.2 fetch sources
+      - name: 2.2 short sha
+        run: echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
+
+      - name: 2.3 fetch sources
         run: |
           set -euo pipefail
           mkdir -p tmp
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sh 02_tools/01_fetch_sources.sh
 
-      - name: 2.3 build dtb
+      - name: 2.4 build dtb
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
@@ -101,43 +107,43 @@ jobs:
           dtc -I dts -O dtb -o 05_images/dts/zynq_antminer_s9.dtb \
             05_images/dts/zynq_antminer_s9.dts
 
-      - name: 2.4 verify dtb
+      - name: 2.5 verify dtb
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sh 02_tools/02_verify_dtb.sh 05_images/dts/zynq_antminer_s9.dtb
 
-      - name: 2.5 prepare kernel
+      - name: 2.6 prepare kernel
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sh 02_tools/03_prepare_kernel.sh .
 
-      - name: 2.6 verify kernel
+      - name: 2.7 verify kernel
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sh 02_tools/04_verify_kernel.sh .
 
-      - name: 2.7 upload dtb
+      - name: 2.8 upload dtb
         uses: actions/upload-artifact@v7
         with:
-          name: dtb-${{ github.sha }}
+          name: dtb-${{ env.SHORT_SHA }}
           path: 05_images/dts/
           retention-days: 14
 
-      - name: 2.8 upload kernel
+      - name: 2.9 upload kernel
         uses: actions/upload-artifact@v7
         with:
-          name: kernel-${{ github.sha }}
+          name: kernel-${{ env.SHORT_SHA }}
           path: 05_images/kernel/
           retention-days: 14
 
-      - name: 2.9 upload report
+      - name: 2.10 upload report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: build-reports-${{ github.sha }}
+          name: build-reports-${{ env.SHORT_SHA }}
           path: tmp/build-report.txt
           retention-days: 30
           if-no-files-found: ignore
@@ -151,19 +157,22 @@ jobs:
       - name: 3.1 checkout
         uses: actions/checkout@v7
 
-      - name: 3.2 download kernel
+      - name: 3.2 short sha
+        run: echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
+
+      - name: 3.3 download kernel
         uses: actions/download-artifact@v8
         with:
-          name: kernel-${{ github.sha }}
+          name: kernel-${{ env.SHORT_SHA }}
           path: 05_images/kernel
 
-      - name: 3.3 download dtb
+      - name: 3.4 download dtb
         uses: actions/download-artifact@v8
         with:
-          name: dtb-${{ github.sha }}
+          name: dtb-${{ env.SHORT_SHA }}
           path: 05_images/dts
 
-      - name: 3.4 qemu smoke
+      - name: 3.5 qemu smoke
         run: |
           set -euo pipefail
           mkdir -p tmp
@@ -172,11 +181,11 @@ jobs:
           sudo apt-get install -y -qq device-tree-compiler qemu-system-arm cpio
           sh 02_tools/05_qemu_smoke.sh .
 
-      - name: 3.5 upload report
+      - name: 3.6 upload report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: verify-reports-${{ github.sha }}
+          name: verify-reports-${{ env.SHORT_SHA }}
           path: |
             tmp/build-report.txt
             05_images/qemu/qemu-smoke.log
