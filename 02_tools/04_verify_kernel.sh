@@ -4,6 +4,10 @@
 # Usage: 02_tools/04_verify_kernel.sh [project_root]
 # One input, one exit code: 0 — artifacts are valid, 1 — finding.
 #
+# The stock kernel is used for SD boot: the 16 MiB FAT partition is the limit.
+# The NAND kernel partition is 10 MiB; the stock image exceeds it, so NAND
+# needs compression or a smaller kernel — reported, not failed (W-16).
+#
 # Messages are printed in English (W-41); comments stay in the project language.
 
 set -eu
@@ -33,9 +37,11 @@ done
 if [ -f "$VMLINUZ" ]; then
   size="$(wc -c < "$VMLINUZ")"
   echo "vmlinuz-lts: ${size} bytes"
-  if [ "$size" -ge 10485760 ]; then
-    echo "ERROR: kernel does not fit the 10 MiB NAND partition"
+  if [ "$size" -ge 16777216 ]; then
+    echo "ERROR: kernel does not fit the 16 MiB FAT boot partition"
     fail=1
+  elif [ "$size" -ge 10485760 ]; then
+    echo "NOTE: kernel exceeds the 10 MiB NAND partition; NAND needs compression or a smaller kernel"
   fi
 fi
 
@@ -50,10 +56,13 @@ fi
 if [ -f "$MODULES" ]; then
   listing="$(tar -tzf "$MODULES")"
   for module in macb sdhci-of-arasan ubi ubifs; do
-    if ! printf '%s\n' "$listing" | grep -q "/${module}.ko"; then
-      echo "ERROR: module not present: ${module}"
-      fail=1
-    fi
+    case "$listing" in
+      *"/${module}.ko"*) ;;
+      *)
+        echo "ERROR: module not present: ${module}"
+        fail=1
+        ;;
+    esac
   done
 fi
 
