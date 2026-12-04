@@ -36,8 +36,12 @@ cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
 echo "installing packages"
 chroot "$ROOTFS" /sbin/apk update --no-progress
 chroot "$ROOTFS" /sbin/apk add --no-progress \
-  "linux-lts=${KERNEL_PACKAGE_VERSION}" \
-  dropbear ifupdown-ng e2fsprogs mtd-utils mtd-utils-ubi mkinitfs
+  openrc dropbear ifupdown-ng e2fsprogs mtd-utils mtd-utils-ubi mkinitfs
+
+echo "installing kernel modules"
+mkdir -p "$ROOTFS/lib/modules" "$ROOTFS/usr/share/kernel/lts"
+tar -C "$ROOTFS/lib/modules" -xzf "$ROOT/05_images/kernel/modules.tar.gz"
+cp "$ROOT/05_images/kernel/kernel.release" "$ROOTFS/usr/share/kernel/lts/kernel.release"
 
 echo "configuring the system"
 printf '%s\n' "zynq-alpine" > "$ROOTFS/etc/hostname"
