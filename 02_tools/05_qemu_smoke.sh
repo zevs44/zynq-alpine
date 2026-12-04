@@ -42,6 +42,7 @@ tar -xzf "$MINIROOTFS" -C "$ROOTFS"
 cp "$QEMU_STATIC" "$ROOTFS/usr/bin/qemu-arm-static"
 
 set +e
+# shellcheck disable=SC2024 # the log file is written by the current user
 sudo chroot "$ROOTFS" /usr/bin/qemu-arm-static /bin/sh -c \
   'echo "QEMU-SMOKE: userspace booted"; /bin/busybox | head -n 1; apk --version' \
   > "$LOG" 2>&1
