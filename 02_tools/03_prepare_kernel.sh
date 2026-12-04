@@ -56,9 +56,6 @@ fi
 
 cp "$EXTRACT/boot/vmlinuz-lts" "$ART/vmlinuz-lts"
 cp "$ROOT/05_images/dts/${DTS_PROJECT_NAME}.dtb" "$ART/${DTS_PROJECT_NAME}.dtb"
-if [ -f "$EXTRACT/boot/dtbs-lts/zynq-zed.dtb" ]; then
-  cp "$EXTRACT/boot/dtbs-lts/zynq-zed.dtb" "$ART/zynq_zed.dtb"
-fi
 cp "$EXTRACT/usr/share/kernel/lts/kernel.release" "$ART/kernel.release"
 tar -C "$EXTRACT/lib/modules" -czf "$ART/modules.tar.gz" .
 
