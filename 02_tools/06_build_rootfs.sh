@@ -60,7 +60,7 @@ chroot "$ROOTFS" rc-update add networking default
 chroot "$ROOTFS" rc-update add dropbear default
 
 echo "building initramfs"
-mkdir -p "$ROOTFS/etc/mkinitfs"
+mkdir -p "$ROOTFS/boot" "$ROOTFS/etc/mkinitfs"
 printf '%s\n' 'features="base mmc ext4"' > "$ROOTFS/etc/mkinitfs/mkinitfs.conf"
 release="$(cat "$ROOTFS/usr/share/kernel/lts/kernel.release")"
 chroot "$ROOTFS" mkinitfs -k "$release" -o /boot/initramfs-lts
