@@ -10,6 +10,7 @@ tmp/
 
 # Результаты сборки (восстанавливаются конвейером)
 05_images/dts/
+05_images/kernel/
 05_images/*.img
 05_images/*.itb
 05_images/*.ubi

@@ -18,12 +18,12 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  BUILD_LOG: build/build-report.txt
+  BUILD_LOG: tmp/build-report.txt
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: 1.1 checkout
         uses: actions/checkout@v7
@@ -31,7 +31,7 @@ jobs:
       - name: 2.1 fetch sources
         run: |
           set -euo pipefail
-          mkdir -p build
+          mkdir -p tmp
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sh 02_tools/01_fetch_sources.sh
 
@@ -60,29 +60,63 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          dtc -I dtb -O dts 05_images/dts/zynq_antminer_s9.dtb > build/dtb-check.dts
-          if grep -Eq 'amba_pl|fpga-full|serial1|serial9' build/dtb-check.dts; then
+          dtc -I dtb -O dts 05_images/dts/zynq_antminer_s9.dtb > tmp/dtb-check.dts
+          if grep -Eq 'amba_pl|fpga-full|serial1|serial9' tmp/dtb-check.dts; then
             echo "ERROR: PL nodes or PL console remain in the DTB"
             exit 1
           fi
-          grep -q 'ttyPS0' build/dtb-check.dts
-          grep -q 'nand@0' build/dtb-check.dts
-          grep -q 'ethernet@e000b000' build/dtb-check.dts
-          grep -q 'sdhci@e0100000' build/dtb-check.dts
-          grep -q 'watchdog@f8005000' build/dtb-check.dts
+          grep -q 'ttyPS0' tmp/dtb-check.dts
+          grep -q 'nand@0' tmp/dtb-check.dts
+          grep -q 'ethernet@e000b000' tmp/dtb-check.dts
+          grep -q 'sdhci@e0100000' tmp/dtb-check.dts
+          grep -q 'watchdog@f8005000' tmp/dtb-check.dts
           echo "OK: DTB structure verified"
 
-      - name: 6.1 upload dtb
+      - name: 6.1 build kernel
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          sudo apt-get install -y -qq gcc-arm-linux-gnueabihf libssl-dev \
+            libelf-dev libdw-dev dwarves bc bison flex cpio kmod xz-utils zstd
+          sh 02_tools/03_build_kernel.sh .
+
+      - name: 7.1 verify kernel
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          for symbol in PL353_SMC MTD_NAND_PL35X GPIO_ZYNQ XILINX_XADC; do
+            grep -Eq "^CONFIG_${symbol}=[ym]$" 05_images/kernel/config-lts
+          done
+          for module in macb sdhci_arasan ubi ubifs; do
+            tar -tzf 05_images/kernel/modules.tar.gz | grep -q "/${module}.ko" \
+              || { echo "ERROR: module not built: ${module}"; exit 1; }
+          done
+          size="$(wc -c < 05_images/kernel/zImage)"
+          echo "zImage: ${size} bytes"
+          if [ "$size" -ge 10485760 ]; then
+            echo "ERROR: zImage does not fit the 10 MiB NAND partition"
+            exit 1
+          fi
+          echo "OK: kernel symbols, modules and size verified"
+
+      - name: 8.1 upload dtb
         uses: actions/upload-artifact@v7
         with:
           name: dtb
           path: 05_images/dts/
           retention-days: 14
 
-      - name: 7.1 upload report
+      - name: 8.2 upload kernel
+        uses: actions/upload-artifact@v7
+        with:
+          name: kernel
+          path: 05_images/kernel/
+          retention-days: 14
+
+      - name: 9.1 upload report
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: build-reports
-          path: build/
+          path: tmp/build-report.txt
           retention-days: 30
