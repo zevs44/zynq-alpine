@@ -16,6 +16,7 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 . "$SCRIPT_DIR/03_kernel.env"
 
 ROOT="${1:-.}"
+ROOT="$(CDPATH='' cd -- "$ROOT" && pwd)"
 KERNEL="$ROOT/05_images/kernel/vmlinuz-lts"
 DTB="$ROOT/05_images/dts/${DTS_PROJECT_NAME}.dtb"
 INITRAMFS="$ROOT/05_images/rootfs/boot/initramfs-lts"
