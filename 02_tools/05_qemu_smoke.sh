@@ -64,18 +64,18 @@ chmod +x "$ROOTFS/init"
 
 ( cd "$ROOTFS" && find . -print | cpio -o -H newc ) 2>/dev/null | gzip -9 > "$WORK/initramfs.gz"
 
-# qemu memory is smaller than the board; adjust only the qemu copy of the DTB.
-sed 's/reg = <0x0 0x40000000>;/reg = <0x0 0x20000000>;/' \
-  "$ROOT/05_images/dts/${DTS_PROJECT_NAME}.dts" > "$WORK/qemu_${DTS_PROJECT_NAME}.dts"
-dtc -I dts -O dtb -o "$WORK/qemu_${DTS_PROJECT_NAME}.dtb" "$WORK/qemu_${DTS_PROJECT_NAME}.dts"
+# qemu machine model matches the zynq-zed board; the board DTB is checked
+# separately, qemu only proves that kernel and initramfs reach userspace.
+QEMU_DTB="$ART/zynq_zed.dtb"
+[ -f "$QEMU_DTB" ] || die "missing qemu DTB: ${QEMU_DTB}"
 
 set +e
 timeout "$QEMU_TIMEOUT" qemu-system-arm \
   -M "$QEMU_MACHINE" -m "$QEMU_MEMORY_MB" \
-  -kernel "$KERNEL" -dtb "$WORK/qemu_${DTS_PROJECT_NAME}.dtb" \
+  -kernel "$KERNEL" -dtb "$QEMU_DTB" \
   -initrd "$WORK/initramfs.gz" \
   -append "console=ttyPS0,115200 earlycon rdinit=/init" \
-  -display none -serial stdio -monitor none -no-reboot > "$LOG" 2>&1
+  -nographic -no-reboot > "$LOG" 2>&1
 status=$?
 set -e
 
