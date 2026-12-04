@@ -14,7 +14,7 @@ MINIROOTFS="alpine-minirootfs-${ALPINE_VERSION}-armv7.tar.gz"
 BASE_URL="https://dl-cdn.alpinelinux.org/alpine/${ALPINE_BRANCH}/releases/armv7"
 EXPECTED_SHA256="0bfc1d72e51e9549422457c6af82d9372bf9eb843da3750a81b74af71b05cc8f"
 
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 OUT_DIR="${1:-${SCRIPT_DIR}/../04_upstream_ro/alpine}"
 
 die() {
