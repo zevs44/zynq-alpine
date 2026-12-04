@@ -179,7 +179,7 @@ jobs:
           mkdir -p tmp
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-user-static
+          sudo apt-get install -y -qq qemu-user
           sh 02_tools/05_qemu_smoke.sh .
 
       - name: 3.6 upload report

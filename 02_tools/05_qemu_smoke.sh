@@ -21,14 +21,14 @@ WORK="$ROOT/tmp/qemu"
 ROOTFS="$WORK/rootfs"
 LOG="$ROOT/05_images/qemu/qemu-smoke.log"
 MINIROOTFS="$ROOT/04_upstream_ro/alpine/${ALPINE_MINIROOTFS}"
-QEMU_STATIC="/usr/bin/qemu-arm-static"
 
 die() {
   echo "ERROR: $*" >&2
   exit 1
 }
 
-[ -x "$QEMU_STATIC" ] || die "qemu-arm-static is missing"
+QEMU_BIN=$(command -v qemu-arm-static 2>/dev/null || command -v qemu-arm 2>/dev/null || true)
+[ -n "$QEMU_BIN" ] || die "qemu-arm is missing"
 
 if [ ! -f "$MINIROOTFS" ]; then
   sh "$SCRIPT_DIR/01_fetch_sources.sh" "$ROOT/04_upstream_ro/alpine"
@@ -39,11 +39,11 @@ rm -rf "$ROOTFS"
 mkdir -p "$ROOTFS"
 tar -xzf "$MINIROOTFS" -C "$ROOTFS"
 
-cp "$QEMU_STATIC" "$ROOTFS/usr/bin/qemu-arm-static"
+cp "$QEMU_BIN" "$ROOTFS/usr/bin/qemu-arm"
 
 set +e
 # shellcheck disable=SC2024 # the log file is written by the current user
-sudo chroot "$ROOTFS" /usr/bin/qemu-arm-static /bin/sh -c \
+sudo chroot "$ROOTFS" /usr/bin/qemu-arm /bin/sh -c \
   'echo "QEMU-SMOKE: userspace booted"; /bin/busybox | head -n 1; apk --version' \
   > "$LOG" 2>&1
 status=$?
