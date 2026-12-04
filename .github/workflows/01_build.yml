@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: 1.1 checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 2.1 fetch sources
         run: |
@@ -73,7 +73,7 @@ jobs:
           echo "OK: DTB structure verified"
 
       - name: 6.1 upload dtb
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dtb
           path: 05_images/dts/
@@ -81,7 +81,7 @@ jobs:
 
       - name: 7.1 upload report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-reports
           path: build/
