@@ -335,3 +335,39 @@ SPL 2016.03 и U-Boot 2025.01 — загрузчик платы; «OpenWrt» в 
   машины и DTB.
 - NAND: компрессия ядра или меньшее ядро; драйверы NAND, GPIO и АЦП
   в штатном пакете отсутствуют.
+
+### Запрос 8. Этап 3: FIT и SD-образ
+
+Постановка: «запускаем этап 3»; имя артефакта SD — `sdcard-alpine`
+плюс версия Alpine и далее по Канону.
+
+Выполнено:
+
+- `06_build_rootfs.sh` в контейнере `alpine:3.25` (`armv7`): minirootfs,
+  пакеты `openrc`, `dropbear`, `ifupdown-ng`, `e2fsprogs`, `mtd-utils`,
+  `mtd-utils-ubi`, `mkinitfs`; модули из артефакта ядра; `mkinitfs`
+  с `-k 7.3.7-1-lts`; сервисы `networking` и `dropbear`.
+- `07_build_fit.sh`: FIT с ядром, DTB и initramfs; пути `/incbin/`
+  абсолютные — dtc ищет файлы относительно ITS.
+- `08_build_sd_image.sh`: FAT `ALPINE_BOOT` 32 Мб, ext4 `alpine_s9`,
+  образ 384 Мб; разделы собираются во временных файлах и переносятся `dd`.
+- `09_verify_sd_image.sh`: `dumpimage`, `fsck.fat`, `mdir`/`mtype`,
+  метки `blkid`.
+- Артефакт: `sdcard-alpine-<версия Alpine>-<sha7>` с `.sha256`.
+- Прогон #26 (коммит `05e3191`) успешен: `01 lint` 9 с, `02 build`
+  1 мин 44 с, `03 qemu smoke` 19 с.
+
+Ошибки прогонов устранены: `rc-update` без OpenRC, `mkinitfs` без `-k`,
+`/boot` отсутствовал, права root из контейнера, `/incbin/` относительно
+ITS, `mkfs.vfat --offset`, FIT больше FAT 16 Мб.
+
+### Итоговая проверка
+
+`check_all.js` — 17 проверок, 0 замечаний; SD-образ проверен в прогоне.
+
+### Что осталось
+
+- Записать `sdcard-alpine-3.25.0-<sha7>.img.gz` на карту вручную
+  и загрузиться на плате.
+- NAND: компрессия ядра или меньшее ядро; драйверы NAND, GPIO и АЦП
+  в штатном пакете отсутствуют.

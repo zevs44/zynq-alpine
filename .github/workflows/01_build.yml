@@ -89,7 +89,11 @@ jobs:
         uses: actions/checkout@v7
 
       - name: 2.2 short sha
-        run: echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
+        run: |
+          set -euo pipefail
+          . 02_tools/01_sources.env
+          echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
+          echo "ALPINE_VERSION=${ALPINE_VERSION}" >> "$GITHUB_ENV"
 
       - name: 2.3 fetch sources
         run: |
@@ -172,15 +176,16 @@ jobs:
       - name: 2.15 pack sd image
         run: |
           set -euo pipefail
-          gzip -9 -c 05_images/sd.img > "05_images/sd-${SHORT_SHA}.img.gz"
-          sha256sum "05_images/sd-${SHORT_SHA}.img.gz" > "05_images/sd-${SHORT_SHA}.img.gz.sha256"
+          name="sdcard-alpine-${ALPINE_VERSION}-${SHORT_SHA}"
+          gzip -9 -c 05_images/sd.img > "05_images/${name}.img.gz"
+          sha256sum "05_images/${name}.img.gz" > "05_images/${name}.img.gz.sha256"
       - name: 2.16 upload sd artifact
         uses: actions/upload-artifact@v7
         with:
-          name: sd-${{ env.SHORT_SHA }}
+          name: sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.SHORT_SHA }}
           path: |
-            05_images/sd-${{ env.SHORT_SHA }}.img.gz
-            05_images/sd-${{ env.SHORT_SHA }}.img.gz.sha256
+            05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.SHORT_SHA }}.img.gz
+            05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.SHORT_SHA }}.img.gz.sha256
           retention-days: 14
 
       - name: 2.17 upload report

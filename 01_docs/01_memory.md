@@ -68,9 +68,14 @@ Antminer S9 (Zynq-7010, XC7Z010-1CLG400C) с загрузкой с SD-карты
   FAT-раздел — `ALPINE_BOOT` (FAT допускает заглавные и до 11 знаков).
   Решение 2026-12-04; метка корня заменила рабочее имя `alpine_root`
   из `01_docs/03_task.md` §5.3.
+- **SD-образ:** FAT `ALPINE_BOOT` — 32 Мб вместо 16 Мб из `03_task.md`:
+  FIT с ядром (10,6 Мб) и initramfs (5,7 Мб) в 16 Мб не помещается.
+  Корень — ext4 `alpine_s9` около 351 Мб, общий образ 384 Мб.
+  `uEnv.txt` грузит `fit.itb` и задаёт `root=/dev/mmcblk0p2`.
 - **Имена артефактов:** сокращённый коммит 7 знаков, как в журналах (N-42):
-  `kernel-<sha7>`, `dtb-<sha7>`, `build-reports-<sha7>`; так архивы
-  различаются при скачивании.
+  `kernel-<sha7>`, `dtb-<sha7>`, `build-reports-<sha7>`; образ SD —
+  `sdcard-alpine-<версия Alpine>-<sha7>`. Так архивы различаются
+  при скачивании.
 - **Проверка запуском:** qemu-user в chroot Alpine `armv7` (shell, busybox,
   apk). qemu-system-arm `xilinx-zynq-a9` ядро не загрузил: журнал пуст
   при обоих DTB, от проверки отказались. В Ubuntu 26.04 пакет
