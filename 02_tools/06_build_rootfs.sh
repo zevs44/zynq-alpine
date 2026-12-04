@@ -66,4 +66,5 @@ release="$(cat "$ROOTFS/usr/share/kernel/lts/kernel.release")"
 chroot "$ROOTFS" mkinitfs -k "$release" -o /boot/initramfs-lts
 
 [ -s "$ROOTFS/boot/initramfs-lts" ] || die "initramfs was not built"
+chmod -R a+rX "$ROOTFS"
 echo "OK: rootfs built, initramfs $(wc -c < "$ROOTFS/boot/initramfs-lts") bytes"
