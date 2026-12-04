@@ -102,14 +102,14 @@ jobs:
       - name: 8.1 upload dtb
         uses: actions/upload-artifact@v7
         with:
-          name: dtb
+          name: dtb-${{ github.sha }}
           path: 05_images/dts/
           retention-days: 14
 
       - name: 8.2 upload kernel
         uses: actions/upload-artifact@v7
         with:
-          name: kernel
+          name: kernel-${{ github.sha }}
           path: 05_images/kernel/
           retention-days: 14
 
@@ -117,6 +117,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: build-reports
+          name: build-reports-${{ github.sha }}
           path: tmp/build-report.txt
           retention-days: 30
