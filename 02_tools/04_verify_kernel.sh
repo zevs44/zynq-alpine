@@ -9,6 +9,8 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=01_sources.env
+. "$SCRIPT_DIR/01_sources.env"
 # shellcheck source=03_kernel.env
 . "$SCRIPT_DIR/03_kernel.env"
 
