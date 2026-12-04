@@ -1,0 +1,54 @@
+name: 84 retention check
+run-name: 84 retention check · weekly
+
+# Шаблон еженедельной проверки политики хранения (W-37–W-40, W-46–W-50).
+# Скопируйте в .github/workflows проекта. Проверка запускает check_retention.js
+# из самого проекта или из клона Канона и напоминает о настройке хранения
+# репозитория на платформе.
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: retention-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 1.1 checkout
+        uses: actions/checkout@v7
+
+      - name: 1.2 prepare rules
+        env:
+          TOKEN: ${{ secrets.STANDARDS_TOKEN }}
+        run: |
+          if [ -f scripts/check_retention.js ]; then
+            echo "SCRIPT=scripts/check_retention.js" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          rm -rf .standards
+          ref="$(tr -d '[:space:]' < .standards.version 2>/dev/null || true)"
+          if [ -z "$ref" ]; then
+            echo "ERROR: .standards.version is missing; set the Canon version" >&2
+            exit 1
+          fi
+          if [ -n "$TOKEN" ]; then
+            url="https://x-access-token:${TOKEN}@github.com/zevs44/ai-standards.git"
+          else
+            url="https://github.com/zevs44/ai-standards.git"
+          fi
+          git clone --depth 1 --branch "$ref" "$url" .standards
+          echo "SCRIPT=.standards/scripts/check_retention.js" >> "$GITHUB_ENV"
+
+      - name: 2.1 check retention
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node "$SCRIPT" . --online

@@ -1,0 +1,63 @@
+name: 41 token rotation
+run-name: 41 token rotation · daily
+
+# Напоминание о сроке пат-токена STANDARDS_TOKEN (M-53).
+# Дата истечения — переменная репозитория STANDARDS_TOKEN_EXPIRES_ON (YYYY-MM-DD).
+# Issue открывается за 21 день, назначается владельцу и не дублируется.
+# Порядок замены токена — docs/16_secrets.md §6.
+
+on:
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: token-rotation
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 1.1 check date
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          EXPIRES: ${{ vars.STANDARDS_TOKEN_EXPIRES_ON }}
+        run: |
+          set -euo pipefail
+          if [ -z "$EXPIRES" ]; then
+            echo "STANDARDS_TOKEN_EXPIRES_ON is not set: reminder is not required"
+            exit 0
+          fi
+          today=$(date -u +%Y-%m-%d)
+          days=$(( ( $(date -u -d "$EXPIRES" +%s) - $(date -u -d "$today" +%s) ) / 86400 ))
+          echo "days until token expiry: $days"
+          if [ "$days" -gt 21 ]; then
+            exit 0
+          fi
+          title="Ротация STANDARDS_TOKEN до $EXPIRES"
+          if [ "$(gh issue list --state all --search "$title in:title" --limit 1 --json number --jq 'length')" != "0" ]; then
+            echo "issue is already open"
+            exit 0
+          fi
+          gh label create maintenance --color fbca04 --description "Обслуживание репозитория" --force || true
+          body=$(cat <<EOF
+          Срок пат-токена STANDARDS_TOKEN истекает $EXPIRES (осталось $days дн.).
+          Порядок замены — docs/16_secrets.md §6:
+
+          1. Создать новый fine-grained PAT: Contents — Read-only на репозиторий Канона.
+          2. Обновить секрет STANDARDS_TOKEN.
+          3. Прогнать 80_standards_check.yml и убедиться, что клон проходит.
+          4. Отозвать старый токен.
+          5. Обновить переменную STANDARDS_TOKEN_EXPIRES_ON.
+          EOF
+          )
+          gh issue create --title "$title" --label maintenance --assignee "$OWNER" --body "$body" \
+            || gh issue create --title "$title" --label maintenance --body "$body"
