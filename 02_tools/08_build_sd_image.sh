@@ -38,8 +38,7 @@ mcopy -i "$FAT_IMG" "$BOOT/u-boot.img" ::u-boot.img
 mcopy -i "$FAT_IMG" "$SCRIPT_DIR/08_uenv.txt" ::uEnv.txt
 mcopy -i "$FAT_IMG" "$FIT" ::fit.itb
 
-ROOT_MB=$((IMAGE_SIZE_MB - EXT4_START_SECTOR / 2048))
-dd if=/dev/zero of="$ROOT_IMG" bs=1M count="$ROOT_MB" status=none
+ROOT_MB=$((IMAGE_SIZE_MB - EXT4_START_SECTOR / 2048))dd if=/dev/zero of="$ROOT_IMG" bs=1M count="$ROOT_MB" status=none
 mkfs.ext4 -F -q -L "$ROOT_LABEL" -b 4096 -d "$ROOTFS" "$ROOT_IMG"
 
 dd if=/dev/zero of="$IMG" bs=1M count="$IMAGE_SIZE_MB" status=none
