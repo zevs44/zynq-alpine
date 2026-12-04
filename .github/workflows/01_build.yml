@@ -1,0 +1,88 @@
+name: 01 build
+
+# Конвейер сборки образа Alpine для Antminer S9.
+# W-15: статические проверки здесь; проверка запуском (chroot armv7 под
+# qemu-user) добавляется вместе с корневой файловой системой.
+# W-16: конвейер не проверяет загрузчик, NAND и Ethernet — это делает плата.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  BUILD_LOG: build/build-report.txt
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 1.1 checkout
+        uses: actions/checkout@v4
+
+      - name: 2.1 fetch sources
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          sh 02_tools/01_fetch_sources.sh
+
+      - name: 3.1 lint scripts
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          SHELLCHECK_VERSION=0.10.0
+          ARCHIVE="shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+          curl -fsSL --retry 3 -o "/tmp/${ARCHIVE}" \
+            "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/${ARCHIVE}"
+          tar -xJf "/tmp/${ARCHIVE}" -C /tmp
+          /tmp/shellcheck-v${SHELLCHECK_VERSION}/shellcheck -P SCRIPTDIR -S warning 02_tools/*.sh
+
+      - name: 4.1 build dtb
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq device-tree-compiler
+          node 02_tools/02_prepare_dts.mjs .
+          dtc -I dts -O dtb -o 05_images/dts/zynq_antminer_s9.dtb \
+            05_images/dts/zynq_antminer_s9.dts
+
+      - name: 5.1 verify dtb
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          dtc -I dtb -O dts 05_images/dts/zynq_antminer_s9.dtb > build/dtb-check.dts
+          if grep -Eq 'amba_pl|fpga-full|serial1|serial9' build/dtb-check.dts; then
+            echo "ERROR: PL nodes or PL console remain in the DTB"
+            exit 1
+          fi
+          grep -q 'ttyPS0' build/dtb-check.dts
+          grep -q 'nand@0' build/dtb-check.dts
+          grep -q 'ethernet@e000b000' build/dtb-check.dts
+          grep -q 'sdhci@e0100000' build/dtb-check.dts
+          grep -q 'watchdog@f8005000' build/dtb-check.dts
+          echo "OK: DTB structure verified"
+
+      - name: 6.1 upload dtb
+        uses: actions/upload-artifact@v4
+        with:
+          name: dtb
+          path: 05_images/dts/
+          retention-days: 14
+
+      - name: 7.1 upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-reports
+          path: build/
+          retention-days: 30

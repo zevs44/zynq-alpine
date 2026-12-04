@@ -1,0 +1,44 @@
+# Правила проекта zynq-alpine
+
+<!-- ai-standards:begin -->
+## Кросс-проектные правила
+
+@.standards/rules/01_naming.md
+@.standards/rules/02_workflow.md
+@.standards/rules/03_text_style.md
+@.standards/rules/04_git.md
+@.standards/rules/05_session.md
+@.standards/rules/06_maintenance.md
+@.standards/rules/07_compatibility.md
+@.standards/rules/08_release_notes.md
+<!-- ai-standards:end -->
+
+<!-- ai-standards:domains:begin -->
+## Правила доменов
+
+@.standards/rules/domains/alpine/01_image.md
+<!-- ai-standards:domains:end -->
+
+## Проектные дополнения
+
+- **Назначение:** сборка воспроизводимого образа стандартного Alpine Linux
+  (`armv7`, официальный minirootfs, OpenRC, `apk`) для платы Antminer S9
+  (Zynq-7010) с загрузкой с SD-карты и установкой в NAND.
+- **Домен:** `alpine` объявлен в `.standards.domains`; действуют правила
+  `D-alpine-01`–`D-alpine-08`: minirootfs, пакеты `main`/`community`, пакет
+  ядра из APKBUILD, модули монтирования корня, службы OpenRC, исключения вне
+  официальных репозиториев. Домен `openwrt` снят решением 2026-12-04; записи
+  P1–P2 удалены вместе с ним.
+- **Исключения именования:** реестр — `01_docs/09_conventions.md` (правило N-26).
+  Новая запись сначала вносится в Канон, затем — привязка в проект.
+- **Язык документов:** русский; имена файлов, сигналов, разделов и флагов
+  не переводятся.
+- **Термины проекта** поясняются при первом употреблении: DTB — скомпилированное
+  дерево устройства, FIT — контейнер ядра, DTB и initramfs с контрольными суммами,
+  UBIFS — файловая система для NAND, FSBL — первая стадия загрузчика Zynq,
+  битстрим — файл конфигурации FPGA, minirootfs — минимальный корень дистрибутива.
+- **Память проекта** — только файлы этой папки (`README.md`, `01_docs/*`); глобальная
+  память агента для проекта не используется.
+- **Проверка текстов:** `node .standards/scripts/check_text_style.js .`
+- **Обновление правил:** `node .standards/bootstrap.js --update`; при закреплении
+  на теге — `git -C .standards fetch --tags`, затем `checkout <версия>` (M-25).

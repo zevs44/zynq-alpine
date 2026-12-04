@@ -1,0 +1,14 @@
+{
+  "budget": {
+    "state": 180,
+    "memory": 280,
+    "context": 240,
+    "prompt": 400,
+    "exceptions": 8
+  },
+  "audit": {
+    "last": "2026-12-04",
+    "every_days": 10
+  },
+  "facts": []
+}

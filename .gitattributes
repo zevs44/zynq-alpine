@@ -1,0 +1,17 @@
+# Скрипты и конфигурация — LF на всех платформах
+*.sh text eol=lf
+*.mjs text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.dts text eol=lf
+*.patch text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.env text eol=lf
+*.txt text eol=lf
+
+# Двоичные артефакты не преобразуются
+*.bin binary
+*.img binary
+*.pdf binary
+*.itb binary
