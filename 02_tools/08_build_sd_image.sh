@@ -28,6 +28,8 @@ done
 
 mkdir -p "$TMP"
 rm -f "$FAT_IMG" "$ROOT_IMG" "$IMG"
+echo "rootfs size: $(du -sh "$ROOTFS" | cut -f 1)"
+df -h "$ROOT" | tail -n 1
 
 dd if=/dev/zero of="$FAT_IMG" bs=512 count="$FAT_SECTORS" status=none
 mkfs.vfat -n "$FAT_LABEL" "$FAT_IMG" >/dev/null
