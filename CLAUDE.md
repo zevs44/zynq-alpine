@@ -11,6 +11,7 @@
 @.standards/rules/06_maintenance.md
 @.standards/rules/07_compatibility.md
 @.standards/rules/08_release_notes.md
+@.standards/rules/09_build.md
 <!-- ai-standards:end -->
 
 <!-- ai-standards:domains:begin -->
