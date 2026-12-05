@@ -62,9 +62,11 @@ Xilinx, `ARM_AMBA` и `MTD_RAW_NAND`; нужен свой пакет ядра.
   `distro_bootcmd` и остаётся в приглашении (журнал
   `logs/20261205_a62bfcf_sd_boot.log`).
 - Второй журнал `logs/20261205_89a8565_kernel_boot.log`: FIT загружен,
-  `Starting kernel`, затем сброс watchdog. В `linux-lts` нет
-  `CONFIG_SERIAL_XILINX_PS_UART`, `CONFIG_ARM_AMBA`,
-  `CONFIG_MTD_RAW_NAND`; нужен свой пакет ядра.
+  `Starting kernel`, затем сброс watchdog. Третий
+  `logs/20261205_22fcecd_kernel_boot.log` с `run wdstop` — тот же
+  результат. В `linux-lts` нет `CONFIG_SERIAL_XILINX_PS_UART`,
+  `CONFIG_ARM_AMBA`, `CONFIG_MTD_RAW_NAND`; нужен свой пакет ядра.
+  Сборка — `68_kernel_build.yml`, образ — `69_custom_image.yml`.
 - Решения 2026-12-05: сеть — DHCP на `eth0`; SSH — dropbear на 22;
   SD-образ — 256 Мб; метка корня — `ALPINE_S9` (исключение P3);
   набор модулей ограничен по `06_rootfs.env`;
