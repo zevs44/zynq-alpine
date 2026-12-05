@@ -79,10 +79,6 @@ jobs:
           retention-days: 30
           if-no-files-found: ignore
 
-      - name: 1.7 job summary
-        if: always()
-        run: echo "lint job finished"
-
   build:
     name: 02 build
     needs: lint
@@ -201,10 +197,6 @@ jobs:
           retention-days: 30
           if-no-files-found: ignore
 
-      - name: 2.18 job summary
-        if: always()
-        run: echo "build job finished"
-
   verify:
     name: 03 qemu smoke
     needs: build
@@ -249,7 +241,3 @@ jobs:
             05_images/qemu/board-diag-qemu.log
           retention-days: 30
           if-no-files-found: ignore
-
-      - name: 3.7 job summary
-        if: always()
-        run: echo "verify job finished"

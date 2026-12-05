@@ -31,6 +31,27 @@ rm -f "$FAT_IMG" "$ROOT_IMG" "$IMG"
 echo "rootfs size: $(du -sh "$ROOTFS" | cut -f 1)"
 df -h "$ROOT" | tail -n 1
 
+# W-86: каждый файл сверяется с целевым разделом до записи.
+FAT_BYTES=$((FAT_SECTORS * 512))
+ROOT_BYTES=$(( (IMAGE_SIZE_MB - EXT4_START_SECTOR / 2048) * 1024 * 1024 ))
+FIT_BYTES=$(wc -c < "$FIT")
+BOOT_BYTES=$((FIT_BYTES + $(wc -c < "$BOOT/boot.bin") + $(wc -c < "$BOOT/u-boot.img") + $(wc -c < "$SCRIPT_DIR/08_uenv.txt")))
+echo "FAT partition: ${FAT_BYTES} bytes, boot files: ${BOOT_BYTES} bytes, FIT: ${FIT_BYTES} bytes"
+if [ "$FIT_BYTES" -ge "$FAT_BYTES" ] || [ "$BOOT_BYTES" -ge "$FAT_BYTES" ]; then
+  echo "ERROR: boot files do not fit the FAT partition" >&2
+  exit 1
+fi
+
+# W-87: размер корня сверяется с бюджетом образа до записи.
+ROOTFS_BYTES=$(du -sb "$ROOTFS" | cut -f 1)
+echo "root partition: ${ROOT_BYTES} bytes, rootfs: ${ROOTFS_BYTES} bytes"
+if [ "$ROOTFS_BYTES" -ge "$ROOT_BYTES" ]; then
+  echo "ERROR: rootfs does not fit the root partition" >&2
+  echo "largest paths:" >&2
+  du -sk "$ROOTFS"/* 2>/dev/null | sort -rn | head -n 10 >&2
+  exit 1
+fi
+
 dd if=/dev/zero of="$FAT_IMG" bs=512 count="$FAT_SECTORS" status=none
 mkfs.vfat -n "$FAT_LABEL" "$FAT_IMG" >/dev/null
 mcopy -i "$FAT_IMG" "$BOOT/boot.bin" ::boot.bin
