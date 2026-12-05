@@ -63,7 +63,8 @@ zynq-alpine/
 - [x] Штатное ядро `linux-lts` 7.3.7-r1 и DTB платы.
 - [x] FIT и SD-образ: `sdcard-alpine-3.25.0-<sha7>`.
 - [x] Диагностика в образе: `/myscripts/run_diag_boot.sh`,
-  инструкция — `01_docs/05_diagnostics.md`.
+  инструкция — `01_docs/05_diagnostics.md`; скрипт проверяется
+  в qemu перед выпуском.
 - [ ] Пересобрать образ с диагностикой и проверить артефакт.
 - [ ] Записать образ на карту и загрузиться до консоли Alpine.
 - [ ] Запустить `sh /myscripts/run_diag_boot.sh` и передать журнал.

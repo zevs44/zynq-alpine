@@ -9,17 +9,20 @@ set -u
 
 NETWORK=1
 QUICK=0
+QEMU=0
 
 usage() {
-  printf '%s\n' "Usage: run_diag_boot.sh [--no-network] [--quick]"
+  printf '%s\n' "Usage: run_diag_boot.sh [--no-network] [--quick] [--qemu]"
   printf '%s\n' "  --no-network  skip ping, DNS and apk update checks"
   printf '%s\n' "  --quick       skip the boot partition mount and the full dmesg dump"
+  printf '%s\n' "  --qemu        check image contents only; board checks are skipped"
 }
 
 for arg in "$@"; do
   case "$arg" in
     --no-network) NETWORK=0 ;;
     --quick) QUICK=1 ;;
+    --qemu) QEMU=1 ;;
     --help|-h) usage; exit 0 ;;
     *)
       printf 'ERROR: unknown option: %s\n' "$arg" >&2
@@ -95,6 +98,30 @@ have() {
   command -v "$1" >/dev/null 2>&1
 }
 
+check_file() {
+  if [ -f "$1" ]; then
+    pass "$2"
+  else
+    fail "$2 ($1 is missing)"
+  fi
+}
+
+check_nonempty() {
+  if [ -s "$1" ]; then
+    pass "$2"
+  else
+    fail "$2 ($1 is empty or missing)"
+  fi
+}
+
+check_exec() {
+  if [ -x "$1" ]; then
+    pass "$2"
+  else
+    fail "$2 ($1 is not executable)"
+  fi
+}
+
 section() {
   say ""
   say "== $1"
@@ -129,6 +156,9 @@ dmesg_has() {
 say "zynq-alpine board diagnostics"
 say "started: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 say "log: $LOG"
+if [ "$QEMU" -eq 1 ]; then
+  say "mode: qemu image check; board checks are skipped"
+fi
 if [ "$(id -u)" -ne 0 ]; then
   warn "not running as root; privileged checks are skipped"
 fi
@@ -138,8 +168,23 @@ show "uname" uname -a
 show "os-release" cat /etc/os-release
 show "hostname" hostname
 show "uptime" cat /proc/uptime
+if [ "$QEMU" -eq 1 ]; then
+  if have apk; then
+    pass "apk is present"
+  else
+    fail "apk is missing"
+  fi
+  if have busybox; then
+    pass "busybox is present"
+  else
+    fail "busybox is missing"
+  fi
+fi
 
 section "1. Boot chain (U-Boot handoff)"
+if [ "$QEMU" -eq 1 ]; then
+  skip "boot chain checks are skipped in qemu mode"
+else
 show "kernel command line" cat /proc/cmdline
 if grep -q "console=ttyPS0" /proc/cmdline; then
   pass "UART console is ttyPS0"
@@ -195,9 +240,13 @@ if have fw_printenv; then
 else
   skip "fw_printenv is not installed"
 fi
+fi
 
 section "2. Kernel"
 show "kernel release" uname -r
+if [ "$QEMU" -eq 1 ]; then
+  skip "kernel configuration and module checks are skipped in qemu mode"
+else
 if [ -r /proc/config.gz ]; then
   show "kernel options" sh -c \
     'zgrep -E "CONFIG_(ARCH_ZYNQ|MACB|MMC_SDHCI_ARASAN|MTD_NAND_PL35X|MTD_UBI|UBIFS_FS)=" /proc/config.gz'
@@ -212,9 +261,12 @@ if have lsmod; then
     warn "NAND driver module is not loaded (expected for the stock kernel)"
   fi
 fi
+fi
 
 section "2.1 Kernel messages"
-if [ "$QUICK" -eq 1 ]; then
+if [ "$QEMU" -eq 1 ]; then
+  skip "kernel messages are skipped in qemu mode"
+elif [ "$QUICK" -eq 1 ]; then
   skip "full dmesg dump is disabled by --quick"
 elif dmesg > "$DMESG_LOG" 2>&1; then
   say "full dmesg: $DMESG_LOG"
@@ -231,6 +283,9 @@ else
 fi
 
 section "3. Memory and CPU"
+if [ "$QEMU" -eq 1 ]; then
+  skip "memory and CPU checks are skipped in qemu mode"
+else
 show "memory" free -m
 show "cpu" cat /proc/cpuinfo
 if [ -r /proc/meminfo ]; then
@@ -248,8 +303,22 @@ if [ -r /proc/meminfo ]; then
       ;;
   esac
 fi
+fi
 
 section "4. Storage"
+if [ "$QEMU" -eq 1 ]; then
+  skip "storage checks are skipped in qemu mode"
+  section "4.1 Image contents (qemu mode)"
+  check_file /etc/alpine-release "Alpine release file is present"
+  check_nonempty /boot/initramfs-lts "initramfs is present"
+  if find /lib/modules -name 'sdhci-of-arasan.ko*' | grep -q .; then
+    pass "SD host module sdhci-of-arasan is present"
+  else
+    fail "SD host module sdhci-of-arasan is missing"
+  fi
+  check_file /etc/fw_env.config "U-Boot environment config is present"
+  check_exec /myscripts/run_diag_boot.sh "diagnostic script is executable"
+else
 show "block devices" cat /proc/partitions
 show "mounts" cat /proc/mounts
 show "disk usage" df -h
@@ -355,9 +424,12 @@ else
     warn "boot partition cannot be mounted read-only"
   fi
 fi
+fi
 
 section "5. NAND and MTD"
-if [ -r /proc/mtd ]; then
+if [ "$QEMU" -eq 1 ]; then
+  skip "NAND checks are skipped in qemu mode"
+elif [ -r /proc/mtd ]; then
   show "MTD partitions" cat /proc/mtd
   if grep -q "uboot_env" /proc/mtd; then
     pass "NAND partition table is present"
@@ -387,7 +459,9 @@ else
 fi
 
 section "6. Network"
-if [ "$NETWORK" -eq 0 ]; then
+if [ "$QEMU" -eq 1 ]; then
+  skip "network checks are skipped in qemu mode"
+elif [ "$NETWORK" -eq 0 ]; then
   skip "network checks disabled by --no-network"
 else
   if have ip; then
@@ -437,6 +511,22 @@ else
 fi
 
 section "7. Services and access"
+if [ "$QEMU" -eq 1 ]; then
+  skip "service runtime checks are skipped in qemu mode"
+  if grep -q "ttyPS0" /etc/inittab; then
+    pass "getty is configured on ttyPS0"
+  else
+    fail "getty is not configured on ttyPS0"
+  fi
+  check_file /etc/init.d/dropbear "dropbear service script is present"
+  if [ -r /etc/shadow ]; then
+    root_hash=$(awk -F: '$1 == "root" { print $2; exit }' /etc/shadow)
+    case "$root_hash" in
+      ''|'!'*|'*'*) fail "root password is not set" ;;
+      *) pass "root password is set" ;;
+    esac
+  fi
+else
 if have rc-status; then
   show "openrc status" rc-status --all
 fi
@@ -472,6 +562,7 @@ if have netstat; then
   show "listening sockets" netstat -lntu
 fi
 show "processes" ps
+fi
 
 section "8. Time"
 show "date" date -u

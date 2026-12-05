@@ -91,6 +91,11 @@ Antminer S9 (Zynq-7010, XC7Z010-1CLG400C) с загрузкой с SD-карты
   `01_docs/05_diagnostics.md`. Для чтения окружения U-Boot ставится
   `u-boot-tools` (`fw_printenv`, `dumpimage`) и `/etc/fw_env.config`
   с `/dev/mtd3`, смещение `0x0`, размер `0x80000`.
+- **Проверка перед выпуском:** `02_tools/05_qemu_smoke.sh` запускает
+  `/myscripts/run_diag_boot.sh --qemu --no-network` в собранном корне.
+  Режим `--qemu` проверяет файлы образа и пропускает проверки платы;
+  журнал — `05_images/qemu/board-diag-qemu.log`, артефакт
+  `verify-reports-<sha7>`.
 - **Карта microSD:** определяется по линии MIO46 (`CD_SW`), ядро печатает
   `Got CD GPIO`; защита от записи на MIO50 (`CD_WP`) не подключена,
   `xlnx,has-wp = <0x0>`, `/sys/block/mmcblk0/ro` равен 0. Это не дефект:

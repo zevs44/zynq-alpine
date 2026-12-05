@@ -246,6 +246,7 @@ jobs:
           path: |
             tmp/build-report.txt
             05_images/qemu/qemu-smoke.log
+            05_images/qemu/board-diag-qemu.log
           retention-days: 30
           if-no-files-found: ignore
 

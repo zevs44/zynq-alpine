@@ -58,11 +58,28 @@ status=$?
 set -e
 
 if grep -q "QEMU-SMOKE: userspace booted" "$LOG"; then
-  echo "OK: Alpine ${ALPINE_VERSION} ${TARGET_ARCH} userspace starts under qemu-user"
-  echo "NOTE: kernel, bootloader, NAND and Ethernet are checked on the board"
-  exit 0
+  :
+else
+  echo "ERROR: qemu-user smoke failed (exit ${status})"
+  cat "$LOG"
+  exit 1
 fi
 
-echo "ERROR: qemu-user smoke failed (exit ${status})"
-cat "$LOG"
-exit 1
+DIAG_LOG="$ROOT/05_images/qemu/board-diag-qemu.log"
+set +e
+# shellcheck disable=SC2024 # the log file is written by the current user
+sudo chroot "$ROOTFS" /usr/bin/qemu-arm /bin/sh /myscripts/run_diag_boot.sh \
+  --qemu --no-network > "$DIAG_LOG" 2>&1
+diag_status=$?
+set -e
+
+if [ "$diag_status" -ne 0 ] || ! grep -q "RESULT: OK" "$DIAG_LOG"; then
+  echo "ERROR: /myscripts/run_diag_boot.sh failed in qemu mode (exit ${diag_status})"
+  cat "$DIAG_LOG"
+  exit 1
+fi
+
+echo "OK: Alpine ${ALPINE_VERSION} ${TARGET_ARCH} userspace starts under qemu-user"
+echo "OK: /myscripts/run_diag_boot.sh passed in qemu mode"
+echo "NOTE: kernel, bootloader, NAND and Ethernet are checked on the board"
+exit 0

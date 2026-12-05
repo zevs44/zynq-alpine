@@ -11,7 +11,7 @@
 | `03_kernel.env` | закреплённые пакет `linux-lts`, его версия, адрес и сумма |
 | `03_prepare_kernel.sh` | скачивает и распаковывает штатный пакет ядра, собирает артефакты |
 | `04_verify_kernel.sh` | проверяет ядро, модули, версию и размер |
-| `05_qemu_smoke.sh` | запускает Alpine `armv7` под qemu-user и проверяет пользовательское пространство |
+| `05_qemu_smoke.sh` | запускает Alpine `armv7` под qemu-user и проверяет пользовательское пространство и `/myscripts/run_diag_boot.sh --qemu` |
 | `06_build_rootfs.sh` | собирает корень: пакеты, OpenRC, модули, initramfs, диагностику `/myscripts` |
 | `07_build_fit.sh` | собирает FIT: ядро, DTB, initramfs |
 | `08_build_sd_image.sh` | собирает SD-образ: FAT `ALPINE_BOOT` и ext4 `alpine_s9` |
