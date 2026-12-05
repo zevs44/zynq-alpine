@@ -47,20 +47,27 @@ mkinitfs и FIT. Все причины устранены до #26–#27.
 
 ### 1.1. Ключевые факты для следующей сессии
 
-- Итоговый артефакт: `sdcard-alpine-3.25.0-90ae206.img.gz`,
-  `rootfs-90ae206`, `verify-reports-90ae206`; коммит кода — `90ae206`.
+- Итоговый артефакт: `sdcard-alpine-3.25.0-89a8565-none.img.gz`,
+  `rootfs-89a8565`, `verify-reports-89a8565`; коммит кода — `89a8565`.
 - Запись на карту: `gzip -dc ...img.gz | dd of=/dev/sdX bs=4M conv=fsync`.
 - Проверка на плате: `sh /myscripts/run_diag_boot.sh`; журнал —
   `/var/log/board-diag-latest.log`; передача — копирование на FAT-раздел
   `ALPINE_BOOT` или `scp`.
+- На FAT обязательны `boot.bin`, `u-boot.img`, `uboot_env.bin`,
+  `uEnv.txt`, `fit.itb`. Без `uboot_env.bin` U-Boot применяет
+  `distro_bootcmd` и остаётся в приглашении (журнал
+  `logs/20261205_a62bfcf_sd_boot.log`, разбор `01_docs/06_sd_boot_log.md`).
 - Решения 2026-12-05: сеть — DHCP на `eth0`; SSH — dropbear на 22;
   SD-образ — 256 Мб; набор модулей ограничен по `06_rootfs.env`;
-  FIT — вариант `gzip`; NAND — UBIFS-том `rootfs`, резервная копия —
-  `nanddump`; окружение U-Boot — две копии по 128 Кб в `/dev/mtd3`.
+  FIT — вариант `gzip` (собран, но 15,9 Мб); NAND — UBIFS-том `rootfs`,
+  резервная копия — `nanddump`; окружение NAND — две копии по 128 Кб.
 - Блокеры NAND: в штатном ядре нет `PL353_SMC`, `MTD_NAND_PL35X`, UBI
   и UBIFS; ядро 10,6 Мб больше раздела `kernel` 10 Мб. FIT `gzip` дал
   15,9 Мб — сжатие не помогает, ядро и initramfs уже сжаты. Нужен меньший
   пакет ядра (свой конфиг, XZ) или другой способ загрузки.
+- Загрузчик: сейчас пара `author` (SPL 2016.03 + U-Boot 2025.01);
+  вариант `mainline` (SPL 2026.10, U-Boot 2026.10) рассмотрен, но не
+  проверен на плате — Q23.
 - Корень 23,4 Мб после ограничения модулей (299 модулей); свободно
   в NAND около 215 Мб; SD-образ 256 Мб, свободно около 200 Мб.
 
