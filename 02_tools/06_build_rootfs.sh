@@ -62,8 +62,10 @@ mkdir -p "$ROOTFS/myscripts"
 cp "$SCRIPT_DIR/10_run_diag.sh" "$ROOTFS/myscripts/run_diag_boot.sh"
 chmod 0755 "$ROOTFS/myscripts/run_diag_boot.sh"
 cat > "$ROOTFS/etc/fw_env.config" <<'EOF'
-# U-Boot environment in NAND: partition uboot_env (mtd3), read-only diagnostics.
-/dev/mtd3 0x0 0x80000
+# U-Boot environment in NAND: two 128 KB copies in uboot_env (mtd3).
+# U-Boot 2016.03 keeps a copy number in the flags byte and picks the newer one.
+/dev/mtd3 0x0 0x20000
+/dev/mtd3 0x20000 0x20000
 EOF
 
 echo "building initramfs"

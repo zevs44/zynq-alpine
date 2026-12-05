@@ -317,6 +317,11 @@ if [ "$QEMU" -eq 1 ]; then
     fail "SD host module sdhci-of-arasan is missing"
   fi
   check_file /etc/fw_env.config "U-Boot environment config is present"
+  if [ "$(grep -c '^/dev/mtd3' /etc/fw_env.config 2>/dev/null)" -eq 2 ]; then
+    pass "U-Boot environment config has two copies"
+  else
+    fail "U-Boot environment config must list two copies"
+  fi
   check_exec /myscripts/run_diag_boot.sh "diagnostic script is executable"
   if [ -z "$(find /tmp -mindepth 1 -print -quit 2>/dev/null)" ]; then
     pass "/tmp is empty"

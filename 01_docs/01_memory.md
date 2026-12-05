@@ -90,7 +90,8 @@ Antminer S9 (Zynq-7010, XC7Z010-1CLG400C) с загрузкой с SD-карты
   `/var/log/board-diag-<ГГГГММДД>-<ЧЧММСС>.log`. Инструкция —
   `01_docs/05_diagnostics.md`. Для чтения окружения U-Boot ставится
   `u-boot-tools` (`fw_printenv`, `dumpimage`) и `/etc/fw_env.config`
-  с `/dev/mtd3`, смещение `0x0`, размер `0x80000`.
+  с двумя копиями окружения: `/dev/mtd3 0x0 0x20000` и
+  `/dev/mtd3 0x20000 0x20000` (U-Boot 2016.03, по 128 Кб).
 - **Проверка перед выпуском:** `02_tools/05_qemu_smoke.sh` запускает
   `/myscripts/run_diag_boot.sh --qemu --no-network` в собранном корне.
   Режим `--qemu` проверяет файлы образа и пропускает проверки платы;
