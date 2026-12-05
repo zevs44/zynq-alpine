@@ -113,7 +113,8 @@ Antminer S9 (Zynq-7010, XC7Z010-1CLG400C) с загрузкой с SD-карты
   `uboot_env.bin`, `uEnv.txt`, `fit.itb`. Файл `uboot_env.bin` обязателен:
   его `bootcmd` читает `uEnv.txt` с `mmc0:1` и выполняет `uenvcmd`;
   без файла U-Boot применяет `distro_bootcmd` и остаётся в приглашении.
-  `uEnv.txt` грузит `fit.itb` командой `load mmc 0:1`. Разбор —
+  `uEnv.txt` грузит `fit.itb` командой `load mmc 0:1` и перед загрузкой
+  выполняет `run wdstop` (таймаут watchdog U-Boot — 200 с). Разбор —
   `01_docs/06_sd_boot_log.md`; исправление собрано прогоном #37.
 - **Объём образа и NAND:** после ограничения модулей корень — 23,4 Мб
   (299 модулей); до этого 78 Мб, ещё раньше 90 Мб из-за `/tmp/mkinitfs.*`
