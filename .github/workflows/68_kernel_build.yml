@@ -1,0 +1,78 @@
+name: 68 kernel build
+run-name: 68 kernel build
+
+# Отдельный конвейер сборки уменьшенного ядра (W-02: локальная роль 68).
+# Официальный linux-lts не содержит NAND/UBI/UBIFS и не влезает в раздел
+# kernel 10 Мб; этот конвейер собирает пакет с минимальной дельтой.
+# Запуск только вручную, чтобы не блокировать продуктовый 01 build.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kernel-build
+  cancel-in-progress: false
+
+env:
+  BUILD_LOG: tmp/kernel-report.txt
+
+jobs:
+  build:
+    name: 01 build kernel
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: 1.1 checkout
+        uses: actions/checkout@v7
+
+      - name: 1.2 short sha
+        run: echo "sha=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
+
+      - name: 1.3 install tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            gcc-arm-linux-gnueabihf bc bison flex libssl-dev libelf-dev \
+            device-tree-compiler xz-utils zstd cpio rsync kmod file
+
+      - name: 1.4 build dtb
+        run: |
+          set -euo pipefail
+          mkdir -p tmp 05_images/dts
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          node 02_tools/02_prepare_dts.mjs .
+          dtc -I dts -O dtb -o 05_images/dts/zynq_antminer_s9.dtb \
+            05_images/dts/zynq_antminer_s9.dts
+
+      - name: 1.5 build kernel
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          sh 02_tools/20_build_kernel.sh .
+
+      - name: 1.6 kernel smoke
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          test -s 05_images/kernel-custom/zImage
+          test -s 05_images/kernel-custom/modules.tar.gz
+          grep -q '^CONFIG_MTD_NAND_PL35X=m' 05_images/kernel-custom/config-lts
+          grep -q '^CONFIG_UBIFS_FS=m' 05_images/kernel-custom/config-lts
+          file 05_images/kernel-custom/zImage
+          wc -c 05_images/kernel-custom/zImage
+          echo "kernel smoke: OK"
+
+      - name: 1.7 upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: kernel-custom-${{ env.sha }}
+          path: |
+            05_images/kernel-custom/
+            tmp/kernel-report.txt
+          retention-days: 30
+          if-no-files-found: ignore

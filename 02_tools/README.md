@@ -15,11 +15,12 @@
 | `06_build_rootfs.sh` | собирает корень: пакеты, OpenRC, модули, initramfs, диагностику `/myscripts` |
 | `06_rootfs.env` | список модулей, которые остаются в корне (W-88) |
 | `07_build_fit.sh` | собирает FIT: ядро, DTB, initramfs; вариант `none` или `gzip` |
-| `08_build_sd_image.sh` | собирает SD-образ: FAT `ALPINE_BOOT` и ext4 `alpine_s9` |
+| `08_build_sd_image.sh` | собирает SD-образ: FAT `ALPINE_BOOT` и ext4 `ALPINE_S9` |
 | `08_image.env` | параметры SD-образа и метки томов (N-50) |
 | `08_uenv.txt` | `uEnv.txt` для U-Boot: загрузка `fit.itb` и корень с SD |
 | `09_verify_sd_image.sh` | проверяет структуру и метки SD-образа |
 | `10_run_diag.sh` | исходник `/myscripts/run_diag_boot.sh`: диагностика платы от U-Boot до Alpine |
+| `20_build_kernel.sh` | кросс-сборка уменьшенного `linux-lts`: NAND/UBI/UBIFS, XZ, пакет `.apk` |
 
 Скрипты печатают сообщения по-английски (W-41 — «Скрипт… печатает в консоль
 и журнал только английский текст»); комментарии остаются на языке проекта.

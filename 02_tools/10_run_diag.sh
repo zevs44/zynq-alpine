@@ -339,10 +339,10 @@ if have blkid; then
   else
     warn "FAT label ALPINE_BOOT is missing"
   fi
-  if blkid | grep -q 'LABEL="alpine_s9"'; then
-    pass "root label alpine_s9 is present"
+  if blkid | grep -q 'LABEL="ALPINE_S9"'; then
+    pass "root label ALPINE_S9 is present"
   else
-    warn "root label alpine_s9 is missing"
+    warn "root label ALPINE_S9 is missing"
   fi
 fi
 root_line=$(awk '$2 == "/" { print; exit }' /proc/mounts)

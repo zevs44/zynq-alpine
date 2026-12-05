@@ -349,7 +349,7 @@ SPL 2016.03 и U-Boot 2025.01 — загрузчик платы; «OpenWrt» в 
   с `-k 7.3.7-1-lts`; сервисы `networking` и `dropbear`.
 - `07_build_fit.sh`: FIT с ядром, DTB и initramfs; пути `/incbin/`
   абсолютные — dtc ищет файлы относительно ITS.
-- `08_build_sd_image.sh`: FAT `ALPINE_BOOT` 32 Мб, ext4 `alpine_s9`,
+- `08_build_sd_image.sh`: FAT `ALPINE_BOOT` 32 Мб, ext4 `ALPINE_S9`,
   образ 384 Мб; разделы собираются во временных файлах и переносятся `dd`.
 - `09_verify_sd_image.sh`: `dumpimage`, `fsck.fat`, `mdir`/`mtype`,
   метки `blkid`.
