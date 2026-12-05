@@ -1,0 +1,420 @@
+#!/bin/sh
+# 10_run_diag.sh — диагностика платы от передачи управления U-Boot до служб Alpine.
+# Исходник копируется в образ как /myscripts/run_diag_boot.sh (06_build_rootfs.sh).
+# Запуск на плате: sh /myscripts/run_diag_boot.sh [--no-network] [--quick]
+# Вывод: консоль UART и /var/log/board-diag-<ГГГГММДД>-<ЧЧММСС>.log.
+# Сообщения печатаются по-английски (W-41); комментарии — на языке проекта.
+
+set -u
+
+NETWORK=1
+QUICK=0
+
+usage() {
+  printf '%s\n' "Usage: run_diag_boot.sh [--no-network] [--quick]"
+  printf '%s\n' "  --no-network  skip ping, DNS and apk update checks"
+  printf '%s\n' "  --quick       skip the boot partition mount and the full dmesg dump"
+}
+
+for arg in "$@"; do
+  case "$arg" in
+    --no-network) NETWORK=0 ;;
+    --quick) QUICK=1 ;;
+    --help|-h) usage; exit 0 ;;
+    *)
+      printf 'ERROR: unknown option: %s\n' "$arg" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [ "$(id -u)" -eq 0 ] && [ -w /var/log ]; then
+  LOG_DIR=/var/log
+elif [ -w /tmp ]; then
+  LOG_DIR=/tmp
+else
+  printf '%s\n' "ERROR: no writable log directory" >&2
+  exit 2
+fi
+
+STAMP=$(date -u +%Y%m%d-%H%M%S)
+LOG="$LOG_DIR/board-diag-$STAMP.log"
+LATEST="$LOG_DIR/board-diag-latest.log"
+DMESG_LOG="$LOG_DIR/board-diag-dmesg-$STAMP.log"
+BOOT_MNT=/mnt/bootdiag
+
+PASS=0
+WARN=0
+FAIL=0
+SKIP=0
+
+: > "$LOG" || {
+  printf 'ERROR: cannot write %s\n' "$LOG" >&2
+  exit 2
+}
+ln -sf "$LOG" "$LATEST" 2>/dev/null || true
+
+cleanup() {
+  if grep -q " $BOOT_MNT " /proc/mounts 2>/dev/null; then
+    umount "$BOOT_MNT" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT INT TERM
+
+say() {
+  printf '%s\n' "$*"
+  printf '%s\n' "$*" >> "$LOG"
+}
+
+log_only() {
+  printf '%s\n' "$*" >> "$LOG"
+}
+
+pass() {
+  PASS=$((PASS + 1))
+  say "PASS: $1"
+}
+
+warn() {
+  WARN=$((WARN + 1))
+  say "WARN: $1"
+}
+
+fail() {
+  FAIL=$((FAIL + 1))
+  say "FAIL: $1"
+}
+
+skip() {
+  SKIP=$((SKIP + 1))
+  say "SKIP: $1"
+}
+
+have() {
+  command -v "$1" >/dev/null 2>&1
+}
+
+section() {
+  say ""
+  say "== $1"
+}
+
+show() {
+  desc=$1
+  shift
+  say ""
+  say "-- $desc"
+  out=$("$@" 2>&1)
+  rc=$?
+  if [ -n "$out" ]; then
+    printf '%s\n' "$out"
+    printf '%s\n' "$out" >> "$LOG"
+  fi
+  return "$rc"
+}
+
+dt_value() {
+  tr -d '\000' < "$1" 2>/dev/null
+}
+
+say "zynq-alpine board diagnostics"
+say "started: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+say "log: $LOG"
+if [ "$(id -u)" -ne 0 ]; then
+  warn "not running as root; privileged checks are skipped"
+fi
+
+section "0. System identity"
+show "uname" uname -a
+show "os-release" cat /etc/os-release
+show "hostname" hostname
+show "uptime" cat /proc/uptime
+
+section "1. Boot chain (U-Boot handoff)"
+show "kernel command line" cat /proc/cmdline
+if grep -q "console=ttyPS0" /proc/cmdline; then
+  pass "UART console is ttyPS0"
+else
+  warn "console=ttyPS0 is not in the kernel command line"
+fi
+if grep -q "root=/dev/mmcblk0p2" /proc/cmdline; then
+  pass "kernel command line points to the SD root"
+else
+  warn "kernel command line does not point to /dev/mmcblk0p2"
+fi
+
+if [ -f /proc/device-tree/model ]; then
+  say "device-tree model: $(dt_value /proc/device-tree/model)"
+  pass "device tree is loaded"
+else
+  fail "device tree model is missing"
+fi
+if [ -f /proc/device-tree/compatible ]; then
+  compat=$(dt_value /proc/device-tree/compatible | tr '\000' ' ')
+  say "device-tree compatible: $compat"
+  if printf '%s' "$compat" | grep -q "xlnx,zynq-7000"; then
+    pass "SoC compatible string is present"
+  else
+    warn "SoC compatible string is unexpected"
+  fi
+else
+  warn "device-tree compatible is missing"
+fi
+if [ -f /proc/device-tree/chosen/bootargs ]; then
+  say "chosen bootargs: $(dt_value /proc/device-tree/chosen/bootargs)"
+fi
+
+if have fw_printenv; then
+  if env_out=$(fw_printenv 2>&1); then
+    log_only "$env_out"
+    env_count=$(printf '%s\n' "$env_out" | wc -l)
+    say "U-Boot environment variables: $env_count"
+    for key in bootcmd bootargs mtdparts; do
+      value=$(printf '%s\n' "$env_out" | awk -F= -v k="$key" \
+        '$1 == k { sub(/^[^=]*=/, ""); print; exit }')
+      if [ -n "$value" ]; then
+        say "  $key=$value"
+      else
+        warn "U-Boot variable $key is not set"
+      fi
+    done
+    pass "U-Boot environment is readable"
+  else
+    log_only "$env_out"
+    warn "U-Boot environment is not readable: $env_out"
+  fi
+else
+  skip "fw_printenv is not installed"
+fi
+
+section "2. Kernel"
+show "kernel release" uname -r
+if [ -r /proc/config.gz ]; then
+  show "kernel options" sh -c \
+    'zgrep -E "CONFIG_(ARCH_ZYNQ|MACB|MMC_SDHCI_ARASAN|MTD_NAND_PL35X|MTD_UBI|UBIFS_FS)=" /proc/config.gz'
+else
+  skip "/proc/config.gz is not available"
+fi
+if have lsmod; then
+  show "loaded modules" lsmod
+  if lsmod | grep -qE "pl35x|nand"; then
+    pass "NAND driver module is loaded"
+  else
+    warn "NAND driver module is not loaded (expected for the stock kernel)"
+  fi
+fi
+
+section "2.1 Kernel messages"
+if [ "$QUICK" -eq 1 ]; then
+  skip "full dmesg dump is disabled by --quick"
+elif dmesg > "$DMESG_LOG" 2>&1; then
+  say "full dmesg: $DMESG_LOG"
+  errs=$(grep -Ei "error|fail|panic|oops|denied|timeout" "$DMESG_LOG" | head -n 40)
+  if [ -n "$errs" ]; then
+    say "-- error-like lines (first 40)"
+    say "$errs"
+    warn "kernel messages contain error-like lines"
+  else
+    pass "no error-like lines in dmesg"
+  fi
+else
+  skip "dmesg is not readable"
+fi
+
+section "3. Memory and CPU"
+show "memory" free -m
+show "cpu" cat /proc/cpuinfo
+if [ -r /proc/meminfo ]; then
+  mem_total=$(awk '/MemTotal/ { print $2; exit }' /proc/meminfo)
+  case "$mem_total" in
+    ''|*[!0-9]*)
+      warn "memory size is not readable"
+      ;;
+    *)
+      if [ "$mem_total" -ge 900000 ]; then
+        pass "about 1 GB RAM is detected"
+      else
+        warn "memory is below 1 GB"
+      fi
+      ;;
+  esac
+fi
+
+section "4. Storage"
+show "block devices" cat /proc/partitions
+show "mounts" cat /proc/mounts
+show "disk usage" df -h
+if have blkid; then
+  show "filesystem labels" blkid
+fi
+root_line=$(awk '$2 == "/" { print; exit }' /proc/mounts)
+say "root mount: $root_line"
+case "$root_line" in
+  *mmcblk0p2*) pass "root is mounted from the SD card" ;;
+  *) warn "root is not mounted from /dev/mmcblk0p2" ;;
+esac
+
+if [ "$QUICK" -eq 1 ]; then
+  skip "boot partition check is disabled by --quick"
+elif [ ! -b /dev/mmcblk0p1 ]; then
+  skip "/dev/mmcblk0p1 is missing"
+elif grep -q " $BOOT_MNT " /proc/mounts; then
+  skip "boot partition is already mounted at $BOOT_MNT"
+else
+  mkdir -p "$BOOT_MNT"
+  if mount -o ro /dev/mmcblk0p1 "$BOOT_MNT" 2>/dev/null; then
+    show "boot partition files" ls -l "$BOOT_MNT"
+    for file in boot.bin u-boot.img uEnv.txt fit.itb; do
+      if [ -f "$BOOT_MNT/$file" ]; then
+        pass "boot file $file is present"
+      else
+        fail "boot file $file is missing"
+      fi
+    done
+    if have dumpimage; then
+      show "FIT structure" dumpimage -l "$BOOT_MNT/fit.itb"
+    else
+      skip "dumpimage is not installed"
+    fi
+    umount "$BOOT_MNT"
+  else
+    warn "boot partition cannot be mounted read-only"
+  fi
+fi
+
+section "5. NAND and MTD"
+if [ -r /proc/mtd ]; then
+  show "MTD partitions" cat /proc/mtd
+  if grep -q "uboot_env" /proc/mtd; then
+    pass "NAND partition table is present"
+  else
+    warn "uboot_env partition is not listed"
+  fi
+  if have mtdinfo; then
+    if mtd_out=$(mtdinfo -a 2>&1); then
+      log_only "$mtd_out"
+      pass "MTD information is readable"
+    else
+      log_only "$mtd_out"
+      warn "mtdinfo failed: $mtd_out"
+    fi
+  else
+    skip "mtdinfo is not installed"
+  fi
+  if have ubinfo; then
+    if ubinfo -a >/dev/null 2>&1; then
+      pass "UBI is attached"
+    else
+      skip "UBI is not attached"
+    fi
+  fi
+else
+  warn "NAND is not visible: /proc/mtd is missing"
+fi
+
+section "6. Network"
+if [ "$NETWORK" -eq 0 ]; then
+  skip "network checks disabled by --no-network"
+else
+  if have ip; then
+    show "addresses" ip addr show
+    show "routes" ip route show
+  else
+    show "interfaces" ifconfig -a
+  fi
+  show "resolver" cat /etc/resolv.conf
+
+  if have ip; then
+    gw=$(ip route show 2>/dev/null | awk '/^default/ { print $3; exit }')
+  else
+    gw=$(route -n 2>/dev/null | awk '$1 == "0.0.0.0" { print $2; exit }')
+  fi
+  if [ -n "$gw" ]; then
+    if ping -c 3 -W 3 "$gw" >/dev/null 2>&1; then
+      pass "gateway $gw responds to ping"
+    else
+      fail "gateway $gw does not respond"
+    fi
+  else
+    fail "default gateway is not configured"
+  fi
+
+  if have nslookup; then
+    if nslookup dl-cdn.alpinelinux.org >/dev/null 2>&1; then
+      pass "DNS resolves dl-cdn.alpinelinux.org"
+    else
+      fail "DNS does not resolve dl-cdn.alpinelinux.org"
+    fi
+  else
+    skip "nslookup is not installed"
+  fi
+
+  apk_log="$LOG_DIR/apk-update-$STAMP.log"
+  if apk update --no-progress > "$apk_log" 2>&1; then
+    pass "apk update succeeded"
+  else
+    fail "apk update failed"
+  fi
+  say "apk update log: $apk_log"
+  log_only "apk update output:"
+  while IFS= read -r line; do
+    log_only "$line"
+  done < "$apk_log"
+fi
+
+section "7. Services and access"
+if have rc-status; then
+  show "openrc status" rc-status --all
+fi
+if grep -q "ttyPS0" /etc/inittab; then
+  pass "getty is configured on ttyPS0"
+else
+  fail "getty is not configured on ttyPS0"
+fi
+if rc-service dropbear status >/dev/null 2>&1; then
+  pass "dropbear is running"
+else
+  fail "dropbear is not running"
+fi
+key_found=0
+for key in /etc/dropbear/dropbear_*_host_key; do
+  if [ -f "$key" ]; then
+    key_found=1
+  fi
+done
+if [ "$key_found" -eq 1 ]; then
+  pass "dropbear host keys exist"
+else
+  warn "dropbear host keys are missing"
+fi
+if [ -r /etc/shadow ]; then
+  root_hash=$(awk -F: '$1 == "root" { print $2; exit }' /etc/shadow)
+  case "$root_hash" in
+    ''|'!'*|'*'*) fail "root password is not set" ;;
+    *) pass "root password is set" ;;
+  esac
+fi
+if have netstat; then
+  show "listening sockets" netstat -lntu
+fi
+show "processes" ps
+
+section "8. Time"
+show "date" date -u
+if have hwclock; then
+  show "hardware clock" hwclock -r
+else
+  skip "hwclock is not installed"
+fi
+
+section "Summary"
+say "PASS: $PASS  WARN: $WARN  FAIL: $FAIL  SKIP: $SKIP"
+say "log: $LOG"
+say "dmesg: $DMESG_LOG"
+if [ "$FAIL" -eq 0 ]; then
+  say "RESULT: OK"
+  exit 0
+fi
+say "RESULT: FAILURES"
+exit 1

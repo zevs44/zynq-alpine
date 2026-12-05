@@ -10,10 +10,8 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-# shellcheck source=01_sources.env
-. "$SCRIPT_DIR/01_sources.env"
-# shellcheck source=03_kernel.env
-. "$SCRIPT_DIR/03_kernel.env"
+# shellcheck source=00_env.sh
+. "$SCRIPT_DIR/00_env.sh"
 
 ROOT="${1:-.}"
 MINIROOTFS="$ROOT/04_upstream_ro/alpine/${ALPINE_MINIROOTFS}"
@@ -36,7 +34,7 @@ cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
 echo "installing packages"
 chroot "$ROOTFS" /sbin/apk update --no-progress
 chroot "$ROOTFS" /sbin/apk add --no-progress \
-  openrc dropbear ifupdown-ng e2fsprogs mtd-utils mtd-utils-ubi mkinitfs
+  openrc dropbear ifupdown-ng e2fsprogs mtd-utils mtd-utils-ubi mkinitfs u-boot-tools
 
 echo "installing kernel modules"
 mkdir -p "$ROOTFS/lib/modules" "$ROOTFS/usr/share/kernel/lts"
@@ -58,6 +56,15 @@ fi
 chroot "$ROOTFS" /bin/sh -c "echo 'root:alpine' | chpasswd"
 chroot "$ROOTFS" rc-update add networking default
 chroot "$ROOTFS" rc-update add dropbear default
+
+echo "installing board diagnostics"
+mkdir -p "$ROOTFS/myscripts"
+cp "$SCRIPT_DIR/10_run_diag.sh" "$ROOTFS/myscripts/run_diag_boot.sh"
+chmod 0755 "$ROOTFS/myscripts/run_diag_boot.sh"
+cat > "$ROOTFS/etc/fw_env.config" <<'EOF'
+# U-Boot environment in NAND: partition uboot_env (mtd3), read-only diagnostics.
+/dev/mtd3 0x0 0x80000
+EOF
 
 echo "building initramfs"
 mkdir -p "$ROOTFS/boot" "$ROOTFS/etc/mkinitfs"

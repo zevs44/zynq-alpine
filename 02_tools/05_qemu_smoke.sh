@@ -13,8 +13,8 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-# shellcheck source=01_sources.env
-. "$SCRIPT_DIR/01_sources.env"
+# shellcheck source=00_env.sh
+. "$SCRIPT_DIR/00_env.sh"
 
 ROOT="${1:-.}"
 WORK="$ROOT/tmp/qemu"

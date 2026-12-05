@@ -9,8 +9,8 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-# shellcheck source=08_image.env
-. "$SCRIPT_DIR/08_image.env"
+# shellcheck source=00_env.sh
+. "$SCRIPT_DIR/00_env.sh"
 
 ROOT="${1:-.}"
 IMG="$ROOT/05_images/sd.img"
