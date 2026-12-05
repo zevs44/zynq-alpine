@@ -111,6 +111,8 @@ jobs:
           sh 02_tools/20_build_kernel.sh .
 
       - name: 2.6 qemu smoke
+        # W-16: qemu не проверяет FPGA, NAND, Ethernet и реальную плату;
+        # эти проверки остаются за платой.
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1

@@ -21,7 +21,8 @@ zynq-alpine/
 ├─ README.md                карта проекта
 ├─ 01_docs/                 документация: 01–09 по порядку чтения
 ├─ 02_tools/                скрипты NN_ по порядку применения
-├─ .github/workflows/       конвейеры 01 build и 68 kernel build
+├─ .github/workflows/       конвейеры 01 build, 60 recheck kernel,
+│                           68 kernel build, 69 custom image
 ├─ 03_datasheet_ro/         даташит платы, только чтение
 ├─ 04_upstream_ro/          копии внешних репозиториев, только чтение
 ├─ 05_images/               собранные образы и распаковка
