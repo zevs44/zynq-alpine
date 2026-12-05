@@ -37,13 +37,15 @@ W-82 — ядро берётся официальным пакетом `linux-lt
 в цели DTB; #10–#15 — попытки qemu и имя пакета; #17–#21 — сборка корня,
 mkinitfs и FIT. Все причины устранены до #26–#27.
 
-Работы на реальной плате начаты: журнал
+Работы на реальной плате начаты. Журнал
 `logs/20261205_a62bfcf_sd_boot.log` показывает, что U-Boot загрузился,
 но не нашёл `uboot_env.bin` на FAT и остался в приглашении; `uEnv.txt`
-и `fit.itb` не обработались. Причина и исправление —
-`01_docs/06_sd_boot_log.md`: файл `uboot_env.bin` теперь копируется
-на FAT, `uEnv.txt` грузит `mmc 0:1`. Прогон #37 (коммит `89a8565`)
-собрал образ с исправлением; нужна повторная загрузка на плате.
+и `fit.itb` не обработались. Исправление — `01_docs/06_sd_boot_log.md`:
+`uboot_env.bin` теперь на FAT, `uEnv.txt` грузит `mmc 0:1`.
+Второй журнал `logs/20261205_89a8565_kernel_boot.log` дошёл до
+`Starting kernel` и завершился сбросом watchdog. Причина — в `linux-lts`
+для `armv7` нет UART-драйвера Xilinx, `ARM_AMBA` и `MTD_RAW_NAND`;
+нужен свой пакет ядра. Сборка — `68 kernel build`.
 
 ### 1.1. Ключевые факты для следующей сессии
 
@@ -56,7 +58,11 @@ mkinitfs и FIT. Все причины устранены до #26–#27.
 - На FAT обязательны `boot.bin`, `u-boot.img`, `uboot_env.bin`,
   `uEnv.txt`, `fit.itb`. Без `uboot_env.bin` U-Boot применяет
   `distro_bootcmd` и остаётся в приглашении (журнал
-  `logs/20261205_a62bfcf_sd_boot.log`, разбор `01_docs/06_sd_boot_log.md`).
+  `logs/20261205_a62bfcf_sd_boot.log`).
+- Второй журнал `logs/20261205_89a8565_kernel_boot.log`: FIT загружен,
+  `Starting kernel`, затем сброс watchdog. В `linux-lts` нет
+  `CONFIG_SERIAL_XILINX_PS_UART`, `CONFIG_ARM_AMBA`,
+  `CONFIG_MTD_RAW_NAND`; нужен свой пакет ядра.
 - Решения 2026-12-05: сеть — DHCP на `eth0`; SSH — dropbear на 22;
   SD-образ — 256 Мб; метка корня — `ALPINE_S9` (исключение P3);
   набор модулей ограничен по `06_rootfs.env`;

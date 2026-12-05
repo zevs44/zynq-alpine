@@ -72,14 +72,17 @@ patch -p1 -d "$SRC" -s < "$WORK/patch-7.3.7"
 mkdir -p "$OUT"
 cp "$WORK/lts.armv7.config" "$OUT/.config"
 cat >> "$OUT/.config" <<'EOF'
+CONFIG_ARM_AMBA=y
 CONFIG_PL353_SMC=m
-CONFIG_MTD_NAND=m
+CONFIG_MTD_RAW_NAND=m
 CONFIG_MTD_NAND_PL35X=m
 CONFIG_MTD_UBI=m
 CONFIG_MTD_UBI_BLOCK=y
 CONFIG_UBIFS_FS=m
 CONFIG_GPIO_ZYNQ=m
 CONFIG_XILINX_XADC=m
+CONFIG_SERIAL_XILINX_PS_UART=y
+CONFIG_SERIAL_XILINX_PS_UART_CONSOLE=y
 CONFIG_KERNEL_XZ=y
 CONFIG_KERNEL_GZIP=n
 EOF
@@ -88,7 +91,7 @@ printf '%s\n' "-1-lts" > "$OUT/localversion-alpine"
 echo "configuring kernel"
 make -C "$SRC" O="$OUT" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" olddefconfig
 
-for symbol in CONFIG_PL353_SMC CONFIG_MTD_NAND_PL35X CONFIG_MTD_UBI CONFIG_UBIFS_FS CONFIG_KERNEL_XZ; do
+for symbol in CONFIG_ARM_AMBA CONFIG_PL353_SMC CONFIG_MTD_RAW_NAND CONFIG_MTD_NAND_PL35X CONFIG_MTD_UBI CONFIG_UBIFS_FS CONFIG_SERIAL_XILINX_PS_UART CONFIG_KERNEL_XZ; do
   grep -Eq "^${symbol}=[ym]$" "$OUT/.config" || die "missing kernel symbol: $symbol"
 done
 
