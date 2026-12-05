@@ -407,7 +407,7 @@ else
   mkdir -p "$BOOT_MNT"
   if mount -o ro /dev/mmcblk0p1 "$BOOT_MNT" 2>/dev/null; then
     show "boot partition files" ls -l "$BOOT_MNT"
-    for file in boot.bin u-boot.img uEnv.txt fit.itb; do
+    for file in boot.bin u-boot.img uboot_env.bin uEnv.txt fit.itb; do
       if [ -f "$BOOT_MNT/$file" ]; then
         pass "boot file $file is present"
       else

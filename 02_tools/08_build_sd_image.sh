@@ -22,7 +22,7 @@ TMP="$ROOT/tmp/image-build"
 FAT_IMG="$TMP/fat.img"
 ROOT_IMG="$TMP/root.img"
 
-for file in "$BOOT/boot.bin" "$BOOT/u-boot.img" "$FIT" "$ROOTFS/bin/busybox"; do
+for file in "$BOOT/boot.bin" "$BOOT/u-boot.img" "$BOOT/uboot_env.bin" "$FIT" "$ROOTFS/bin/busybox"; do
   [ -f "$file" ] || { echo "ERROR: missing ${file}" >&2; exit 1; }
 done
 
@@ -56,6 +56,7 @@ dd if=/dev/zero of="$FAT_IMG" bs=512 count="$FAT_SECTORS" status=none
 mkfs.vfat -n "$FAT_LABEL" "$FAT_IMG" >/dev/null
 mcopy -i "$FAT_IMG" "$BOOT/boot.bin" ::boot.bin
 mcopy -i "$FAT_IMG" "$BOOT/u-boot.img" ::u-boot.img
+mcopy -i "$FAT_IMG" "$BOOT/uboot_env.bin" ::uboot_env.bin
 mcopy -i "$FAT_IMG" "$SCRIPT_DIR/08_uenv.txt" ::uEnv.txt
 mcopy -i "$FAT_IMG" "$FIT" ::fit.itb
 

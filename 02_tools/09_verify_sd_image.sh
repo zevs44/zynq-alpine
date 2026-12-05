@@ -42,7 +42,7 @@ if ! fsck.fat -n "$TMP/fat.img" > "$TMP/fat.txt" 2>&1; then
   cat "$TMP/fat.txt"
   fail=1
 fi
-for file in boot.bin u-boot.img uEnv.txt fit.itb; do
+for file in boot.bin u-boot.img uboot_env.bin uEnv.txt fit.itb; do
   if ! mdir -i "$TMP/fat.img" "::${file}" > /dev/null 2>&1; then
     echo "ERROR: missing ${file} on the FAT partition"
     fail=1

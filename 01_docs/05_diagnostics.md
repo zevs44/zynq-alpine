@@ -40,7 +40,7 @@
 | 1 | Передача от U-Boot | `/proc/cmdline`, `/proc/device-tree`, `fw_printenv` | `console=ttyPS0`, `root=/dev/mmcblk0p2`, модель платы, переменные `bootcmd`, `bootargs`, `mtdparts` | U-Boot передал неверные аргументы или DTB |
 | 2 | Ядро | версия, `/proc/config.gz`, модули, `dmesg` | нет строк с ошибками, модуль NAND загружен | не хватает драйвера, ядро завершилось ошибкой |
 | 3 | Память и процессор | `free -m`, `/proc/cpuinfo`, `MemTotal` | около 1 Гб памяти, два ядра Cortex-A9 | память или процессор не определены |
-| 4 | Носители | `/proc/partitions`, `/proc/mounts`, `df`, `blkid`, файлы загрузочного раздела, FIT, определение карты и флаг `ro` | корень на `/dev/mmcblk0p2`, карта `mmcblk0` определена, `ro=0`, `boot.bin`, `u-boot.img`, `uEnv.txt`, `fit.itb` на месте | карта не определяется, разделы или файлы отсутствуют |
+| 4 | Носители | `/proc/partitions`, `/proc/mounts`, `df`, `blkid`, файлы загрузочного раздела, FIT, определение карты и флаг `ro` | корень на `/dev/mmcblk0p2`, карта `mmcblk0` определена, `ro=0`, `boot.bin`, `u-boot.img`, `uboot_env.bin`, `uEnv.txt`, `fit.itb` на месте | карта не определяется, разделы или файлы отсутствуют |
 | 5 | NAND и MTD | `/proc/mtd`, `mtdinfo`, `ubinfo` | раздел `uboot_env` в таблице | драйвер NAND не загружен или таблица разделов неверна |
 | 6 | Сеть | `ip addr`, `ip route`, `/etc/resolv.conf`, `ping` шлюза, DNS, `apk update` | шлюз отвечает, имя разрешается, индекс пакетов обновляется | нет адреса, маршрута или DNS |
 | 7 | Службы и доступ | `rc-status`, `getty` на `ttyPS0`, `dropbear`, ключи, пароль `root`, сокеты | SSH слушает, вход по UART работает | служба не запущена или доступ закрыт |
@@ -286,6 +286,7 @@ rc-update add local default
 | Карта microSD не определяется | посадка карты, линия MIO46 (`CD_SW`), перемычки или образ | переставить карту, проверить перемычки, записать предыдущий выпуск образа |
 | `/sys/block/mmcblk0/ro` равен 1 | защита от записи не подключена, флаг `xlnx,has-wp` неверен | сверить дерево устройства; ожидается `xlnx,has-wp = <0x0>` и `ro=0` |
 | U-Boot не запускается | на FAT нет `boot.bin` или `u-boot.img` | проверить файлы на разделе `ALPINE_BOOT` |
+| U-Boot остаётся в приглашении, `uEnv.txt` не читается | на FAT нет `uboot_env.bin`, загружено окружение по умолчанию | положить `uboot_env.bin` на `ALPINE_BOOT`; проверить `bootcmd` |
 | U-Boot не находит `fit.itb` | `uEnv.txt` не загружен, FAT не смонтирован | проверить `uEnv.txt`, метку `ALPINE_BOOT`, имя `fit.itb` |
 | Корень не монтируется | нет `/dev/mmcblk0p2`, неверная метка или таблица разделов | проверить `blkid`, `fdisk -l`, вывод ядра о `mmcblk0` |
 | `apk update` завершается ошибкой | нет маршрута, DNS или верное время сброшено | проверить `ip route`, `/etc/resolv.conf`, `date -u` |
@@ -316,8 +317,9 @@ flags и выбирает более новую. Конфиг сверен с `f
 - `02_tools/08_uenv.txt` — аргументы загрузки `fit.itb` и корня.
 - `04_upstream_ro/dts/zynq-s9.dts` — разделы NAND: `uboot_env` начинается
   с `0x700000`, размер `0x80000`.
-- `04_upstream_ro/bootloader/author/uboot_env.bin` — образец окружения:
-  заголовок контрольной суммы стоит в начале раздела, смещение `0x0`.
+- `04_upstream_ro/bootloader/author/uboot_env.bin` — окружение U-Boot
+  для загрузки с SD: `bootcmd` читает `uEnv.txt` с `mmc0:1`, затем
+  выполняет `uenvcmd`; файл кладётся на FAT как `uboot_env.bin`.
 - [05_board_peripherals_ru.md, раздел «Определение карты и защита от записи»](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/blob/main/docs/05_board_peripherals_ru.md)
   — MIO46 (`CD_SW`), MIO50 (`CD_WP`), проверка на реальной плате.
 - [files/etc/fw_env.config](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/blob/main/files/etc/fw_env.config)
