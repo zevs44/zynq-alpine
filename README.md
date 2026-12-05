@@ -63,7 +63,7 @@ zynq-alpine/
 - [x] Конвейер `01 build` собирает DTB, корень, FIT и SD-образ:
   прогоны #35–#39, коммит `bf41027`.
 - [x] Штатное ядро `linux-lts` 7.3.7-r1 и DTB платы.
-- [x] FIT и SD-образ: `sdcard-alpine-3.25.0-bf41027-none`; образ 256 Мб,
+- [x] FIT и SD-образ: `sdcard-alpine-3.25.0-22fcecd-none`; образ 256 Мб,
   метка корня `ALPINE_S9`.
 - [x] Диагностика в образе: `/myscripts/run_diag_boot.sh`,
   инструкция — `01_docs/05_diagnostics.md`; скрипт проверяется
