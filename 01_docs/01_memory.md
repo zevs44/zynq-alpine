@@ -116,6 +116,13 @@ Antminer S9 (Zynq-7010, XC7Z010-1CLG400C) с загрузкой с SD-карты
   `uEnv.txt` грузит `fit.itb` командой `load mmc 0:1` и перед загрузкой
   выполняет `run wdstop` (таймаут watchdog U-Boot — 200 с). Разбор —
   `01_docs/06_sd_boot_log.md`; исправление собрано прогоном #37.
+- **Выбор ядра:** официальный `linux-lts` Alpine в текущем виде не подходит:
+  в конфиге `armv7` нет `SERIAL_XILINX_PS_UART`, `ARM_AMBA`,
+  `MTD_RAW_NAND`; консоли `ttyPS0` и NAND нет. Внешние модули не решают:
+  консоль требует `SERIAL_XILINX_PS_UART_CONSOLE=y`, а `PL353_SMC`
+  зависит от bool `ARM_AMBA`. Ядро OpenWrt из `sdr_fm_receiver_zynq_7010`
+  не является Alpine-пакетом. Решение: пересобрать официальный APKBUILD
+  `linux-lts` с минимальной дельтой конфига (D-alpine-04), не форк ядра.
 - **Объём образа и NAND:** после ограничения модулей корень — 23,4 Мб
   (299 модулей); до этого 78 Мб, ещё раньше 90 Мб из-за `/tmp/mkinitfs.*`
   и кеша `apk`. Раздел NAND `rootfs` — 238,5 Мб, после UBIFS остаётся
