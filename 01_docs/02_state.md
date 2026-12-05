@@ -43,9 +43,11 @@ mkinitfs и FIT. Все причины устранены до #26–#27.
 и `fit.itb` не обработались. Исправление — `01_docs/06_sd_boot_log.md`:
 `uboot_env.bin` теперь на FAT, `uEnv.txt` грузит `mmc 0:1`.
 Второй журнал `logs/20261205_89a8565_kernel_boot.log` дошёл до
-`Starting kernel` и завершился сбросом watchdog. Причина — в `linux-lts`
-для `armv7` нет UART-драйвера Xilinx, `ARM_AMBA` и `MTD_RAW_NAND`;
-нужен свой пакет ядра. Сборка — `68 kernel build`.
+`Starting kernel` и завершился сбросом watchdog. Третий
+`logs/20261205_22fcecd_kernel_boot.log` с `run wdstop` дал тот же
+результат. Причина — в `linux-lts` для `armv7` нет UART-драйвера
+Xilinx, `ARM_AMBA` и `MTD_RAW_NAND`; нужен свой пакет ядра.
+Сборка — `68 kernel build`.
 
 ### 1.1. Ключевые факты для следующей сессии
 

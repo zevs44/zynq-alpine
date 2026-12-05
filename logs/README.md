@@ -10,3 +10,4 @@
 |---|---|---|---|---|---|
 | `20261205_a62bfcf_sd_boot.log` | 2026-12-05 | `a62bfcf` | загрузка SD, U-Boot не читает окружение | `01_docs/06_sd_boot_log.md` | keep |
 | `20261205_89a8565_kernel_boot.log` | 2026-12-05 | `89a8565` | ядро зависает на `Starting kernel` | `01_docs/06_sd_boot_log.md` | keep |
+| `20261205_22fcecd_kernel_boot.log` | 2026-12-05 | `22fcecd` | то же с `run wdstop`; сброс сохраняется | `01_docs/06_sd_boot_log.md` | keep |
