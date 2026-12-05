@@ -318,6 +318,11 @@ if [ "$QEMU" -eq 1 ]; then
   fi
   check_file /etc/fw_env.config "U-Boot environment config is present"
   check_exec /myscripts/run_diag_boot.sh "diagnostic script is executable"
+  if [ -z "$(find /tmp -mindepth 1 -print -quit 2>/dev/null)" ]; then
+    pass "/tmp is empty"
+  else
+    warn "/tmp contains files"
+  fi
 else
 show "block devices" cat /proc/partitions
 show "mounts" cat /proc/mounts

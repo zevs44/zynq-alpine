@@ -73,5 +73,10 @@ release="$(cat "$ROOTFS/usr/share/kernel/lts/kernel.release")"
 chroot "$ROOTFS" mkinitfs -k "$release" -o /boot/initramfs-lts
 
 [ -s "$ROOTFS/boot/initramfs-lts" ] || die "initramfs was not built"
+rm -rf "$ROOTFS"/tmp/*
+rm -rf "$ROOTFS"/var/cache/apk/*
+rm -f "$ROOTFS"/var/log/apk.log
+mkdir -p "$ROOTFS/tmp"
+chmod 1777 "$ROOTFS/tmp"
 chmod -R a+rX "$ROOTFS"
 echo "OK: rootfs built, initramfs $(wc -c < "$ROOTFS/boot/initramfs-lts") bytes"
