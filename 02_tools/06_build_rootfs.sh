@@ -40,6 +40,34 @@ echo "installing kernel modules"
 mkdir -p "$ROOTFS/lib/modules" "$ROOTFS/usr/share/kernel/lts"
 tar -C "$ROOTFS/lib/modules" -xzf "$ROOT/05_images/kernel/modules.tar.gz"
 cp "$ROOT/05_images/kernel/kernel.release" "$ROOTFS/usr/share/kernel/lts/kernel.release"
+release="$(cat "$ROOT/05_images/kernel/kernel.release")"
+
+echo "pruning kernel modules"
+MOD_ROOT="$ROOTFS/lib/modules/$release/kernel"
+KEEP="$ROOTFS/tmp/modules-keep"
+mkdir -p "$KEEP"
+for rel in $MODULE_KEEP_DIRS; do
+  if [ -d "$MOD_ROOT/$rel" ]; then
+    mkdir -p "$KEEP/$(dirname "$rel")"
+    mv "$MOD_ROOT/$rel" "$KEEP/$rel"
+  fi
+done
+for rel in $MODULE_KEEP_FILES; do
+  if [ -f "$MOD_ROOT/$rel" ]; then
+    mkdir -p "$KEEP/$(dirname "$rel")"
+    mv "$MOD_ROOT/$rel" "$KEEP/$rel"
+  fi
+done
+rm -rf "$MOD_ROOT"
+mkdir -p "$(dirname "$MOD_ROOT")"
+mv "$KEEP" "$MOD_ROOT"
+chroot "$ROOTFS" depmod -a "$release"
+for mod in $MODULE_REQUIRED; do
+  if ! find "$ROOTFS/lib/modules/$release" -name "$mod.ko*" | grep -q .; then
+    die "module $mod is missing after pruning"
+  fi
+done
+echo "kernel modules kept: $(find "$ROOTFS/lib/modules/$release" -name '*.ko*' | wc -l)"
 
 echo "configuring the system"
 printf '%s\n' "zynq-alpine" > "$ROOTFS/etc/hostname"
@@ -71,7 +99,6 @@ EOF
 echo "building initramfs"
 mkdir -p "$ROOTFS/boot" "$ROOTFS/etc/mkinitfs"
 printf '%s\n' 'features="base mmc ext4"' > "$ROOTFS/etc/mkinitfs/mkinitfs.conf"
-release="$(cat "$ROOTFS/usr/share/kernel/lts/kernel.release")"
 chroot "$ROOTFS" mkinitfs -k "$release" -o /boot/initramfs-lts
 
 [ -s "$ROOTFS/boot/initramfs-lts" ] || die "initramfs was not built"

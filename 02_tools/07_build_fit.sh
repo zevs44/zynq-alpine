@@ -20,10 +20,25 @@ DTB="$ROOT/05_images/dts/${DTS_PROJECT_NAME}.dtb"
 INITRAMFS="$ROOT/05_images/rootfs/boot/initramfs-lts"
 ITS="$ROOT/tmp/fit.its"
 OUT="$ROOT/05_images/fit.itb"
+FIT_COMPRESSION="${FIT_COMPRESSION:-none}"
+
+case "$FIT_COMPRESSION" in
+  none|gzip) ;;
+  *) echo "ERROR: FIT_COMPRESSION accepts none or gzip" >&2; exit 1 ;;
+esac
 
 for file in "$KERNEL" "$DTB" "$INITRAMFS"; do
   [ -f "$file" ] || { echo "ERROR: missing ${file}" >&2; exit 1; }
 done
+
+KERNEL_DATA="$KERNEL"
+INITRAMFS_DATA="$INITRAMFS"
+if [ "$FIT_COMPRESSION" = "gzip" ]; then
+  KERNEL_DATA="$ROOT/tmp/vmlinuz-lts.gz"
+  INITRAMFS_DATA="$ROOT/tmp/initramfs-lts.gz"
+  gzip -9 -c "$KERNEL" > "$KERNEL_DATA"
+  gzip -9 -c "$INITRAMFS" > "$INITRAMFS_DATA"
+fi
 
 mkdir -p "$ROOT/tmp"
 cat > "$ITS" <<'EOF'
@@ -40,7 +55,7 @@ cat > "$ITS" <<'EOF'
 			type = "kernel";
 			arch = "arm";
 			os = "linux";
-			compression = "none";
+			compression = "COMPRESSION";
 			load = <0x8000>;
 			entry = <0x8000>;
 			hash-1 { algo = "sha256"; };
@@ -50,7 +65,7 @@ cat > "$ITS" <<'EOF'
 			data = /incbin/("DTB_PATH");
 			type = "flat_dt";
 			arch = "arm";
-			compression = "none";
+			compression = "COMPRESSION";
 			hash-1 { algo = "sha256"; };
 		};
 		ramdisk {
@@ -59,7 +74,7 @@ cat > "$ITS" <<'EOF'
 			type = "ramdisk";
 			arch = "arm";
 			os = "linux";
-			compression = "none";
+			compression = "COMPRESSION";
 			hash-1 { algo = "sha256"; };
 		};
 	};
@@ -76,9 +91,10 @@ cat > "$ITS" <<'EOF'
 };
 EOF
 
-sed -e "s|KERNEL_PATH|${KERNEL}|" \
+sed -e "s|KERNEL_PATH|${KERNEL_DATA}|" \
     -e "s|DTB_PATH|${DTB}|" \
-    -e "s|INITRAMFS_PATH|${INITRAMFS}|" "$ITS" > "$ITS.resolved"
+    -e "s|INITRAMFS_PATH|${INITRAMFS_DATA}|" \
+    -e "s|COMPRESSION|${FIT_COMPRESSION}|g" "$ITS" > "$ITS.resolved"
 
 mkimage -f "$ITS.resolved" "$OUT"
-echo "OK: $(basename "$OUT") $(wc -c < "$OUT") bytes"
+echo "OK: $(basename "$OUT") $(wc -c < "$OUT") bytes (compression ${FIT_COMPRESSION})"

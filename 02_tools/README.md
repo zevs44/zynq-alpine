@@ -13,7 +13,8 @@
 | `04_verify_kernel.sh` | проверяет ядро, модули, версию и размер |
 | `05_qemu_smoke.sh` | запускает Alpine `armv7` под qemu-user и проверяет пользовательское пространство и `/myscripts/run_diag_boot.sh --qemu` |
 | `06_build_rootfs.sh` | собирает корень: пакеты, OpenRC, модули, initramfs, диагностику `/myscripts` |
-| `07_build_fit.sh` | собирает FIT: ядро, DTB, initramfs |
+| `06_rootfs.env` | список модулей, которые остаются в корне (W-88) |
+| `07_build_fit.sh` | собирает FIT: ядро, DTB, initramfs; вариант `none` или `gzip` |
 | `08_build_sd_image.sh` | собирает SD-образ: FAT `ALPINE_BOOT` и ext4 `alpine_s9` |
 | `08_image.env` | параметры SD-образа и метки томов (N-50) |
 | `08_uenv.txt` | `uEnv.txt` для U-Boot: загрузка `fit.itb` и корень с SD |

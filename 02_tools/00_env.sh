@@ -8,5 +8,7 @@
 . "$SCRIPT_DIR/01_sources.env"
 # shellcheck source=03_kernel.env
 . "$SCRIPT_DIR/03_kernel.env"
+# shellcheck source=06_rootfs.env
+. "$SCRIPT_DIR/06_rootfs.env"
 # shellcheck source=08_image.env
 . "$SCRIPT_DIR/08_image.env"

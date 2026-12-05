@@ -13,6 +13,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      fit_compression:
+        description: "FIT compression variant"
+        required: false
+        default: "none"
+        type: choice
+        options:
+          - none
+          - gzip
 
 permissions:
   contents: read
@@ -23,6 +32,7 @@ concurrency:
 
 env:
   BUILD_LOG: tmp/build-report.txt
+  FIT_COMPRESSION: ${{ inputs.fit_compression || 'none' }}
 
 jobs:
   lint:
@@ -176,16 +186,16 @@ jobs:
       - name: 2.15 pack sd image
         run: |
           set -euo pipefail
-          name="sdcard-alpine-${ALPINE_VERSION}-${sha}"
+          name="sdcard-alpine-${ALPINE_VERSION}-${sha}-${FIT_COMPRESSION}"
           gzip -9 -c 05_images/sd.img > "05_images/${name}.img.gz"
           sha256sum "05_images/${name}.img.gz" > "05_images/${name}.img.gz.sha256"
       - name: 2.16 upload sd artifact
         uses: actions/upload-artifact@v7
         with:
-          name: sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}
+          name: sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.FIT_COMPRESSION }}
           path: |
-            05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}.img.gz
-            05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}.img.gz.sha256
+            05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.FIT_COMPRESSION }}.img.gz
+            05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.FIT_COMPRESSION }}.img.gz.sha256
           retention-days: 14
 
       - name: 2.17 upload report
