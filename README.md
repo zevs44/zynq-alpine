@@ -61,15 +61,17 @@ zynq-alpine/
   (v3.32.1, Issue #103).
 - [x] Репозиторий: `https://github.com/zevs44/zynq-alpine` (приватный).
 - [x] Конвейер `01 build` собирает DTB, корень, FIT и SD-образ:
-  прогоны #35 (FIT `none`) и #36 (FIT `gzip`), коммит `a62bfcf`.
+  прогоны #35 (FIT `none`), #36 (FIT `gzip`), #37 (`uboot_env.bin`),
+  коммит `89a8565`.
 - [x] Штатное ядро `linux-lts` 7.3.7-r1 и DTB платы.
-- [x] FIT и SD-образ: `sdcard-alpine-3.25.0-a62bfcf-none` и `-gzip`;
-  образ 256 Мб.
+- [x] FIT и SD-образ: `sdcard-alpine-3.25.0-89a8565-none`; образ 256 Мб.
 - [x] Диагностика в образе: `/myscripts/run_diag_boot.sh`,
   инструкция — `01_docs/05_diagnostics.md`; скрипт проверяется
   в qemu перед выпуском.
 - [x] Корень очищен от `/tmp` и кеша `apk`, модули ограничены:
   23,4 Мб, 299 модулей; две копии окружения U-Boot в `/etc/fw_env.config`.
+- [x] Разобран журнал загрузки SD: `01_docs/06_sd_boot_log.md`;
+  `uboot_env.bin` добавлен на FAT.
 - [ ] Записать образ на карту и загрузиться до консоли Alpine.
 - [ ] Запустить `sh /myscripts/run_diag_boot.sh` и передать журнал.
 - [ ] Проверить DHCP и SSH на порту 22, `apk update`, сменить пароль `root`.
