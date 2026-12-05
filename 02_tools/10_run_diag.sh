@@ -118,6 +118,14 @@ dt_value() {
   tr -d '\000' < "$1" 2>/dev/null
 }
 
+dmesg_has() {
+  if [ -s "$DMESG_LOG" ]; then
+    grep -qE "$1" "$DMESG_LOG"
+  else
+    dmesg 2>/dev/null | grep -qE "$1"
+  fi
+}
+
 say "zynq-alpine board diagnostics"
 say "started: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 say "log: $LOG"
@@ -247,6 +255,16 @@ show "mounts" cat /proc/mounts
 show "disk usage" df -h
 if have blkid; then
   show "filesystem labels" blkid
+  if blkid | grep -q 'LABEL="ALPINE_BOOT"'; then
+    pass "FAT label ALPINE_BOOT is present"
+  else
+    warn "FAT label ALPINE_BOOT is missing"
+  fi
+  if blkid | grep -q 'LABEL="alpine_s9"'; then
+    pass "root label alpine_s9 is present"
+  else
+    warn "root label alpine_s9 is missing"
+  fi
 fi
 root_line=$(awk '$2 == "/" { print; exit }' /proc/mounts)
 say "root mount: $root_line"
@@ -254,6 +272,51 @@ case "$root_line" in
   *mmcblk0p2*) pass "root is mounted from the SD card" ;;
   *) warn "root is not mounted from /dev/mmcblk0p2" ;;
 esac
+
+if [ -d /sys/block/mmcblk0 ]; then
+  pass "SD card is detected as mmcblk0"
+else
+  fail "SD card is not detected: /sys/block/mmcblk0 is missing"
+fi
+if [ -r /sys/block/mmcblk0/ro ]; then
+  ro=$(cat /sys/block/mmcblk0/ro)
+  if [ "$ro" = "0" ]; then
+    pass "SD card is writable: write protection is not connected (ro=0)"
+  else
+    warn "SD card reports read-only: ro=$ro"
+  fi
+fi
+if dmesg_has "Got CD GPIO"; then
+  pass "card detect GPIO is reported by the kernel"
+else
+  warn "card detect message is missing from dmesg"
+fi
+if dmesg_has "mmc0:.*SD"; then
+  pass "SD card is registered on mmc0"
+else
+  warn "mmc0 registration message is missing from dmesg"
+fi
+sdhci=$(find /proc/device-tree -type d -name 'sdhci@e0100000' 2>/dev/null | head -n 1)
+if [ -n "$sdhci" ]; then
+  if [ -f "$sdhci/xlnx,has-cd" ]; then
+    cd_val=$(od -An -tu1 -N4 "$sdhci/xlnx,has-cd" 2>/dev/null | awk '{ print $4 }')
+    if [ "$cd_val" = "1" ]; then
+      pass "device tree enables card detect (xlnx,has-cd=1)"
+    else
+      warn "device tree card detect flag is $cd_val"
+    fi
+  fi
+  if [ -f "$sdhci/xlnx,has-wp" ]; then
+    wp_val=$(od -An -tu1 -N4 "$sdhci/xlnx,has-wp" 2>/dev/null | awk '{ print $4 }')
+    if [ "$wp_val" = "0" ]; then
+      pass "device tree disables write protect (xlnx,has-wp=0)"
+    else
+      warn "device tree write protect flag is $wp_val"
+    fi
+  fi
+else
+  skip "sdhci@e0100000 node is not found in the device tree"
+fi
 
 if [ "$QUICK" -eq 1 ]; then
   skip "boot partition check is disabled by --quick"
@@ -274,8 +337,18 @@ else
     done
     if have dumpimage; then
       show "FIT structure" dumpimage -l "$BOOT_MNT/fit.itb"
+      if dumpimage -l "$BOOT_MNT/fit.itb" >/dev/null 2>&1; then
+        pass "FIT structure is readable"
+      else
+        fail "FIT structure is invalid"
+      fi
     else
       skip "dumpimage is not installed"
+    fi
+    if grep -q "root=/dev/mmcblk0p2" "$BOOT_MNT/uEnv.txt" 2>/dev/null; then
+      pass "uEnv.txt points to the SD root"
+    else
+      fail "uEnv.txt does not point to the SD root"
     fi
     umount "$BOOT_MNT"
   else

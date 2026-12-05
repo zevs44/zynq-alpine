@@ -15,7 +15,9 @@ W-82 — ядро берётся официальным пакетом `linux-lt
 
 В образ добавлена диагностика: исходник `02_tools/10_run_diag.sh`,
 в образе `/myscripts/run_diag_boot.sh`, пакет `u-boot-tools`,
-`/etc/fw_env.config`. Инструкция — `01_docs/05_diagnostics.md`.
+`/etc/fw_env.config`. Скрипт проверяет и определение карты по MIO46,
+и отсутствие защиты от записи (`ro=0`, `xlnx,has-wp=0`). Инструкция —
+`01_docs/05_diagnostics.md`.
 
 Конвейер: прогон #27 (коммит `e078a66`) успешен — `01 lint`, `02 build`,
 `03 qemu smoke`, артефакты `sdcard-alpine-3.25.0-e078a66`, `rootfs-e078a66`.
