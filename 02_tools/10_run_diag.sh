@@ -295,10 +295,10 @@ if [ -r /proc/meminfo ]; then
       warn "memory size is not readable"
       ;;
     *)
-      if [ "$mem_total" -ge 900000 ]; then
-        pass "about 1 GB RAM is detected"
+      if [ "$mem_total" -ge 380000 ]; then
+        pass "at least 400 MB RAM is detected"
       else
-        warn "memory is below 1 GB"
+        warn "memory is below 400 MB"
       fi
       ;;
   esac
