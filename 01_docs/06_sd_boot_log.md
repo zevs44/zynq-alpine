@@ -123,7 +123,9 @@ U-Boot ищет `extlinux` и `boot.scr`, а не `uEnv.txt` и `fit.itb`.
 
 Исправление: `af_packet` в `/etc/modules` и `net/packet` в составе
 корня; `start()` у службы `dev`; явный SHA-512 хеш пароля `alpine`.
-Карта остаётся Q58.
+Причина `(ro)` — в сборке: mainline `sdhci-of-arasan` не понимает
+`xlnx,has-wp = <0x0>`; в DTS добавлен `disable-wp`, DTB собирается
+в `01`. Карта остаётся рабочей.
 
 ## 5. Что это значит
 

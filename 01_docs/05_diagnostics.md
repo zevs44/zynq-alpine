@@ -80,7 +80,9 @@ Rufus использует режим DD, Win32DiskImager — файл обра�
 
 Если ядро пишет `mmcblk0 ... (ro)` и корень не перемонтируется
 в запись, причина — карта или адаптер, а не плата: проверьте другую
-карту. Источник — [05_board_peripherals_ru.md, раздел «Определение
+карту. В mainline-ядре драйвер `sdhci-of-arasan` не читает
+`xlnx,has-wp`; при исправной карте в DTS добавляется стандартное
+`disable-wp`. Источник — [05_board_peripherals_ru.md, раздел «Определение
 карты и защита от записи»](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/blob/main/docs/05_board_peripherals_ru.md#%D0%BE%D0%BF%D1%80%D0%B5%D0%B4%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA%D0%B0%D1%80%D1%82%D1%8B-%D0%B8-%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D0%B0-%D0%BE%D1%82-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B8).
 
 ## 4. Проверки до загрузки
