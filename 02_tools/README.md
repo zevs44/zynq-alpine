@@ -15,8 +15,8 @@
 | `06_build_rootfs.sh` | собирает корень: пакеты, OpenRC, модули, initramfs, диагностику `/myscripts` |
 | `06_rootfs.env` | список модулей, которые остаются в корне (W-88) |
 | `07_build_fit.sh` | собирает FIT: ядро, DTB, initramfs; вариант `none` или `gzip` |
-| `08_build_sd_image.sh` | собирает SD-образ: FAT `ALPINE_BOOT` и ext4 `ALPINE_S9` |
-| `08_image.env` | параметры SD-образа и метки томов (N-50) |
+| `08_build_sd_image.sh` | собирает SD-образ: FAT `ALPINE_BOOT` и ext4 `ALPINE_S9`; загрузчик — вариант из `08_image.env` |
+| `08_image.env` | параметры SD-образа, метки томов (N-50) и вариант загрузчика |
 | `08_uenv.txt` | `uEnv.txt` для U-Boot: загрузка `fit.itb` и корень с SD |
 | `09_verify_sd_image.sh` | проверяет структуру и метки SD-образа |
 | `10_run_diag.sh` | исходник `/myscripts/run_diag_boot.sh`: диагностика платы от U-Boot до Alpine |

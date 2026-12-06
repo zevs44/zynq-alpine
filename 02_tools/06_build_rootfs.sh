@@ -100,7 +100,14 @@ EOF
 
 echo "building initramfs"
 mkdir -p "$ROOTFS/boot" "$ROOTFS/etc/mkinitfs"
-printf '%s\n' 'features="base mmc ext4"' > "$ROOTFS/etc/mkinitfs/mkinitfs.conf"
+# D-linux-06: UBI/UBIFS are needed to mount the NAND root, so the ubi feature
+# is added when the kernel ships those modules (custom kernel). The official
+# kernel used for the SD-only image has no NAND driver and keeps the short list.
+features="base mmc ext4"
+if [ -d "$ROOTFS/lib/modules/$release/kernel/drivers/mtd/ubi" ]; then
+  features="$features ubi"
+fi
+printf 'features="%s"\n' "$features" > "$ROOTFS/etc/mkinitfs/mkinitfs.conf"
 chroot "$ROOTFS" mkinitfs -k "$release" -o /boot/initramfs-lts
 
 [ -s "$ROOTFS/boot/initramfs-lts" ] || die "initramfs was not built"

@@ -14,7 +14,7 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 . "$SCRIPT_DIR/00_env.sh"
 
 ROOT="${1:-.}"
-BOOT="$ROOT/04_upstream_ro/bootloader/author"
+BOOT="$ROOT/04_upstream_ro/bootloader/${BOOTLOADER_VARIANT:-mainline}"
 FIT="$ROOT/05_images/fit.itb"
 ROOTFS="$ROOT/05_images/rootfs"
 IMG="$ROOT/05_images/sd.img"
@@ -26,6 +26,13 @@ for file in "$BOOT/boot.bin" "$BOOT/u-boot.img" "$BOOT/uboot_env.bin" "$FIT" "$R
   [ -f "$file" ] || { echo "ERROR: missing ${file}" >&2; exit 1; }
 done
 
+# W-70: the variant manifest is checked; W-34/N-35: files stay as in the source.
+if [ -f "$BOOT/sha256sums" ]; then
+  (cd "$BOOT" && sha256sum -c sha256sums) \
+    || { echo "ERROR: bootloader checksums do not match ${BOOT}" >&2; exit 1; }
+fi
+echo "bootloader variant: ${BOOTLOADER_VARIANT:-mainline}"
+
 mkdir -p "$TMP"
 rm -f "$FAT_IMG" "$ROOT_IMG" "$IMG"
 echo "rootfs size: $(du -sh "$ROOTFS" | cut -f 1)"
@@ -35,7 +42,7 @@ df -h "$ROOT" | tail -n 1
 FAT_BYTES=$((FAT_SECTORS * 512))
 ROOT_BYTES=$(( (IMAGE_SIZE_MB - EXT4_START_SECTOR / 2048) * 1024 * 1024 ))
 FIT_BYTES=$(wc -c < "$FIT")
-BOOT_BYTES=$((FIT_BYTES + $(wc -c < "$BOOT/boot.bin") + $(wc -c < "$BOOT/u-boot.img") + $(wc -c < "$SCRIPT_DIR/08_uenv.txt")))
+BOOT_BYTES=$((FIT_BYTES + $(wc -c < "$BOOT/boot.bin") + $(wc -c < "$BOOT/u-boot.img") + $(wc -c < "$BOOT/uboot_env.bin") + $(wc -c < "$SCRIPT_DIR/08_uenv.txt")))
 echo "FAT partition: ${FAT_BYTES} bytes, boot files: ${BOOT_BYTES} bytes, FIT: ${FIT_BYTES} bytes"
 if [ "$FIT_BYTES" -ge "$FAT_BYTES" ] || [ "$BOOT_BYTES" -ge "$FAT_BYTES" ]; then
   echo "ERROR: boot files do not fit the FAT partition" >&2

@@ -1,2 +1,5 @@
 bootargs=console=ttyPS0,115200 root=/dev/mmcblk0p2 rw rootwait
+# Author pair needs the watchdog stop; mainline builds with WATCHDOG_AUTOSTART=n,
+# so the same line is harmless there.
+wdstop=mw f8005000 ABC000
 uenvcmd=run wdstop; load mmc 0:1 0x4000000 fit.itb; bootm 0x4000000

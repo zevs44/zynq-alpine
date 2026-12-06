@@ -33,6 +33,11 @@ CONFIG_URL="https://raw.githubusercontent.com/alpinelinux/aports/3.25-stable/mai
 CONFIG_SHA512="51d02c610c68cd6cc6b878c3126c3bf1860f0c08fcb32535a181e58eefdff535fc9cb821188d269778c088e9dd6356b821b1d6ada6995bdcf3ed7062d97815e5"
 
 CROSS_COMPILE="${CROSS_COMPILE:-arm-linux-gnueabihf-}"
+# Q27: ccache reuses object files between runs; the workflow caches ~/.ccache.
+CC_TARGET="${CROSS_COMPILE}gcc"
+if command -v ccache >/dev/null 2>&1; then
+  CC_TARGET="ccache ${CC_TARGET}"
+fi
 
 die() {
   echo "ERROR: $*" >&2
@@ -96,10 +101,11 @@ for symbol in CONFIG_ARM_AMBA CONFIG_PL353_SMC CONFIG_MTD_RAW_NAND CONFIG_MTD_NA
 done
 
 echo "building kernel"
-make -C "$SRC" O="$OUT" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" -j"$(nproc)" zImage modules
+make -C "$SRC" O="$OUT" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" CC="$CC_TARGET" \
+  -j"$(nproc)" zImage modules
 
 echo "installing modules"
-make -C "$SRC" O="$OUT" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" \
+make -C "$SRC" O="$OUT" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" CC="$CC_TARGET" \
   INSTALL_MOD_PATH="$INSTALL" INSTALL_MOD_STRIP=1 modules_install
 
 release="$(make -C "$SRC" O="$OUT" -s kernelrelease)"
