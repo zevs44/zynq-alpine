@@ -497,7 +497,19 @@ Q17 (#127) состав пакетов. Ранее отправленные Q10�
 - `check_all.js` — 17 проверок, 14 пройдено, 3 пропущено, замечаний нет,
   shellcheck и actionlint локально — без замечаний.
 - `60 recheck kernel` на артефакте #47545049027 до исправления завершился
-  ошибкой «qemu did not start the kernel» — подтвердило причину.
+  ошибкой «qemu did not start the kernel» — подтвердило причину. После
+  исправления #47638508807 успешен: `Booting Linux`, `Linux version 7.3.7-1-lts`.
+- Решения владельца 2026-12-06 (опросник): Q23 — основной загрузчик
+  `mainline` из `sdr_fm_receiver_zynq_7010`, проверить загрузку Alpine;
+  Q27 — `ccache` и таймаут 240 мин; Q28 — qemu-system с UART1; Q29 —
+  feature `ubi` в `mkinitfs`.
+- Пара `mainline` скопирована в `04_upstream_ro/bootloader/mainline/`
+  (commit `b28a4b1…`, `sha256sums` проверены); `08_image.env` задаёт
+  вариант, `08_build_sd_image.sh` сверяет контрольные суммы; `wdstop`
+  перенесён в `uEnv.txt`. `01 build` #47640820692 собрал образ с
+  `mainline`, `09_verify_sd_image` прошла.
+- В `68 kernel build` добавлен кэш `ccache`, в `06_build_rootfs.sh` —
+  feature `ubi`, когда в ядре есть модули UBI.
 
-Не проверено: исправленный qemu на артефакте, успешный `68 kernel build`,
-загрузка на плате, NAND.
+Не проверено: успешный `68 kernel build` с новым кэшем, загрузка
+на реальной плате, NAND.

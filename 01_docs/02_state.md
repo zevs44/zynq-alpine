@@ -22,7 +22,10 @@
 таймаут поднят до 240 мин. Шаг qemu не выводил ничего, потому что консоль
 ядра — `ttyPS0` (UART1, `0xe0001000`), а `-nographic` подключает UART0;
 запуск вынесен в `02_tools/21_qemu_kernel_smoke.sh` с `-serial null
--serial stdio`.
+-serial stdio`. Проверка `60 recheck` на артефакте #47545049027 после
+исправления успешна: `Booting Linux`, `Linux version 7.3.7-1-lts`.
+`01 build` #47640820692 (коммит `57bc79f`) собрал образ с парой `mainline`;
+`09_verify_sd_image` прошла. Сборка ядра #47638836975 идёт.
 
 Конвейер: прогон #27 (коммит `e078a66`) успешен — `01 lint`, `02 build`,
 `03 qemu smoke`, артефакты `sdcard-alpine-3.25.0-e078a66`, `rootfs-e078a66`.
@@ -158,9 +161,10 @@ node .standards/scripts/report_consumers.js .
 Проверено: `bootstrap.js --check` — подключение полное, v3.47.1, домены
 `linux`, `alpine`; `check_all.js` — 17 проверок, 14 пройдено, 3 пропущено
 (`check_notes`, `check_actionlint`, `check_canon`), замечаний нет;
-`60 recheck kernel` на артефакте #47545049027 — запуск qemu до исправления
-не выводил ядро; shellcheck и actionlint локально — без замечаний;
-`83 cleanup runs` — старых прогонов нет, самый ранний от 2026-12-04.
+`60 recheck kernel` #47638508807 — после исправления qemu ядро стартует;
+`01 build` #47640820692 — образ с `mainline`, `09_verify_sd_image` прошла;
+shellcheck и actionlint локально — без замечаний; `83 cleanup runs`
+#47638894606 — `to delete: 0`, самый ранний прогон от 2026-12-04.
 
 Находки: сборка ядра занимает 1 ч 59 мин при таймауте 120 мин;
 консоль ядра на UART1 не попадала в stdio из-за `-nographic`;
