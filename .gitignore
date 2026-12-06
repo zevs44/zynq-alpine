@@ -8,6 +8,14 @@ tmp/
 # Скачанные источники (восстанавливаются скриптом 01_fetch_sources.sh)
 04_upstream_ro/alpine/
 
+# Рабочие документы сессии (ведутся локально, не публикуются)
+01_docs/01_memory.md
+01_docs/02_state.md
+01_docs/04_dialogue.md
+01_docs/31_open_questions.md
+01_docs/32_standard_proposals.md
+01_docs/33_questionnaire.md
+
 # Результаты сборки (восстанавливаются конвейером)
 05_images/dts/
 05_images/kernel/
