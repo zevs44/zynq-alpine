@@ -54,7 +54,7 @@
 | Параметр | Значение | Источник |
 |---|---|---|
 | SoC | Xilinx Zynq-7010, XC7Z010-1CLG400C, 2× Cortex-A9 | даташит, `03_datasheets` |
-| ОЗУ | 1 Гб DDR3 | журналы платы |
+| ОЗУ | 512 Мб DDR3 | `bdinfo`: 512 MiB, журнал `20261206_7931bbc` |
 | NAND | 256 Мб, Micron MT29F2G08ABAEAWP, on-die ECC | журналы, DTS |
 | SD | слот microSD, определение карты MIO46 (`cd-gpios`) | DTS |
 | Ethernet | Gigabit, PHY B50612E, адрес 1, `rgmii-id` | DTS, U-Boot |

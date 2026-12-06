@@ -28,6 +28,11 @@
 прошли. `68 kernel build` #47667444835 идёт: по Q35 NAND-стек встроен
 в ядро, initramfs собирается без `ubi`.
 
+Загрузка 2026-12-06 (журнал `logs/20261206_7931bbc_sd_boot.log`):
+mainline U-Boot и FIT работают, но образ `...-none` даёт пустую консоль —
+в нём штатное ядро без UART. Плата видит 512 Мб DRAM, NAND 256 Мб,
+карту 30 Гб.
+
 Дефект проверки исправлен: `21_qemu_kernel_smoke.sh` принимал `Kernel panic`
 за успешный запуск; теперь требует `Linux version <release>` и допускает
 только панику `Unable to mount root fs`. `60 recheck kernel` #47652952911
