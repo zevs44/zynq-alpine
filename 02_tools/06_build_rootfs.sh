@@ -106,6 +106,7 @@ fi
 chroot "$ROOTFS" rc-update add dev sysinit
 if [ "${DEBUG_ROOT_EMPTY:-false}" = "true" ]; then
   chroot "$ROOTFS" passwd -d root
+  : > "$ROOTFS/etc/root-empty"
   echo "WARN: root login has no password (debug image)" >&2
 else
   chroot "$ROOTFS" /bin/sh -c "echo 'root:alpine' | chpasswd"

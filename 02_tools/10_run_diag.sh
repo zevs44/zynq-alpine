@@ -532,10 +532,14 @@ if [ "$QEMU" -eq 1 ]; then
   check_file /etc/init.d/dropbear "dropbear service script is present"
   if [ -r /etc/shadow ]; then
     root_hash=$(awk -F: '$1 == "root" { print $2; exit }' /etc/shadow)
-    case "$root_hash" in
-      ''|'!'*|'*'*) fail "root password is not set" ;;
-      *) pass "root password is set" ;;
-    esac
+    if [ -e /etc/root-empty ]; then
+      skip "root login has no password (debug image)"
+    else
+      case "$root_hash" in
+        ''|'!'*|'*'*) fail "root password is not set" ;;
+        *) pass "root password is set" ;;
+      esac
+    fi
   fi
 else
 if have rc-status; then
@@ -564,10 +568,14 @@ else
 fi
 if [ -r /etc/shadow ]; then
   root_hash=$(awk -F: '$1 == "root" { print $2; exit }' /etc/shadow)
-  case "$root_hash" in
-    ''|'!'*|'*'*) fail "root password is not set" ;;
-    *) pass "root password is set" ;;
-  esac
+  if [ -e /etc/root-empty ]; then
+    skip "root login has no password (debug image)"
+  else
+    case "$root_hash" in
+      ''|'!'*|'*'*) fail "root password is not set" ;;
+      *) pass "root password is set" ;;
+    esac
+  fi
 fi
 if have netstat; then
   show "listening sockets" netstat -lntu
