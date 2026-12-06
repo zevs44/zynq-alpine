@@ -65,7 +65,7 @@ jobs:
           set -euo pipefail
           mkdir -p tmp
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          sh 02_tools/01_fetch_sources.sh .
+          sh 02_tools/01_fetch_sources.sh
 
       - name: 1.5 setup qemu
         uses: docker/setup-qemu-action@v4
