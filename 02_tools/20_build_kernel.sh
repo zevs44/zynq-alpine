@@ -113,7 +113,7 @@ cp "$OUT/arch/arm/boot/zImage" "$ART/zImage"
 cp "$OUT/.config" "$ART/config-lts"
 cp "$OUT/System.map" "$ART/System.map"
 printf '%s\n' "$release" > "$ART/kernel.release"
-tar -C "$INSTALL" -czf "$ART/modules.tar.gz" .
+tar -C "$INSTALL/lib/modules" -czf "$ART/modules.tar.gz" .
 [ -f "$ROOT/05_images/dts/zynq_antminer_s9.dtb" ] \
   && cp "$ROOT/05_images/dts/zynq_antminer_s9.dtb" "$ART/zynq_antminer_s9.dtb"
 

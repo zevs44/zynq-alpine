@@ -39,6 +39,12 @@ chroot "$ROOTFS" /sbin/apk add --no-progress \
 echo "installing kernel modules"
 mkdir -p "$ROOTFS/lib/modules" "$ROOTFS/usr/share/kernel/lts"
 tar -C "$ROOTFS/lib/modules" -xzf "$ROOT/05_images/kernel/modules.tar.gz"
+# W-76: the archive is rooted either at lib/modules (official package) or at
+# the install prefix (kernel build); flatten the latter to one layout.
+if [ -d "$ROOTFS/lib/modules/lib/modules" ]; then
+  mv "$ROOTFS/lib/modules/lib/modules"/* "$ROOTFS/lib/modules/"
+  rmdir "$ROOTFS/lib/modules/lib/modules" "$ROOTFS/lib/modules/lib"
+fi
 cp "$ROOT/05_images/kernel/kernel.release" "$ROOTFS/usr/share/kernel/lts/kernel.release"
 release="$(cat "$ROOT/05_images/kernel/kernel.release")"
 
