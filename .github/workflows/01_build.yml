@@ -154,6 +154,8 @@ jobs:
           docker run --rm --platform linux/arm/v7 \
             -v "$PWD:/src" -w /src alpine:3.25 \
             sh 02_tools/06_build_rootfs.sh
+          # W-85: the container leaves root-owned files; host steps read them.
+          sudo chown -R "$(id -u):$(id -g)" 05_images/rootfs
 
       - name: 2.10 build fit
         run: |
