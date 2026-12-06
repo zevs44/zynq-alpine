@@ -23,6 +23,10 @@
 (`69 custom image`: путь загрузки и корень `modules.tar.gz`) исправлены.
 `68 kernel build` #47638836975 успешен за 1 ч 55 мин: `kernel-custom-d181581`,
 `zImage` 5 870 080 байт, release `7.3.7-1-lts`.
+`61 recheck image` #47667120456 успешен: образ #47662030253 сверен
+(FIT 11 004 812 байт, метки), корень распакован, qemu smoke и диагностика
+прошли. `68 kernel build` #47667444835 идёт: по Q35 NAND-стек встроен
+в ядро, initramfs собирается без `ubi`.
 
 Дефект проверки исправлен: `21_qemu_kernel_smoke.sh` принимал `Kernel panic`
 за успешный запуск; теперь требует `Linux version <release>` и допускает
@@ -31,8 +35,8 @@
 
 ### 1.1. Ключевые факты для следующей сессии
 
-- Итоговый артефакт: `sdcard-alpine-3.25.0-22fcecd-none.img.gz`,
-  `rootfs-22fcecd`, `verify-reports-22fcecd`; коммит кода — `22fcecd`.
+- Итоговый образ: `sdcard-alpine-3.25.0-3f0954d-mainline-custom.img.gz`
+  (прогон #47662030253, 27,2 Мб); коммит кода — `3f0954d`.
 - Запись на карту: `gzip -dc ...img.gz | dd of=/dev/sdX bs=4M conv=fsync`.
 - Проверка на плате: `sh /myscripts/run_diag_boot.sh`; журнал —
   `/var/log/board-diag-latest.log`; передача — копирование на FAT-раздел
@@ -65,16 +69,18 @@
 
 ## 2. Следующие шаги
 
-1. Записать образ `sdcard-alpine-3.25.0-3f0954d-mainline-custom`
+1. Дождаться `68 kernel build` #47667444835; при успехе собрать
+   `69 custom image` и прогнать `61 recheck image`.
+2. Записать образ `sdcard-alpine-3.25.0-3f0954d-mainline-custom`
    (#47662030253) на карту и загрузиться: U-Boot должен прочитать
    `uboot_env.bin`, импортировать `uEnv.txt` и загрузить `fit.itb`.
-2. Запустить `sh /myscripts/run_diag_boot.sh` и передать журнал.
-3. Проверить DHCP и SSH на порту 22, `apk update`, сменить пароль `root`.
-4. Прочитать NAND только на чтение, снять `nanddump`-копии разделов,
+3. Запустить `sh /myscripts/run_diag_boot.sh` и передать журнал.
+4. Проверить DHCP и SSH на порту 22, `apk update`, сменить пароль `root`.
+5. Прочитать NAND только на чтение, снять `nanddump`-копии разделов,
    выбрать UBIFS-том `rootfs` (рекомендуется) или `ubiblock` с ext4.
-   Собранный конфиг содержит нужные модули.
-5. Установщик NAND; загрузка без карты; восстановление с SD.
-6. Документация, разбор журналов, приёмка по `01_docs/03_task.md` §7.
+   NAND-стек встроен в ядро (Q35).
+6. Установщик NAND; загрузка без карты; восстановление с SD.
+7. Документация, разбор журналов, приёмка по `01_docs/03_task.md` §7.
 
 Конвейер обслуживания: `83_cleanup_runs.yml`, `84_retention_check.yml`,
 `41_token_rotation.yml`. Срок токена — 2027-12-04, переменная
@@ -130,7 +136,8 @@ shellcheck по `02_tools/*.sh` и actionlint по изменённым workflow
 без замечаний; артефакт `kernel-custom-d181581` сверен по факту:
 `zImage` 5 870 080 байт, `kernel.release` `7.3.7-1-lts`, конфиг с NAND,
 UBI, UBIFS и UART; модули `.ko.gz` на месте. `60 recheck kernel`
-#47652952911 — строгая проверка прошла.
+#47652952911 — строгая проверка прошла. `61 recheck image` #47667120456 —
+образ #47662030253 сверен, корень распакован, qemu smoke прошёл.
 
 Находки: `21_qemu_kernel_smoke.sh` принимал `Kernel panic` за признак
 успеха — журналы #47638836975 и #47638508807 заканчиваются паникой VFS
