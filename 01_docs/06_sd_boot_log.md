@@ -4,7 +4,8 @@
 > Журналы: `logs/20261205_a62bfcf_sd_boot.log`,
 > `logs/20261205_89a8565_kernel_boot.log`,
 > `logs/20261206_7931bbc_sd_boot.log`,
-> `logs/20261206_6918693_custom_boot.log`. Повторные журналы удалены
+> `logs/20261206_6918693_custom_boot.log`,
+> `logs/20261206_5774abc_custom_boot.log`. Повторные журналы удалены
 > после разбора (N-44).
 
 ## 1. Итог
@@ -107,6 +108,22 @@ U-Boot ищет `extlinux` и `boot.scr`, а не `uEnv.txt` и `fit.itb`.
 
 Итог: custom-ядро и консоль работают, образ доходит до Alpine. Режим
 записи карты, сеть и вход — дефекты образа и карты, не ядра.
+
+### 4.1. Повторная загрузка с macb
+
+Журнал `logs/20261206_5774abc_custom_boot.log`:
+
+- `macb` загрузился: `eth0`, PHY BCM54612E, link up 1 Гбит/с;
+- DHCP не запустился: `udhcpc: socket(AF_PACKET,2,8): Address family not
+  supported`; модуль `af_packet` вырезан из корня;
+- служба `dev` стартовала с предупреждением, что нет `start`;
+- вход `root` без пароля отклонён: `passwd -d` не даёт пустой пароль
+  для `login`;
+- карта по-прежнему `(ro)`, `dropbear` без ключей.
+
+Исправление: `af_packet` в `/etc/modules` и `net/packet` в составе
+корня; `start()` у службы `dev`; явный SHA-512 хеш пароля `alpine`.
+Карта остаётся Q58.
 
 ## 5. Что это значит
 

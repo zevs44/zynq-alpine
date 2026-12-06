@@ -87,7 +87,7 @@ EOF
 if ! grep -q "ttyPS0" "$ROOTFS/etc/inittab"; then
   echo "ttyPS0::respawn:/sbin/getty -L ttyPS0 115200 vt100" >> "$ROOTFS/etc/inittab"
 fi
-printf '%s\n' "macb" > "$ROOTFS/etc/modules"
+printf '%s\n' macb af_packet > "$ROOTFS/etc/modules"
 if [ -x "$ROOTFS/etc/init.d/modules" ]; then
   chroot "$ROOTFS" rc-update add modules boot
 fi
@@ -100,16 +100,21 @@ description="Device nodes (compatibility service)"
 depend() {
   provide dev
 }
+start() {
+  :
+}
 EOF
   chmod 0755 "$ROOTFS/etc/init.d/dev"
 fi
 chroot "$ROOTFS" rc-update add dev sysinit
-if [ "${DEBUG_ROOT_EMPTY:-false}" = "true" ]; then
-  chroot "$ROOTFS" passwd -d root
-  : > "$ROOTFS/etc/root-empty"
-  echo "WARN: root login has no password (debug image)" >&2
-else
-  chroot "$ROOTFS" /bin/sh -c "echo 'root:alpine' | chpasswd"
+# The minirootfs ships root locked. A plain chpasswd produced a hash the
+# login rejected; write an explicit SHA-512 hash instead.
+apk add --no-cache openssl >/dev/null
+root_hash="$(openssl passwd -6 alpine)"
+if ! printf 'root:%s\n' "$root_hash" | chroot "$ROOTFS" chpasswd -e; then
+  awk -v h="$root_hash" 'BEGIN { FS=OFS=":" } $1 == "root" { $2 = h } { print }' \
+    "$ROOTFS/etc/shadow" > "$ROOTFS/etc/shadow.new"
+  mv "$ROOTFS/etc/shadow.new" "$ROOTFS/etc/shadow"
 fi
 chroot "$ROOTFS" rc-update add networking default
 chroot "$ROOTFS" rc-update add dropbear default

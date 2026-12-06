@@ -22,11 +22,6 @@ on:
         options:
           - none
           - gzip
-      debug_root_empty:
-        description: "Временный вход root без пароля (отладочный образ)"
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: read
@@ -149,7 +144,6 @@ jobs:
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           docker run --rm --platform linux/arm/v7 \
-            -e DEBUG_ROOT_EMPTY=${{ inputs.debug_root_empty }} \
             -v "$PWD:/src" -w /src alpine:3.25 \
             sh 02_tools/06_build_rootfs.sh
           # W-85: the container leaves root-owned files; host steps read them.

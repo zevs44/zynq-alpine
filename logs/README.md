@@ -12,6 +12,7 @@
 | `20261205_89a8565_kernel_boot.log` | 2026-12-05 | `89a8565` | штатное ядро: после `Starting kernel` тишина | `01_docs/06_sd_boot_log.md` | keep |
 | `20261206_7931bbc_sd_boot.log` | 2026-12-06 | `7931bbc` | mainline U-Boot, штатное ядро: консоли нет | `01_docs/06_sd_boot_log.md` | keep |
 | `20261206_6918693_custom_boot.log` | 2026-12-06 | `6918693` | custom-ядро: консоль работает, корень ro | `01_docs/06_sd_boot_log.md` | keep |
+| `20261206_5774abc_custom_boot.log` | 2026-12-06 | `5774abc` | macb и eth0 поднялись; DHCP без `af_packet`, вход без пароля отклонён | `01_docs/06_sd_boot_log.md` | keep |
 
 Журналы `20261205_22fcecd_kernel_boot.log` и
 `20261206_3f0954d_sd_boot.log` повторяли те же причины и удалены
