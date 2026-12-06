@@ -2,14 +2,14 @@ name: 61 recheck image
 run-name: 61 recheck image
 
 # Повторная проверка SD-образа без пересборки (W-43, W-02: локальная роль 61).
-# Принимает номер завершённого прогона 69 custom image, скачивает образ,
+# Принимает номер завершённого прогона 01 build, скачивает образ,
 # сверяет разделы и FIT и повторяет запуск qemu-user на корне из образа.
 
 on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: "Номер прогона 69 custom image"
+        description: "Номер прогона 01 build"
         required: true
         type: string
 
@@ -42,7 +42,7 @@ jobs:
           sha="$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json headSha --jq '.headSha')"
           echo "sha=${sha:0:7}" >> "$GITHUB_ENV"
           name="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
-            --jq '.artifacts[].name' | grep -E '^sdcard-alpine-.*-custom$' | head -n 1 || true)"
+            --jq '.artifacts[].name' | grep -E '^sdcard-alpine-.*-custom(-[a-z]+)?$' | head -n 1 || true)"
           [ -n "$name" ] || { echo "ERROR: no sdcard-*-custom artifact in run $RUN_ID" >&2; exit 1; }
           echo "artifact: ${name}"
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n "$name" -D tmp/image

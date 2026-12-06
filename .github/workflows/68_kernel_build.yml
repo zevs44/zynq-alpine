@@ -1,5 +1,5 @@
 name: 68 kernel build
-run-name: 68 kernel build
+run-name: 68 kernel build · kernel custom
 
 # Отдельный конвейер сборки уменьшенного ядра (W-02: локальная роль 68).
 # Официальный linux-lts не содержит NAND/UBI/UBIFS и не влезает в раздел

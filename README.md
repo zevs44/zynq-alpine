@@ -12,8 +12,7 @@ zynq-alpine/
 ├─ README.md                    карта проекта и порядок чтения
 ├─ CLAUDE.md                    правила проекта, импорт Стандартов
 ├─ .github/workflows/           конвейеры `01_build.yml`, `60_recheck_kernel.yml`,
-│                              `61_recheck_image.yml`, `68_kernel_build.yml`,
-│                              `69_custom_image.yml`
+│                              `61_recheck_image.yml`, `68_kernel_build.yml`
 ├─ .gitignore                   временные файлы и результаты сборки
 ├─ .standards/                  клон zevs44/ai-standards (не редактируется)
 ├─ .standards.version           версия Канона
@@ -31,6 +30,7 @@ zynq-alpine/
 │  ├─ 07_kernel_choice.md       почему штатное ядро не подходит
 │  ├─ 08_ideal_prompt.md        идеальный промпт: эталон постановки
 │  ├─ 09_conventions.md         конвенции проекта и реестр исключений
+│  ├─ 10_glossary.md            глоссарий: DTS, DTB, FIT и другие термины
 │  ├─ 31_open_questions.md      реестр открытых вопросов и обращений в Канон
 │  ├─ 32_standard_proposals.md  тексты предложений в Канон
 │  └─ 33_questionnaire.md       опросник по текущим решениям
@@ -61,8 +61,9 @@ zynq-alpine/
 7. `01_docs/07_kernel_choice.md` — почему штатное ядро не подходит.
 8. `01_docs/08_ideal_prompt.md` — эталон постановки для будущих сессий.
 9. `01_docs/09_conventions.md` — конвенции проекта, исключения, домены.
-10. `01_docs/31_open_questions.md` — открытые вопросы и обращения в Канон.
-11. `01_docs/04_dialogue.md` — хронология сессий.
+10. `01_docs/10_glossary.md` — термины платы и загрузки.
+11. `01_docs/31_open_questions.md` — открытые вопросы и обращения в Канон.
+12. `01_docs/04_dialogue.md` — хронология сессий.
 
 ## Состояние работ
 

@@ -2,14 +2,14 @@ name: 60 recheck kernel
 run-name: 60 recheck kernel
 
 # Повторная проверка запуском без пересборки (W-43).
-# Принимает номер завершённого прогона 68 kernel build, скачивает его
-# артефакт и запускает текущую версию qemu smoke.
+# Принимает номер завершённого прогона 01 build или 68 kernel build,
+# скачивает его артефакт и запускает текущую версию qemu smoke.
 
 on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: "Номер прогона 68 kernel build"
+        description: "Номер прогона 01 build или 68 kernel build"
         required: true
         type: string
 
