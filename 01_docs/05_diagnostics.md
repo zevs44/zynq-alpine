@@ -85,7 +85,7 @@ mtd list
 
 Ключевое:
 
-- память — не меньше 400 Мб (на этой плате 512 Мб);
+- память — не меньше 400 Мб (платы на 512 или 1024 Мб);
 - FAT-раздел `ALPINE_BOOT` содержит `boot.bin`, `u-boot.img`,
   `uboot_env.bin`, `uEnv.txt`, `fit.itb`;
 - NAND — 256 Мб; разделы `boot`, `uboot`, `fpga`, `uboot_env`, `kernel`,
