@@ -592,6 +592,11 @@ Q17 (#127) состав пакетов. Ранее отправленные Q10�
   #47667120456 успешен — образ #47662030253 сверен (FIT 11 004 812
   байт, метки `ALPINE_BOOT`/`ALPINE_S9`), корень распакован, qemu
   smoke и диагностика прошли.
+- `01_docs/05_diagnostics.md` дополнен по статье
+  `sdr_fm_receiver_zynq_7010/docs/04_board_check_ru.md`: проверки U-Boot
+  (§3.1), запуск через UART и SSH (§4.1–4.2), запись на Windows
+  (balenaEtcher, Rufus, Win32DiskImager), пояснения про `firstboot`
+  и LuCI — это компоненты OpenWrt, в Alpine не применяются.
 - Q35 закрыт решением «уменьшить initramfs»: NAND-стек встроен
   в ядро (`=y`), `MODULE_REQUIRED` сокращён, `68 kernel build`
   #47667444835 запущен.
