@@ -52,8 +52,11 @@ jobs:
           set -euo pipefail
           mkdir -p tmp 05_images
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          gzip -dc "tmp/image/"*.img.gz > 05_images/sd.img
-          cp "tmp/image/"*.img.gz.sha256 tmp/image.sha256
+          img="$(find tmp/image -name '*.img.gz' -print -quit)"
+          sum="$(find tmp/image -name '*.img.gz.sha256' -print -quit)"
+          [ -n "$img" ] || { echo "ERROR: image file not found in artifact" >&2; exit 1; }
+          gzip -dc "$img" > 05_images/sd.img
+          [ -n "$sum" ] && cp "$sum" tmp/image.sha256
           echo "OK: sd.img $(wc -c < 05_images/sd.img) bytes"
 
       - name: 1.4 install tools
