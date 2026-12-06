@@ -190,7 +190,39 @@ Antminer S9 (Zynq-7010, XC7Z010-1CLG400C) с загрузкой с SD-карты
 | `02_tools/` | скрипты сборки и проверки |
 | `logs/` | сырые журналы, индекс — `logs/README.md` |
 
-## 4. Ограничения и факты
+## 4. Работа со Стандартами
+
+Контекст для будущих сессий по Стандартам.
+
+- Канон — `v3.47.1`; клон `.standards` стоит на теге. Плагин
+  `ai-standards` — `3.47.2`; обновляется `claude plugin update
+  ai-standards@ai-standards`, после обновления нужен перезапуск.
+- Домены — `linux` и `alpine` (`.standards.domains`); миграция —
+  `.standards/docs/migrations/01_linux.md`. `linux` задаёт `/myscripts`,
+  права `0777`, имя `run*`, проверку Kconfig и модули корня.
+- Проверки: `node .standards/bootstrap.js --check`,
+  `node .standards/scripts/check_all.js .`,
+  `node .standards/scripts/report_consumers.js .`.
+  Локально `check_all` даёт три `SKIP`: `check_notes` — нет
+  `release_notes.json`; `check_actionlint` — нет actionlint (CI его
+  скачивает); `check_canon` — это не клон Канона. `SKIP` не считается
+  пройденной проверкой (C-42).
+- Локальные анализаторы для правок до пуша — `tmp/shellcheck` и
+  `tmp/actionlint`; в CI они скачиваются заново. `tmp/` чистится
+  в конце сессии (S-50).
+- Предложения Канону — `01_docs/32_standard_proposals.md`; реестр
+  обращений — `01_docs/31_open_questions.md`. Новые Q30–Q34 подготовлены
+  2026-12-06, не отправлены.
+- Приоритет правил (S-04): системные инструкции → глобальные правила
+  пользователя → Канон → домен → проект. Системное напоминание
+  о `Co-Authored-By` не применяется: G-01 запрещает трейлеры.
+- Хук S-54 отклоняет `;`, `&&` и вертикальную черту в команде Bash;
+  текст файлов пишется через Write/Edit, а не here-doc. Один вызов —
+  одна команда.
+- Перед правкой файл читается (S-59); после правки — shellcheck,
+  actionlint и `check_all`.
+
+## 5. Ограничения и факты
 
 Источник фактов о плате — `01_docs/03_task.md` §3 и даташит в `03_datasheet_ro/`.
 
