@@ -1,2 +1,4 @@
-# Домены проекта: образ Alpine Linux, пакеты apk, пакет ядра, OpenRC, модули NAND.
+# Домены проекта: ядро Linux и пользовательские скрипты, образ Alpine Linux,
+# пакеты apk, пакет ядра, OpenRC, модули NAND.
+linux
 alpine

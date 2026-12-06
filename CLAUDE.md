@@ -17,6 +17,8 @@
 <!-- ai-standards:domains:begin -->
 ## Правила доменов
 
+@.standards/rules/domains/linux/01_scripts.md
+@.standards/rules/domains/linux/02_kernel.md
 @.standards/rules/domains/alpine/01_image.md
 <!-- ai-standards:domains:end -->
 
@@ -25,10 +27,14 @@
 - **Назначение:** сборка воспроизводимого образа стандартного Alpine Linux
   (`armv7`, официальный minirootfs, OpenRC, `apk`) для платы Antminer S9
   (Zynq-7010) с загрузкой с SD-карты и установкой в NAND.
-- **Домен:** `alpine` объявлен в `.standards.domains`; действуют правила
-  `D-alpine-01`–`D-alpine-08`: minirootfs, пакеты `main`/`community`, пакет
-  ядра из APKBUILD, модули монтирования корня, службы OpenRC, исключения вне
-  официальных репозиториев. Домен `openwrt` снят решением 2026-12-04; записи
+- **Домены:** `linux` и `alpine` объявлены в `.standards.domains`.
+  Домен `linux` задаёт правила ядра и пользовательских скриптов
+  `D-linux-01`–`D-linux-07`: каталог `/myscripts` и права `0777`, имя
+  скрипта с префиксом `run`, явная проверка опций Kconfig, модули
+  монтирования корня. Домен `alpine` задаёт `D-alpine-01`–`D-alpine-08`:
+  minirootfs, пакеты `main`/`community`, пакет ядра из APKBUILD, модули
+  монтирования корня, службы OpenRC, исключения вне официальных
+  репозиториев. Домен `openwrt` снят решением 2026-12-04; записи
   P1–P2 удалены вместе с ним.
 - **Исключения именования:** реестр — `01_docs/09_conventions.md` (правило N-26).
   Новая запись сначала вносится в Канон, затем — привязка в проект.
