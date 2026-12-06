@@ -84,6 +84,28 @@ iface lo inet loopback
 auto eth0
 iface eth0 inet dhcp
 EOF
+cat > "$ROOTFS/etc/init.d/antminer-mac" <<'EOF'
+#!/sbin/openrc-run
+description="Stable locally administered MAC for eth0"
+depend() {
+  need modules
+  before networking
+}
+start() {
+  if [ ! -s /etc/antminer-mac ]; then
+    rnd="$(head -c 32 /dev/urandom | md5sum | cut -c1-10)"
+    mac="02:$(echo "$rnd" | sed 's/../&:/g; s/:$//')"
+    echo "$mac" > /etc/antminer-mac
+  fi
+  mac="$(cat /etc/antminer-mac)"
+  ip link set dev eth0 down 2>/dev/null || true
+  ip link set dev eth0 address "$mac"
+  ebegin "Setting eth0 MAC ${mac}"
+  eend $?
+}
+EOF
+chmod 0755 "$ROOTFS/etc/init.d/antminer-mac"
+chroot "$ROOTFS" rc-update add antminer-mac boot
 if ! grep -q "ttyPS0" "$ROOTFS/etc/inittab"; then
   echo "ttyPS0::respawn:/sbin/getty -L ttyPS0 115200 vt100" >> "$ROOTFS/etc/inittab"
 fi
