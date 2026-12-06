@@ -32,7 +32,25 @@ timeout 90 qemu-system-arm -M xilinx-zynq-a9 -m 1024M \
 set -e
 
 cat "$LOG"
-grep -qE "Booting Linux|Linux version|Kernel panic" "$LOG" \
-  || { echo "ERROR: qemu did not start the kernel" >&2; exit 1; }
+# The expected end of this smoke is a VFS root-mount panic: no rootfs is
+# attached. The kernel must print its version line first, and any other panic
+# means the kernel failed before init.
+release=""
+if [ -f "$DIR/kernel.release" ]; then
+  release="$(cat "$DIR/kernel.release")"
+fi
+if [ -n "$release" ]; then
+  grep -q "Linux version ${release}" "$LOG" \
+    || { echo "ERROR: qemu did not reach the kernel (expected Linux version ${release})" >&2; exit 1; }
+else
+  grep -q "Booting Linux" "$LOG" \
+    || { echo "ERROR: qemu did not start the kernel" >&2; exit 1; }
+fi
+
+if grep -q "Kernel panic" "$LOG"; then
+  grep -q "Kernel panic - not syncing: VFS: Unable to mount root fs" "$LOG" \
+    || { echo "ERROR: unexpected kernel panic before init" >&2; exit 1; }
+  echo "NOTE: root mount panics as expected: no rootfs is attached in this smoke"
+fi
 
 echo "OK: kernel starts in qemu-system-arm; board peripherals are not checked"
