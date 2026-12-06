@@ -12,7 +12,8 @@ zynq-alpine/
 ├─ README.md                    карта проекта и порядок чтения
 ├─ CLAUDE.md                    правила проекта, импорт Стандартов
 ├─ .github/workflows/           конвейеры `01_build.yml`, `60_recheck_kernel.yml`,
-│                              `68_kernel_build.yml`, `69_custom_image.yml`
+│                              `61_recheck_image.yml`, `68_kernel_build.yml`,
+│                              `69_custom_image.yml`
 ├─ .gitignore                   временные файлы и результаты сборки
 ├─ .standards/                  клон zevs44/ai-standards (не редактируется)
 ├─ .standards.version           версия Канона
