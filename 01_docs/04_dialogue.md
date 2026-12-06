@@ -595,8 +595,12 @@ Q17 (#127) состав пакетов. Ранее отправленные Q10�
 - `01_docs/05_diagnostics.md` дополнен по статье
   `sdr_fm_receiver_zynq_7010/docs/04_board_check_ru.md`: проверки U-Boot
   (§3.1), запуск через UART и SSH (§4.1–4.2), запись на Windows
-  (balenaEtcher, Rufus, Win32DiskImager), пояснения про `firstboot`
-  и LuCI — это компоненты OpenWrt, в Alpine не применяются.
+  (balenaEtcher, Rufus, Win32DiskImager). Неприменимые для Alpine
+  команды OpenWrt в статью не включены.
+- Повторный аудит по запросу после правки `05_diagnostics.md`: новых
+  отступлений от Канона нет; Q36–Q41 уже отправлены (#191–#193,
+  #195–#197). Неприменимые для Alpine команды OpenWrt в статью
+  не включены.
 - Q35 закрыт решением «уменьшить initramfs»: NAND-стек встроен
   в ядро (`=y`), `MODULE_REQUIRED` сокращён, `68 kernel build`
   #47667444835 запущен.
