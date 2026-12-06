@@ -295,6 +295,7 @@ if [ -r /proc/meminfo ]; then
       warn "memory size is not readable"
       ;;
     *)
+      # Платы бывают с 512 или 1024 Мб: порог 400 Мб принимает оба варианта.
       if [ "$mem_total" -ge 380000 ]; then
         pass "at least 400 MB RAM is detected"
       else
