@@ -1,6 +1,6 @@
 # Состояние проекта zynq-alpine
 
-> Дата: 2026-12-05.
+> Дата: 2026-12-06.
 
 ## 1. Где остановились
 
@@ -24,7 +24,7 @@
 запуск вынесен в `02_tools/21_qemu_kernel_smoke.sh` с `-serial null
 -serial stdio`. Проверка `60 recheck` на артефакте #47545049027 после
 исправления успешна: `Booting Linux`, `Linux version 7.3.7-1-lts`.
-`01 build` #47644016599 (`bf37117`) собрал `sdcard-alpine-3.25.0-bf37117-mainline-none`, `09_verify_sd_image` прошла.
+`01 build` #47644016599 (`bf37117`) собрал `sdcard-alpine-3.25.0-bf37117-mainline-none`, `09_verify_sd_image` прошла. `68 kernel build` #47638836975 идёт.
 
 Конвейер: прогон #27 (коммит `e078a66`) успешен — `01 lint`, `02 build`,
 `03 qemu smoke`, артефакты `sdcard-alpine-3.25.0-e078a66`, `rootfs-e078a66`.
