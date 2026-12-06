@@ -78,12 +78,11 @@
 
 ## 6. Чем это подтверждается
 
-- Журналы `logs/20261205_89a8565_kernel_boot.log` и
-  `logs/20261205_22fcecd_kernel_boot.log`: FIT загружен,
+- `logs/20261205_89a8565_kernel_boot.log`: FIT загружен,
   `Starting kernel ...`, вывода нет, сброс watchdog.
-- Журналы `logs/20261206_7931bbc_sd_boot.log` и
-  `logs/20261206_3f0954d_sd_boot.log`: mainline U-Boot и FIT работают,
+- `logs/20261206_7931bbc_sd_boot.log`: mainline U-Boot и FIT работают,
   в FIT штатное ядро 10 605 056 байт, после `Starting kernel ...` тишина.
+  Повторные журналы дали тот же результат и удалены после разбора.
 - Разбор — `01_docs/06_sd_boot_log.md`.
 - Собственное ядро проверено в qemu-system: `Linux version 7.3.7-1-lts`,
   `60 recheck kernel` #47652952911.
@@ -94,8 +93,7 @@
 - `01_docs/01_memory.md` §2 — решения по ядру и конфигурации.
 - `01_docs/06_sd_boot_log.md` — разбор журналов загрузки.
 - `01_docs/03_task.md` §5.1 — требования к ядру.
-- `logs/20261206_7931bbc_sd_boot.log`,
-  `logs/20261206_3f0954d_sd_boot.log` — загрузка штатного ядра.
+- `logs/20261206_7931bbc_sd_boot.log` — загрузка штатного ядра.
 - `04_upstream_ro/bootloader/mainline/` — загрузчик, который передаёт
   управление ядру.
 

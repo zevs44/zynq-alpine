@@ -120,9 +120,8 @@ Antminer S9 (Zynq-7010, XC7Z010-1CLG400C) с загрузкой с SD-карты
   Windows — PuTTY, Rufus, Win32DiskImager (без balenaEtcher и суммы).
 - **Плата:** mainline U-Boot 2026.10 работает; платы бывают с 512 или
   1024 Мб, U-Boot определяет размер. Образ `...-none` даёт пустую
-  консоль: штатное ядро без UART. Для платы — `...-custom` (журналы
-  `logs/20261206_7931bbc_sd_boot.log`,
-  `logs/20261206_3f0954d_sd_boot.log`).
+  консоль: штатное ядро без UART. Для платы — `...-custom`
+  (`logs/20261206_7931bbc_sd_boot.log`).
 - **Загрузка с SD:** на FAT — `boot.bin`, `u-boot.img`, `uboot_env.bin`,
   `uEnv.txt`, `fit.itb`. Без `uboot_env.bin` U-Boot берёт `distro_bootcmd`
   и остаётся в приглашении. `uEnv.txt` грузит `fit.itb` с `mmc 0:1`
