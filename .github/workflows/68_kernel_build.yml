@@ -123,10 +123,12 @@ jobs:
       - name: 2.7 qemu smoke
         # W-16: qemu не проверяет FPGA, NAND, Ethernet и реальную плату;
         # эти проверки остаются за платой.
+        # W-83: success marker — "Linux version <release>"; a root-mount
+        # panic is expected because no rootfs is attached.
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          sh 02_tools/21_qemu_kernel_smoke.sh 05_images/kernel-custom tmp/qemu-kernel.log
+          timeout 180 sh 02_tools/21_qemu_kernel_smoke.sh 05_images/kernel-custom tmp/qemu-kernel.log
 
       - name: 2.8 upload artifacts
         if: always()

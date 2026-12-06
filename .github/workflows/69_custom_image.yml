@@ -8,7 +8,7 @@ run-name: 69 custom image
 on:
   workflow_dispatch:
     inputs:
-      kernel_run_id:
+      run_id:
         description: "Номер прогона 68 kernel build"
         required: true
         type: string
@@ -23,7 +23,7 @@ concurrency:
 
 env:
   BUILD_LOG: tmp/custom-image-report.txt
-  KERNEL_RUN_ID: ${{ inputs.kernel_run_id }}
+  KERNEL_RUN_ID: ${{ inputs.run_id }}
 
 jobs:
   build:
@@ -67,7 +67,7 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sh 02_tools/01_fetch_sources.sh
 
-      - name: 1.5 setup qemu
+      - name: 1.5 prepare armv7 emulation
         uses: docker/setup-qemu-action@v4
 
       - name: 1.6 build rootfs
@@ -100,7 +100,8 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sudo apt-get update -qq
           sudo apt-get install -y -qq qemu-user
-          sh 02_tools/05_qemu_smoke.sh .
+          # W-83: success marker — "RESULT: PASS" in 05_images/qemu/board-diag-qemu.log.
+          timeout 300 sh 02_tools/05_qemu_smoke.sh .
 
       - name: 1.10 pack image
         run: |

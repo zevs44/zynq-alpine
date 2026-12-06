@@ -84,7 +84,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: lint-reports-${{ env.sha }}
+          name: lint-reports-${{ env.sha }}-${{ inputs.fit_compression || 'none' }}
           path: tmp/build-report.txt
           retention-days: 30
           if-no-files-found: ignore
@@ -144,7 +144,7 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sh 02_tools/04_verify_kernel.sh .
 
-      - name: 2.8 setup qemu
+      - name: 2.8 prepare armv7 emulation
         uses: docker/setup-qemu-action@v4
 
       - name: 2.9 build rootfs
@@ -183,7 +183,7 @@ jobs:
       - name: 2.14 upload rootfs
         uses: actions/upload-artifact@v7
         with:
-          name: rootfs-${{ env.sha }}
+          name: rootfs-${{ env.sha }}-${{ inputs.fit_compression || 'none' }}
           path: 05_images/rootfs.tar.gz
           retention-days: 14
 
@@ -196,17 +196,17 @@ jobs:
       - name: 2.16 upload sd artifact
         uses: actions/upload-artifact@v7
         with:
-          name: sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.BOOTLOADER_VARIANT }}-${{ env.FIT_COMPRESSION }}
+          name: sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.BOOTLOADER_VARIANT }}-${{ inputs.fit_compression || 'none' }}
           path: |
-            05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.BOOTLOADER_VARIANT }}-${{ env.FIT_COMPRESSION }}.img.gz
-            05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.BOOTLOADER_VARIANT }}-${{ env.FIT_COMPRESSION }}.img.gz.sha256
+            05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.BOOTLOADER_VARIANT }}-${{ inputs.fit_compression || 'none' }}.img.gz
+            05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.BOOTLOADER_VARIANT }}-${{ inputs.fit_compression || 'none' }}.img.gz.sha256
           retention-days: 14
 
       - name: 2.17 upload report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: build-reports-${{ env.sha }}
+          name: build-reports-${{ env.sha }}-${{ inputs.fit_compression || 'none' }}
           path: tmp/build-report.txt
           retention-days: 30
           if-no-files-found: ignore
@@ -226,7 +226,7 @@ jobs:
       - name: 3.3 download rootfs
         uses: actions/download-artifact@v8
         with:
-          name: rootfs-${{ env.sha }}
+          name: rootfs-${{ env.sha }}-${{ inputs.fit_compression || 'none' }}
           path: 05_images
 
       - name: 3.4 unpack rootfs
@@ -242,13 +242,14 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sudo apt-get update -qq
           sudo apt-get install -y -qq qemu-user
-          sh 02_tools/05_qemu_smoke.sh .
+          # W-83: success marker — "RESULT: PASS" in 05_images/qemu/board-diag-qemu.log.
+          timeout 300 sh 02_tools/05_qemu_smoke.sh .
 
       - name: 3.6 upload report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: verify-reports-${{ env.sha }}
+          name: verify-reports-${{ env.sha }}-${{ inputs.fit_compression || 'none' }}
           path: |
             tmp/build-report.txt
             05_images/qemu/qemu-smoke.log

@@ -57,7 +57,9 @@ jobs:
           set -euo pipefail
           mkdir -p tmp
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          sh 02_tools/21_qemu_kernel_smoke.sh \
+          # W-83: success marker — "Linux version <release>"; a root-mount
+          # panic is expected because no rootfs is attached.
+          timeout 180 sh 02_tools/21_qemu_kernel_smoke.sh \
             tmp/kernel/05_images/kernel-custom tmp/qemu-kernel.log
 
       - name: 1.5 upload report
