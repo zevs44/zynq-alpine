@@ -37,7 +37,9 @@ jobs:
       - name: 1.2 short sha
         run: |
           set -euo pipefail
+          . 02_tools/08_image.env
           echo "sha=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
+          echo "BOOTLOADER_VARIANT=${BOOTLOADER_VARIANT}" >> "$GITHUB_ENV"
           kernel_sha="$(gh run view "$KERNEL_RUN_ID" --repo "$GITHUB_REPOSITORY" --json headSha --jq '.headSha')"
           echo "KERNEL_SHA=${kernel_sha:0:7}" >> "$GITHUB_ENV"
         env:
@@ -101,17 +103,17 @@ jobs:
       - name: 1.10 pack image
         run: |
           set -euo pipefail
-          name="sdcard-alpine-3.25.0-${sha}-custom"
+          name="sdcard-alpine-3.25.0-${sha}-${BOOTLOADER_VARIANT}-custom"
           gzip -9 -c 05_images/sd.img > "05_images/${name}.img.gz"
           sha256sum "05_images/${name}.img.gz" > "05_images/${name}.img.gz.sha256"
 
       - name: 1.11 upload image
         uses: actions/upload-artifact@v7
         with:
-          name: sdcard-alpine-3.25.0-${{ env.sha }}-custom
+          name: sdcard-alpine-3.25.0-${{ env.sha }}-${{ env.BOOTLOADER_VARIANT }}-custom
           path: |
-            05_images/sdcard-alpine-3.25.0-${{ env.sha }}-custom.img.gz
-            05_images/sdcard-alpine-3.25.0-${{ env.sha }}-custom.img.gz.sha256
+            05_images/sdcard-alpine-3.25.0-${{ env.sha }}-${{ env.BOOTLOADER_VARIANT }}-custom.img.gz
+            05_images/sdcard-alpine-3.25.0-${{ env.sha }}-${{ env.BOOTLOADER_VARIANT }}-custom.img.gz.sha256
             tmp/custom-image-report.txt
           retention-days: 30
           if-no-files-found: ignore

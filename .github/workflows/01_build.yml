@@ -102,8 +102,10 @@ jobs:
         run: |
           set -euo pipefail
           . 02_tools/01_sources.env
+          . 02_tools/08_image.env
           echo "sha=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
           echo "ALPINE_VERSION=${ALPINE_VERSION}" >> "$GITHUB_ENV"
+          echo "BOOTLOADER_VARIANT=${BOOTLOADER_VARIANT}" >> "$GITHUB_ENV"
 
       - name: 2.3 fetch sources
         run: |
@@ -186,16 +188,16 @@ jobs:
       - name: 2.15 pack sd image
         run: |
           set -euo pipefail
-          name="sdcard-alpine-${ALPINE_VERSION}-${sha}-${FIT_COMPRESSION}"
+          name="sdcard-alpine-${ALPINE_VERSION}-${sha}-${BOOTLOADER_VARIANT}-${FIT_COMPRESSION}"
           gzip -9 -c 05_images/sd.img > "05_images/${name}.img.gz"
           sha256sum "05_images/${name}.img.gz" > "05_images/${name}.img.gz.sha256"
       - name: 2.16 upload sd artifact
         uses: actions/upload-artifact@v7
         with:
-          name: sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.FIT_COMPRESSION }}
+          name: sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.BOOTLOADER_VARIANT }}-${{ env.FIT_COMPRESSION }}
           path: |
-            05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.FIT_COMPRESSION }}.img.gz
-            05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.FIT_COMPRESSION }}.img.gz.sha256
+            05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.BOOTLOADER_VARIANT }}-${{ env.FIT_COMPRESSION }}.img.gz
+            05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.BOOTLOADER_VARIANT }}-${{ env.FIT_COMPRESSION }}.img.gz.sha256
           retention-days: 14
 
       - name: 2.17 upload report
