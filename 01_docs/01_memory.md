@@ -112,6 +112,9 @@ Antminer S9 (Zynq-7010, XC7Z010-1CLG400C) с загрузкой с SD-карты
 - **Данные сборки:** скрипты подключают один загрузчик `02_tools/00_env.sh`,
   который задаёт порядок `.env`-файлов (W-81); отдельные скрипты порядок
   не выбирают.
+- **Workflow:** продукт — `01 build` с собственным ядром и образом;
+  `69` убирается, `68` — ручная сборка ядра. Вид ядра — в `run-name`
+  и имени артефакта; имя файла по W-01/W-03.
 - **Документация:** простой язык, структура; разбор логов и таблицы
   «что вижу → вывод» не переносятся; неприменимое для Alpine не пишется;
   Windows — PuTTY, Rufus, Win32DiskImager (без balenaEtcher и суммы).
@@ -120,13 +123,10 @@ Antminer S9 (Zynq-7010, XC7Z010-1CLG400C) с загрузкой с SD-карты
   консоль: штатное ядро без UART. Для платы — `...-custom` (журналы
   `logs/20261206_7931bbc_sd_boot.log`,
   `logs/20261206_3f0954d_sd_boot.log`).
-- **Загрузка с SD:** на FAT кладутся `boot.bin`, `u-boot.img`,
-  `uboot_env.bin`, `uEnv.txt`, `fit.itb`. Файл `uboot_env.bin` обязателен:
-  его `bootcmd` читает `uEnv.txt` с `mmc0:1` и выполняет `uenvcmd`;
-  без файла U-Boot применяет `distro_bootcmd` и остаётся в приглашении.
-  `uEnv.txt` грузит `fit.itb` командой `load mmc 0:1` и перед загрузкой
-  выполняет `run wdstop` (таймаут watchdog U-Boot — 200 с). Разбор —
-  `01_docs/06_sd_boot_log.md`; исправление собрано прогоном #37.
+- **Загрузка с SD:** на FAT — `boot.bin`, `u-boot.img`, `uboot_env.bin`,
+  `uEnv.txt`, `fit.itb`. Без `uboot_env.bin` U-Boot берёт `distro_bootcmd`
+  и остаётся в приглашении. `uEnv.txt` грузит `fit.itb` с `mmc 0:1`
+  и делает `run wdstop` (watchdog — 200 с). Разбор — `06_sd_boot_log.md`.
 - **Выбор ядра:** официальный `linux-lts` Alpine в текущем виде не подходит:
   в конфиге `armv7` нет `SERIAL_XILINX_PS_UART`, `ARM_AMBA`,
   `MTD_RAW_NAND`; консоли `ttyPS0` и NAND нет. Внешние модули не решают:
