@@ -103,9 +103,11 @@ jobs:
           set -euo pipefail
           . 02_tools/01_sources.env
           . 02_tools/08_image.env
-          echo "sha=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
-          echo "ALPINE_VERSION=${ALPINE_VERSION}" >> "$GITHUB_ENV"
-          echo "BOOTLOADER_VARIANT=${BOOTLOADER_VARIANT}" >> "$GITHUB_ENV"
+          {
+            echo "sha=${GITHUB_SHA:0:7}"
+            echo "ALPINE_VERSION=${ALPINE_VERSION}"
+            echo "BOOTLOADER_VARIANT=${BOOTLOADER_VARIANT}"
+          } >> "$GITHUB_ENV"
 
       - name: 2.3 fetch sources
         run: |

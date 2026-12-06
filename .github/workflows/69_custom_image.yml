@@ -38,10 +38,12 @@ jobs:
         run: |
           set -euo pipefail
           . 02_tools/08_image.env
-          echo "sha=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
-          echo "BOOTLOADER_VARIANT=${BOOTLOADER_VARIANT}" >> "$GITHUB_ENV"
           kernel_sha="$(gh run view "$KERNEL_RUN_ID" --repo "$GITHUB_REPOSITORY" --json headSha --jq '.headSha')"
-          echo "KERNEL_SHA=${kernel_sha:0:7}" >> "$GITHUB_ENV"
+          {
+            echo "sha=${GITHUB_SHA:0:7}"
+            echo "BOOTLOADER_VARIANT=${BOOTLOADER_VARIANT}"
+            echo "KERNEL_SHA=${kernel_sha:0:7}"
+          } >> "$GITHUB_ENV"
         env:
           GH_TOKEN: ${{ github.token }}
 
