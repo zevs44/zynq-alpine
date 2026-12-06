@@ -78,12 +78,16 @@ mkdir -p "$OUT"
 cp "$WORK/lts.armv7.config" "$OUT/.config"
 cat >> "$OUT/.config" <<'EOF'
 CONFIG_ARM_AMBA=y
-CONFIG_PL353_SMC=m
-CONFIG_MTD_RAW_NAND=m
-CONFIG_MTD_NAND_PL35X=m
-CONFIG_MTD_UBI=m
+# Q35: the NAND root is mounted by the kernel itself, so MTD, NAND, UBI
+# and UBIFS are built in; the initramfs stays small and has no ubi feature.
+CONFIG_MTD=y
+CONFIG_MTD_NAND_CORE=y
+CONFIG_PL353_SMC=y
+CONFIG_MTD_RAW_NAND=y
+CONFIG_MTD_NAND_PL35X=y
+CONFIG_MTD_UBI=y
 CONFIG_MTD_UBI_BLOCK=y
-CONFIG_UBIFS_FS=m
+CONFIG_UBIFS_FS=y
 CONFIG_GPIO_ZYNQ=m
 CONFIG_XILINX_XADC=m
 CONFIG_SERIAL_XILINX_PS_UART=y
@@ -96,8 +100,8 @@ printf '%s\n' "-1-lts" > "$OUT/localversion-alpine"
 echo "configuring kernel"
 make -C "$SRC" O="$OUT" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" olddefconfig
 
-for symbol in CONFIG_ARM_AMBA CONFIG_PL353_SMC CONFIG_MTD_RAW_NAND CONFIG_MTD_NAND_PL35X CONFIG_MTD_UBI CONFIG_UBIFS_FS CONFIG_SERIAL_XILINX_PS_UART CONFIG_KERNEL_XZ; do
-  grep -Eq "^${symbol}=[ym]$" "$OUT/.config" || die "missing kernel symbol: $symbol"
+for symbol in CONFIG_MTD CONFIG_MTD_NAND_CORE CONFIG_PL353_SMC CONFIG_MTD_RAW_NAND CONFIG_MTD_NAND_PL35X CONFIG_MTD_UBI CONFIG_UBIFS_FS CONFIG_SERIAL_XILINX_PS_UART CONFIG_KERNEL_XZ; do
+  grep -Eq "^${symbol}=y$" "$OUT/.config" || die "missing built-in kernel symbol: $symbol"
 done
 
 echo "building kernel"
