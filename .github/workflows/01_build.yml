@@ -194,6 +194,10 @@ jobs:
             echo "kernel-run: ${KERNEL_RUN_ID}"
             echo "kernel-sha: ${KERNEL_SHA}"
           } >> "$BUILD_LOG"
+          {
+            echo "run: ${KERNEL_RUN_ID}"
+            echo "sha: ${KERNEL_SHA}"
+          } > 05_images/kernel-run.txt
 
       - name: 2.12 upload image
         uses: actions/upload-artifact@v7
@@ -202,6 +206,7 @@ jobs:
           path: |
             05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.BOOTLOADER_VARIANT }}-${{ env.KERNEL_VARIANT }}-${{ inputs.fit_compression || 'none' }}.img.gz
             05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.BOOTLOADER_VARIANT }}-${{ env.KERNEL_VARIANT }}-${{ inputs.fit_compression || 'none' }}.img.gz.sha256
+            05_images/kernel-run.txt
           retention-days: 14
 
       - name: 2.13 upload report
