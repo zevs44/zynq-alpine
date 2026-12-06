@@ -190,6 +190,10 @@ jobs:
           name="sdcard-alpine-${ALPINE_VERSION}-${sha}-${BOOTLOADER_VARIANT}-${KERNEL_VARIANT}-${FIT_COMPRESSION}"
           gzip -9 -c 05_images/sd.img > "05_images/${name}.img.gz"
           sha256sum "05_images/${name}.img.gz" > "05_images/${name}.img.gz.sha256"
+          {
+            echo "kernel-run: ${KERNEL_RUN_ID}"
+            echo "kernel-sha: ${KERNEL_SHA}"
+          } >> "$BUILD_LOG"
 
       - name: 2.12 upload image
         uses: actions/upload-artifact@v7

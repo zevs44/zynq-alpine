@@ -139,5 +139,6 @@ jobs:
             05_images/kernel-custom/
             tmp/kernel-report.txt
             tmp/qemu-kernel.log
-          retention-days: 30
+          # W-46: the latest successful kernel is a reusable component build.
+          retention-days: 90
           if-no-files-found: ignore
