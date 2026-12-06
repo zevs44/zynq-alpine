@@ -87,7 +87,29 @@ EOF
 if ! grep -q "ttyPS0" "$ROOTFS/etc/inittab"; then
   echo "ttyPS0::respawn:/sbin/getty -L ttyPS0 115200 vt100" >> "$ROOTFS/etc/inittab"
 fi
-chroot "$ROOTFS" /bin/sh -c "echo 'root:alpine' | chpasswd"
+printf '%s\n' "macb" > "$ROOTFS/etc/modules"
+if [ -x "$ROOTFS/etc/init.d/modules" ]; then
+  chroot "$ROOTFS" rc-update add modules boot
+fi
+# OpenRC 0.64 (Alpine 3.25) no longer ships the 'dev' service, but
+# hwdrivers still needs it. devtmpfs is already mounted; provide the name.
+if [ ! -e "$ROOTFS/etc/init.d/dev" ]; then
+  cat > "$ROOTFS/etc/init.d/dev" <<'EOF'
+#!/sbin/openrc-run
+description="Device nodes (compatibility service)"
+depend() {
+  provide dev
+}
+EOF
+  chmod 0755 "$ROOTFS/etc/init.d/dev"
+fi
+chroot "$ROOTFS" rc-update add dev sysinit
+if [ "${DEBUG_ROOT_EMPTY:-false}" = "true" ]; then
+  chroot "$ROOTFS" passwd -d root
+  echo "WARN: root login has no password (debug image)" >&2
+else
+  chroot "$ROOTFS" /bin/sh -c "echo 'root:alpine' | chpasswd"
+fi
 chroot "$ROOTFS" rc-update add networking default
 chroot "$ROOTFS" rc-update add dropbear default
 
