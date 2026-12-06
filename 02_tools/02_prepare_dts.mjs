@@ -87,10 +87,15 @@ function main() {
     'stdout-path = "serial0:115200n8";',
   );
 
+  text = text.replace(
+    /^([ \t]*)xlnx,has-wp = <0x0>;/m,
+    "$1xlnx,has-wp = <0x0>;\n$1disable-wp;",
+  );
+
   for (const forbidden of ["amba_pl", "fpga-full", "serial1", "serial9"]) {
     if (text.includes(forbidden)) throw new Error("leftover in output: " + forbidden);
   }
-  for (const required of ["ttyPS0", "serial0", "nand@0", "ethernet@e000b000", "sdhci@e0100000"]) {
+  for (const required of ["ttyPS0", "serial0", "nand@0", "ethernet@e000b000", "sdhci@e0100000", "disable-wp"]) {
     if (!text.includes(required)) throw new Error("missing in output: " + required);
   }
 

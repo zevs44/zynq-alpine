@@ -127,7 +127,6 @@ jobs:
           cp tmp/kernel-artifact/05_images/kernel-custom/zImage 05_images/kernel/vmlinuz-lts
           cp tmp/kernel-artifact/05_images/kernel-custom/modules.tar.gz 05_images/kernel/
           cp tmp/kernel-artifact/05_images/kernel-custom/kernel.release 05_images/kernel/
-          cp tmp/kernel-artifact/05_images/kernel-custom/zynq_antminer_s9.dtb 05_images/dts/
 
       - name: 2.4 fetch sources
         run: |
@@ -136,10 +135,22 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sh 02_tools/01_fetch_sources.sh
 
-      - name: 2.5 prepare armv7 emulation
+      - name: 2.5 build dtb
+        # DTS changes (for example disable-wp) do not require a kernel rebuild.
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq device-tree-compiler
+          node 02_tools/02_prepare_dts.mjs .
+          dtc -I dts -O dtb -o 05_images/dts/zynq_antminer_s9.dtb \
+            05_images/dts/zynq_antminer_s9.dts
+          sh 02_tools/02_verify_dtb.sh 05_images/dts/zynq_antminer_s9.dtb
+
+      - name: 2.6 prepare armv7 emulation
         uses: docker/setup-qemu-action@v4
 
-      - name: 2.6 build rootfs
+      - name: 2.7 build rootfs
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
@@ -149,7 +160,7 @@ jobs:
           # W-85: the container leaves root-owned files; host steps read them.
           sudo chown -R "$(id -u):$(id -g)" 05_images/rootfs
 
-      - name: 2.7 build fit
+      - name: 2.8 build fit
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
@@ -157,20 +168,20 @@ jobs:
           sudo apt-get install -y -qq u-boot-tools
           sh 02_tools/07_build_fit.sh .
 
-      - name: 2.8 build sd image
+      - name: 2.9 build sd image
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sudo apt-get install -y -qq dosfstools mtools e2fsprogs fdisk
           sh 02_tools/08_build_sd_image.sh .
 
-      - name: 2.9 verify sd image
+      - name: 2.10 verify sd image
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sh 02_tools/09_verify_sd_image.sh .
 
-      - name: 2.10 qemu smoke
+      - name: 2.11 qemu smoke
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
@@ -178,7 +189,7 @@ jobs:
           # W-83: success marker — "RESULT: PASS" in 05_images/qemu/board-diag-qemu.log.
           timeout 300 sh 02_tools/05_qemu_smoke.sh .
 
-      - name: 2.11 pack image
+      - name: 2.12 pack image
         run: |
           set -euo pipefail
           name="sdcard-alpine-${ALPINE_VERSION}-${sha}-${BOOTLOADER_VARIANT}-${KERNEL_VARIANT}-${FIT_COMPRESSION}"
@@ -193,7 +204,7 @@ jobs:
             echo "sha: ${KERNEL_SHA}"
           } > 05_images/kernel-run.txt
 
-      - name: 2.12 upload image
+      - name: 2.13 upload image
         uses: actions/upload-artifact@v7
         with:
           name: sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.BOOTLOADER_VARIANT }}-${{ env.KERNEL_VARIANT }}-${{ inputs.fit_compression || 'none' }}
@@ -203,7 +214,7 @@ jobs:
             05_images/kernel-run.txt
           retention-days: 14
 
-      - name: 2.13 upload report
+      - name: 2.14 upload report
         if: always()
         uses: actions/upload-artifact@v7
         with:
