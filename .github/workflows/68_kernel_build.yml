@@ -79,7 +79,9 @@ jobs:
     name: 02 build kernel
     needs: lint
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # Full armv7 kernel with all modules took 1h59m on a standard runner;
+    # leave room for the qemu smoke step and runner variance.
+    timeout-minutes: 240
     steps:
       - name: 2.1 checkout
         uses: actions/checkout@v7
@@ -116,15 +118,7 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          timeout 90 qemu-system-arm -M xilinx-zynq-a9 -m 512M \
-            -kernel 05_images/kernel-custom/zImage \
-            -dtb 05_images/kernel-custom/zynq_antminer_s9.dtb \
-            -append "console=ttyPS0,115200" \
-            -nographic -monitor none -no-reboot \
-            > tmp/qemu-kernel.log 2>&1 || true
-          cat tmp/qemu-kernel.log
-          grep -qE "Booting Linux|Linux version|Kernel panic" tmp/qemu-kernel.log \
-            || { echo "ERROR: qemu did not start the kernel"; exit 1; }
+          sh 02_tools/21_qemu_kernel_smoke.sh 05_images/kernel-custom tmp/qemu-kernel.log
 
       - name: 2.7 upload artifacts
         if: always()

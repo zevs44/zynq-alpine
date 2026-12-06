@@ -88,7 +88,9 @@ chroot "$ROOTFS" rc-update add dropbear default
 echo "installing board diagnostics"
 mkdir -p "$ROOTFS/myscripts"
 cp "$SCRIPT_DIR/10_run_diag.sh" "$ROOTFS/myscripts/run_diag_boot.sh"
-chmod 0755 "$ROOTFS/myscripts/run_diag_boot.sh"
+# D-linux-01/D-linux-02: /myscripts and its scripts are world-writable.
+chmod 0777 "$ROOTFS/myscripts"
+chmod 0777 "$ROOTFS/myscripts/run_diag_boot.sh"
 cat > "$ROOTFS/etc/fw_env.config" <<'EOF'
 # U-Boot environment in NAND: two 128 KB copies in uboot_env (mtd3).
 # U-Boot 2016.03 keeps a copy number in the flags byte and picks the newer one.

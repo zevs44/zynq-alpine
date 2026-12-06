@@ -48,7 +48,6 @@ DMESG_LOG="$LOG_DIR/board-diag-dmesg-$STAMP.log"
 BOOT_MNT=/mnt/bootdiag
 
 PASS=0
-WARN=0
 FAIL=0
 SKIP=0
 
@@ -80,8 +79,9 @@ pass() {
 }
 
 warn() {
-  WARN=$((WARN + 1))
-  say "WARN: $1"
+  # W-89 allows only PASS, FAIL and SKIP; a warning is reported as SKIP.
+  SKIP=$((SKIP + 1))
+  say "SKIP: $1 (warning)"
 }
 
 fail() {
@@ -583,12 +583,12 @@ else
 fi
 
 section "Summary"
-say "PASS: $PASS  WARN: $WARN  FAIL: $FAIL  SKIP: $SKIP"
+say "TOTAL pass=$PASS fail=$FAIL skip=$SKIP"
 say "log: $LOG"
 say "dmesg: $DMESG_LOG"
 if [ "$FAIL" -eq 0 ]; then
-  say "RESULT: OK"
+  say "RESULT: PASS"
   exit 0
 fi
-say "RESULT: FAILURES"
+say "RESULT: FAIL"
 exit 1

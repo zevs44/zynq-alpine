@@ -57,15 +57,8 @@ jobs:
           set -euo pipefail
           mkdir -p tmp
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          timeout 90 qemu-system-arm -M xilinx-zynq-a9 -m 512M \
-            -kernel tmp/kernel/05_images/kernel-custom/zImage \
-            -dtb tmp/kernel/05_images/kernel-custom/zynq_antminer_s9.dtb \
-            -append "console=ttyPS0,115200" \
-            -nographic -monitor none -no-reboot \
-            > tmp/qemu-kernel.log 2>&1 || true
-          cat tmp/qemu-kernel.log
-          grep -qE "Booting Linux|Linux version|Kernel panic" tmp/qemu-kernel.log \
-            || { echo "ERROR: qemu did not start the kernel"; exit 1; }
+          sh 02_tools/21_qemu_kernel_smoke.sh \
+            tmp/kernel/05_images/kernel-custom tmp/qemu-kernel.log
 
       - name: 1.5 upload report
         if: always()

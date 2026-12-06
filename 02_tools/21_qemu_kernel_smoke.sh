@@ -1,0 +1,38 @@
+#!/bin/sh
+# 21_qemu_kernel_smoke.sh — launch the built kernel in qemu-system-arm (W-83).
+#
+# Usage: 02_tools/21_qemu_kernel_smoke.sh <kernel-dir> [log]
+#   <kernel-dir> holds zImage and zynq_antminer_s9.dtb.
+#   [log] defaults to tmp/qemu-kernel.log.
+#
+# The board console is ttyPS0 = UART1 at 0xe0001000, so UART1 is wired
+# to stdio; UART0 stays unused. The board device tree describes 1 GiB of RAM,
+# so the machine is started with the same size.
+#
+# The check confirms that the kernel starts. FPGA, NAND, Ethernet and the
+# real board are not checked here (W-16); the board run covers them.
+# Messages are printed in English (W-41); comments stay in the project language.
+
+set -eu
+
+DIR="${1:?usage: 21_qemu_kernel_smoke.sh <kernel-dir> [log]}"
+LOG="${2:-tmp/qemu-kernel.log}"
+
+[ -f "$DIR/zImage" ] || { echo "ERROR: $DIR/zImage is missing" >&2; exit 1; }
+[ -f "$DIR/zynq_antminer_s9.dtb" ] || { echo "ERROR: $DIR/zynq_antminer_s9.dtb is missing" >&2; exit 1; }
+
+mkdir -p "$(dirname -- "$LOG")"
+
+set +e
+timeout 90 qemu-system-arm -M xilinx-zynq-a9 -m 1024M \
+  -kernel "$DIR/zImage" -dtb "$DIR/zynq_antminer_s9.dtb" \
+  -append "console=ttyPS0,115200" \
+  -display none -serial null -serial stdio -monitor none -no-reboot \
+  > "$LOG" 2>&1
+set -e
+
+cat "$LOG"
+grep -qE "Booting Linux|Linux version|Kernel panic" "$LOG" \
+  || { echo "ERROR: qemu did not start the kernel" >&2; exit 1; }
+
+echo "OK: kernel starts in qemu-system-arm; board peripherals are not checked"
