@@ -10,5 +10,8 @@
     "last": "2026-12-05",
     "every_days": 10
   },
+  "docs": {
+    "working": "local"
+  },
   "facts": []
 }
