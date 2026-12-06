@@ -601,7 +601,8 @@ Q17 (#127) состав пакетов. Ранее отправленные Q10�
   `...-none`): mainline U-Boot и FIT работают, обрыв на
   `Starting kernel ...`; причина — штатное ядро без `SERIAL_XILINX_PS_UART`.
   Плата видит 512 Мб DRAM, NAND 256 Мб, карту 30 Гб. Для платы нужен
-  образ `...-custom`.
+  образ `...-custom`. Журнал `logs/20261206_3f0954d_sd_boot.log`
+  на образе `...-none` коммита `3f0954d` дал тот же результат.
 - `01_docs/05_diagnostics.md` переписан проще и короче: без balenaEtcher,
   проверки суммы, LuCI, `firstboot` и таблицы «что вижу → вывод»;
   Windows — PuTTY, Rufus, Win32DiskImager. Порог памяти в диагностике

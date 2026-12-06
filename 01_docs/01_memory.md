@@ -117,8 +117,9 @@ Antminer S9 (Zynq-7010, XC7Z010-1CLG400C) с загрузкой с SD-карты
   Windows — PuTTY, Rufus, Win32DiskImager (без balenaEtcher и суммы).
 - **Плата:** mainline U-Boot 2026.10 работает; платы бывают с 512 или
   1024 Мб, U-Boot определяет размер. Образ `...-none` даёт пустую
-  консоль: штатное ядро без UART. Для платы — `...-custom` (журнал
-  `logs/20261206_7931bbc_sd_boot.log`).
+  консоль: штатное ядро без UART. Для платы — `...-custom` (журналы
+  `logs/20261206_7931bbc_sd_boot.log`,
+  `logs/20261206_3f0954d_sd_boot.log`).
 - **Официальный пакет:** ядро берётся пакетом `linux-lts` из `main`,
   собственной сборки нет; дельта — только DTS платы (W-82, D-alpine-04).
 - **Загрузка с SD:** на FAT кладутся `boot.bin`, `u-boot.img`,
@@ -216,11 +217,9 @@ Antminer S9 (Zynq-7010, XC7Z010-1CLG400C) с загрузкой с SD-карты
   `report_consumers.js .`; локально `check_all` даёт три `SKIP`
   (`check_notes`, `check_actionlint`, `check_canon`); `SKIP`
   не считается пройденной проверкой (C-42).
-- Локальные анализаторы для правок до пуша — `tmp/shellcheck` и
-  `tmp/actionlint`; в CI они скачиваются заново. `actionlint` запускается
-  с shellcheck в `PATH` (`PATH="$PWD/tmp/shellcheck:$PATH"`): без него
-  замечания SC-серии не ловятся, а CI их находит (случай SC2129
-  2026-12-06). `tmp/` чистится в конце сессии (S-50).
+- Локальные анализаторы — `tmp/shellcheck` и `tmp/actionlint`; в CI
+  скачиваются заново. `actionlint` запускается с shellcheck в `PATH`,
+  иначе SC-замечания не ловятся (случай SC2129). `tmp/` чистится (S-50).
 - Предложения Канону — `01_docs/32_standard_proposals.md`; реестр —
   `01_docs/31_open_questions.md`. Q36–Q41 и Q50 отправлены (#191–#193,
   #195–#197, #198): дефекты проверок v3.47.5 и пробелы W-83, W-85.
