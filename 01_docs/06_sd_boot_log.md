@@ -94,7 +94,10 @@ U-Boot ищет `extlinux` и `boot.scr`, а не `uEnv.txt` и `fit.itb`.
    Перемонтирование в запись завершилось `Permission denied`; `dropbear`
    не смог создать ключи: `Read-only file system`. Причина — карта или
    адаптер с защитой от записи; плата защиту не подключает
-   (`xlnx,has-wp = <0x0>`). Проверяется другой картой.
+   (`xlnx,has-wp = <0x0>`). По [разделу «Определение карты и защита
+   от записи»](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/blob/main/docs/05_board_peripherals_ru.md#%D0%BE%D0%BF%D1%80%D0%B5%D0%B4%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA%D0%B0%D1%80%D1%82%D1%8B-%D0%B8-%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D0%B0-%D0%BE%D1%82-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B8)
+   на исправной плате `/sys/block/mmcblk0/ro` равен 0; в журнале `(ro)`,
+   значит карта или адаптер. Проверяется другой картой.
 2. `eth0` отсутствует: `ip: ioctl ... No such device`. Служба
    `hwdrivers` не стартовала: `needs non existent service 'dev'`;
    модуль `macb` не загружен, сеть не поднялась.

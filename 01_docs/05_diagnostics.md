@@ -70,6 +70,19 @@ Rufus использует режим DD, Win32DiskImager — файл обра�
 115200, 8 бит, без чётности, один стоповый бит. Питание подаётся после
 открытия консоли — вывод загрузчика и ядра должен появиться в окне.
 
+### 3.1. Определение карты и защита от записи
+
+Слот microSD сообщает о вставке карты по линии MIO46 (`CD_SW`): ядро
+печатает `Got CD GPIO`, карта появляется как `mmc0:0001 SD16G`.
+Защита от записи подключена к MIO50 (`CD_WP`), но намеренно не
+используется: `xlnx,has-wp = <0x0>`, на исправной плате
+`/sys/block/mmcblk0/ro` равен 0. Это не дефект: корень лежит на карте.
+
+Если ядро пишет `mmcblk0 ... (ro)` и корень не перемонтируется
+в запись, причина — карта или адаптер, а не плата: проверьте другую
+карту. Источник — [05_board_peripherals_ru.md, раздел «Определение
+карты и защита от записи»](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/blob/main/docs/05_board_peripherals_ru.md#%D0%BE%D0%BF%D1%80%D0%B5%D0%B4%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA%D0%B0%D1%80%D1%82%D1%8B-%D0%B8-%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D0%B0-%D0%BE%D1%82-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B8).
+
 ## 4. Проверки до загрузки
 
 Прервите автозагрузку любой клавишей и выполните команды:
@@ -284,8 +297,8 @@ flags и выбирает более новую. Конфиг сверен с `f
 - `04_upstream_ro/dts/zynq-s9.dts` — разделы NAND.
 - `04_upstream_ro/bootloader/author/uboot_env.bin` — окружение U-Boot
   для загрузки с SD.
-- [05_board_peripherals_ru.md](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/blob/main/docs/05_board_peripherals_ru.md)
-  — определение карты и защита от записи.
+- [05_board_peripherals_ru.md, раздел «Определение карты и защита от записи»](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/blob/main/docs/05_board_peripherals_ru.md#%D0%BE%D0%BF%D1%80%D0%B5%D0%B4%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA%D0%B0%D1%80%D1%82%D1%8B-%D0%B8-%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D0%B0-%D0%BE%D1%82-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B8)
+  — MIO46, MIO50, `ro = 0` на исправной плате.
 - [04_board_check_ru.md](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/blob/main/docs/04_board_check_ru.md)
   — проверки U-Boot и подготовка носителя.
 - [docs/03_nand_install_ru.md](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/blob/main/docs/03_nand_install_ru.md)
