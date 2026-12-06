@@ -1,0 +1,341 @@
+=~=~=~=~=~=~=~=~=~=~=~= PuTTY log 2026.12.06 22:55:36 =~=~=~=~=~=~=~=~=~=~=~=
+
+<debug_uart>
+
+U-Boot SPL 2026.10-g5508406582f6-dirty (Dec 05 2026 - 15:01:15 +0000)
+Silicon version:	3
+Trying to boot from MMC1
+
+<debug_uart>
+
+
+U-Boot 2026.10-g5508406582f6-dirty (Dec 05 2026 - 15:01:15 +0000)
+
+Model: Bitmain Antminer S9 Board
+DRAM:  ECC disabled 512 MiB
+Core:  21 devices, 15 uclasses, devicetree: separate
+WDT:   Not starting watchdog@f8005000
+NAND:  256 MiB
+MMC:   mmc@e0100000: 0
+Loading Environment from nowhere...Loading Environment from nowhere... OK
+In:    serial@e0001000
+Out:   serial@e0001000
+Err:   serial@e0001000
+Net:   
+ZYNQ GEM: e000b000, mdio bus e000b000, phyaddr 1, interface rgmii-id
+
+Warning: ethernet@e000b000 (eth0) using random MAC address - 8e:28:23:2d:62:bb
+eth0: ethernet@e000b000
+[2KHit any key to stop autoboot: 3[2KHit any key to stop autoboot: 2[2KHit any key to stop autoboot: 1[2KHit any key to stop autoboot: 0
+277 bytes read in 5 ms (53.7 KiB/s)
+11226036 bytes read in 951 ms (11.3 MiB/s)
+## Loading kernel (any) from FIT Image at 04000000 ...
+   Using 'config-1' configuration
+   Verifying Hash Integrity ... OK
+   Trying 'kernel' kernel subimage
+     Description:  Alpine linux-lts
+     Type:         Kernel Image
+     Compression:  uncompressed
+     Data Start:   0x040000c8
+     Data Size:    6091264 Bytes = 5.8 MiB
+     Architecture: ARM
+     OS:           Linux
+     Load Address: 0x00008000
+     Entry Point:  0x00008000
+     Hash algo:    sha256
+     Hash value:   7a61cf400055b51bead3d8bd3921488b910fa3c89ffbb9028f6779adf2ec39ac
+   Verifying Hash Integrity ... sha256+ OK
+## Loading ramdisk (any) from FIT Image at 04000000 ...
+   Using 'config-1' configuration
+   Verifying Hash Integrity ... OK
+   Trying 'ramdisk' ramdisk subimage
+     Description:  Alpine initramfs
+     Type:         RAMDisk Image
+     Compression:  uncompressed
+     Data Start:   0x045d1d9c
+     Data Size:    5122939 Bytes = 4.9 MiB
+     Architecture: ARM
+     OS:           Linux
+     Load Address: unavailable
+     Entry Point:  unavailable
+     Hash algo:    sha256
+     Hash value:   942883eae08354b453343e628103fb7f7fb4bc708cbf09162942e7fac3710e9b
+   Verifying Hash Integrity ... sha256+ OK
+## Loading fdt (any) from FIT Image at 04000000 ...
+   Using 'config-1' configuration
+   Verifying Hash Integrity ... OK
+   Trying 'fdt' fdt subimage
+     Description:  Antminer S9 device tree
+     Type:         Flat Device Tree
+     Compression:  uncompressed
+     Data Start:   0x045cf3c0
+     Data Size:    10520 Bytes = 10.3 KiB
+     Architecture: ARM
+     Hash algo:    sha256
+     Hash value:   76edd4aa295ee88dbdf2b05565888f7529da8a726ca82117f4f04b936af836b3
+   Verifying Hash Integrity ... sha256+ OK
+   Booting using the fdt blob at 0x45cf3c0
+Working FDT set to 45cf3c0
+   Loading Kernel Image to 8000
+   Loading Ramdisk to 0eb1c000, end 0effeb7b ... OK
+   Loading Device Tree to 0eb16000, end 0eb1b917 ... OK
+Working FDT set to eb16000
+
+Starting kernel ...
+
+[    0.000000] Booting Linux on physical CPU 0x0
+[    0.000000] Linux version 7.3.7-1-lts (runner@runnervm5g69j) (arm-linux-gnueabihf-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, GNU ld (GNU Binutils for Ubuntu) 2.46) #1 SMP Sun Dec  6 17:10:11 UTC 2026
+[    0.000000] CPU: ARMv7 Processor [413fc090] revision 0 (ARMv7), cr=18c5387d
+[    0.000000] CPU: PIPT / VIPT nonaliasing data cache, VIPT aliasing instruction cache
+[    0.000000] OF: fdt: Machine model: AntMiner S9 Miner Control Board
+[    0.000000] Memory policy: Data cache writealloc
+[    0.000000] efi: UEFI not found.
+[    0.000000] cma: Reserved 48 MiB at 0x1d000000
+[    0.000000] OF: reserved mem: Reserved memory: No reserved-memory node in the DT
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000000000000-0x000000001fffffff]
+[    0.000000]   Normal   empty
+[    0.000000]   HighMem  empty
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000000000000-0x000000001fffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000000000000-0x000000001fffffff]
+[    0.000000] percpu: Embedded 20 pages/cpu s51916 r8192 d21812 u81920
+[    0.000000] Kernel command line: console=ttyPS0,115200 root=/dev/mmcblk0p2 rw rootwait
+[    0.000000] printk: log buffer data + meta data: 16384 + 63488 = 79872 bytes
+[    0.000000] Dentry cache hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 32768 (order: 5, 131072 bytes, linear)
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 131072
+[    0.000000] mem auto-init: stack:all(zero), heap alloc:on, heap free:off
+[    0.000000] SLUB: HWalign=32, Order=0-3, MinObjects=0, CPUs=2, Nodes=1
+[    0.000000] ftrace: allocating 40991 entries in 81 pages
+[    0.000000] ftrace: allocated 81 pages with 3 groups
+[    0.000000] rcu: Hierarchical RCU implementation.
+[    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=32 to nr_cpu_ids=2.
+[    0.000000] 	Rude variant of Tasks RCU enabled.
+[    0.000000] 	Tracing variant of Tasks RCU enabled.
+[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 100 jiffies.
+[    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=2
+[    0.000000] RCU Tasks Rude: Setting shift to 1 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=2.
+[    0.000000] NR_IRQS: 16, nr_irqs: 16, preallocated irqs: 16
+[    0.000000] slcr mapped to (ptrval)
+[    0.000000] L2C: platform modifies aux control register: 0x02060000 -> 0x02460000
+[    0.000000] L2C: DT/platform modifies aux control register: 0x02060000 -> 0x02460000
+[    0.000000] L2C-310 erratum 769419 enabled
+[    0.000000] L2C-310 enabling early BRESP for Cortex-A9
+[    0.000000] L2C-310 full line of zeros enabled for Cortex-A9
+[    0.000000] L2C-310 dynamic clock gating enabled, standby mode enabled
+[    0.000000] L2C-310 cache controller enabled, 8 ways, 512 kB
+[    0.000000] L2C-310: CACHE_ID 0x410000c8, AUX_CTRL 0x46460001
+[    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1911260446275000 ns
+[    0.000000] zynq_clock_init: clkc starts at (ptrval)
+[    0.000000] Zynq clock init
+[    0.000002] sched_clock: 64 bits at 167MHz, resolution 6ns, wraps every 4398046511103ns
+[    0.000025] clocksource: arm_global_timer: mask: 0xffffffffffffffff max_cycles: 0x26703d7dd8, max_idle_ns: 440795208065 ns
+[    0.000061] Switching to timer-based delay loop, resolution 6ns
+[    0.001125] Console: colour dummy device 80x30
+[    0.001323] Calibrating delay loop (skipped), value calculated using timer frequency.. 333.33 BogoMIPS (lpj=166666)
+[    0.001347] CPU: Testing write buffer coherency: ok
+[    0.001410] CPU0: Spectre v2: using BPIALL workaround
+[    0.001421] pid_max: default: 32768 minimum: 301
+[    0.013618] landlock: Up and running.
+[    0.013630] Yama: becoming mindful.
+[    0.015423] VFS: Disk quotas dquot_6.6.0
+[    0.015743] VFS: Dquot-cache hash table entries: 1024 (4096 bytes)
+[    0.015998] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.016016] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.018299] VFS: Finished mounting rootfs on nullfs
+[    0.026805] CPU0: thread -1, cpu 0, socket 0, mpidr 80000000
+[    0.029354] Setting up static identity map for 0x100000 - 0x1000ac
+[    0.030292] rcu: Hierarchical SRCU implementation.
+[    0.030303] rcu: 	Max phase no-delay instances is 400.
+[    0.030752] Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
+[    0.033188] EFI services will not be available.
+[    0.033577] smp: Bringing up secondary CPUs ...
+[    0.035085] CPU1: thread -1, cpu 1, socket 0, mpidr 80000001
+[    0.035142] CPU1: Spectre v2: using BPIALL workaround
+[    0.035413] smp: Brought up 1 node, 2 CPUs
+[    0.035431] SMP: Total of 2 processors activated (666.66 BogoMIPS).
+[    0.035443] CPU: All CPU(s) started in SVC mode.
+[    0.035818] Memory: 438428K/524288K available (13312K kernel code, 1153K rwdata, 4892K rodata, 2048K init, 230K bss, 33728K reserved, 49152K cma-reserved, 0K highmem)
+[    0.038269] devtmpfs: initialized
+[    0.043599] VFP support v0.3: implementor 41 architecture 3 part 30 variant 9 rev 4
+[    0.044495] posixtimers hash table entries: 1024 (order: 1, 8192 bytes, linear)
+[    0.044560] futex hash table entries: 512 (32768 bytes on 1 NUMA nodes, total 32 KiB, linear).
+[    0.052624] DMI: not present or invalid.
+[    0.054942] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.062938] DMA: preallocated 256 KiB pool for atomic coherent allocations
+[    0.064440] audit: initializing netlink subsys (disabled)
+[    0.065028] audit: type=2000 audit(0.064:1): state=initialized audit_enabled=0 res=1
+[    0.066519] thermal_sys: Registered thermal governor 'fair_share'
+[    0.066529] thermal_sys: Registered thermal governor 'step_wise'
+[    0.066652] cpuidle: using governor ladder
+[    0.066704] cpuidle: using governor menu
+[    0.076363] hw-breakpoint: found 5 (+1 reserved) breakpoint and 1 watchpoint registers.
+[    0.076383] hw-breakpoint: maximum watchpoint size is 4 bytes.
+[    0.078548] Serial: AMBA PL011 UART driver
+[    0.079849] e0001000.serial: ttyPS0 MMIO32:0xe0001000 (irq = 26, base_baud = 3125000) is a xuartps
+[    0.079952] printk: legacy console [ttyPS0] enabled
+[    0.652524] kprobes: kprobe jump-optimization is enabled. All kprobes are optimized if possible.
+[    0.679048] iommu: Default domain type: Translated
+[    0.683903] iommu: DMA domain TLB invalidation policy: lazy mode
+[    0.691198] pps_core: LinuxPPS API ver. 1 registered
+[    0.696220] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    0.705324] PTP clock support registered
+[    0.713141] NetLabel: Initializing
+[    0.716586] NetLabel:  domain hash size = 128
+[    0.720956] NetLabel:  protocols = UNLABELED CIPSOv4 CALIPSO
+[    0.726839] NetLabel:  unlabeled traffic allowed by default
+[    0.733489] vgaarb: loaded
+[    0.742948] clocksource: Switched to clocksource arm_global_timer
+[    0.770798] NET: Registered PF_INET protocol family
+[    0.776006] IP idents hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    0.785172] tcp_listen_portaddr_hash hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.793722] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.801545] TCP established hash table entries: 4096 (order: 2, 16384 bytes, linear)
+[    0.809406] TCP bind hash table entries: 4096 (order: 4, 65536 bytes, linear)
+[    0.816719] TCP: Hash tables configured (established 4096 bind 4096)
+[    0.823555] MPTCP token hash table entries: 512 (order: 1, 8192 bytes, linear)
+[    0.831142] UDP hash table entries: 256 (order: 2, 14336 bytes, linear)
+[    0.838844] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.844597] NET: Registered PF_XDP protocol family
+[    0.849437] PCI: CLS 0 bytes, default 64
+[    0.853973] Trying to unpack rootfs image as initramfs...
+[    0.857076] Initialise system trusted keyrings
+[    0.864904] workingset: timestamp_bits=14 (anon: 9) max_order=17 bucket_order=3 (anon: 8)
+[    0.882388] NET: Registered PF_ALG protocol family
+[    0.887269] Key type asymmetric registered
+[    0.891401] Asymmetric key parser 'x509' registered
+[    0.896476] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 247)
+[    0.904478] io scheduler mq-deadline registered
+[    0.909083] io scheduler kyber registered
+[    0.913590] io scheduler bfq registered
+[    0.922851] zynq-pinctrl 700.pinctrl: zynq pinctrl initialized
+[    0.933527] ledtrig-cpu: registered to indicate activity on CPUs
+[    0.963900] Serial: 8250/16550 driver, 8 ports, IRQ sharing disabled
+[    0.988522] Serial: AMBA driver
+[    0.993981] msm_serial: driver initialized
+[    1.030229] brd: module loaded
+[    1.047849] clocksource: ttc_clocksource: mask: 0xffff max_cycles: 0xffff, max_idle_ns: 537538477 ns
+[    1.057742] timer #0 at (ptrval), irq=27
+[    1.068452] nand: device found, Manufacturer ID: 0x2c, Chip ID: 0xda
+[    1.074981] nand: Micron MT29F2G08ABAEAWP
+[    1.079035] nand: 256 MiB, SLC, erase size: 128 KiB, page size: 2048, OOB size: 64
+[    1.087418] Bad block table found at page 131008, version 0x01
+[    1.094114] Bad block table found at page 130944, version 0x01
+[    1.206250] Freeing initrd memory: 5004K
+[    1.242343] 6 fixed-partitions partitions found on MTD device pl35x-nand-controller
+[    1.250089] Creating 6 MTD partitions on "pl35x-nand-controller":
+[    1.256224] 0x000000000000-0x000000080000 : "boot"
+[    1.262234] 0x000000080000-0x000000300000 : "uboot"
+[    1.268350] 0x000000300000-0x000000700000 : "fpga"
+[    1.274215] 0x000000700000-0x000000780000 : "uboot_env"
+[    1.280531] 0x000000780000-0x000001180000 : "kernel"
+[    1.286665] 0x000001180000-0x000010000000 : "rootfs"
+[    1.295857] armv7-pmu f8891000.pmu: hw perfevents: no interrupt-affinity property, guessing.
+[    1.305060] hw perfevents: enabled with armv7_cortex_a9 PMU driver, 7 (8000003f) counters available
+[    1.317816] NET: Registered PF_INET6 protocol family
+[    1.326086] Segment Routing with IPv6
+[    1.329899] In-situ OAM (IOAM) with IPv6
+[    1.334418] Key type dns_resolver registered
+[    1.339079] ThumbEE CPU extension supported.
+[    1.343383] Registering SWP/SWPB emulation handler
+[    1.381644] registered taskstats version 1
+[    1.386011] Loading compiled-in X.509 certificates
+[    1.426716] Loaded X.509 cert 'Build time autogenerated kernel key: 61537b1af5fbe74cf17909fb71649570e14df5e6'
+[    1.451882] Key type .fscrypt registered
+[    1.455868] Key type fscrypt-provisioning registered
+[    1.474842] clk: Disabling unused clocks
+[    1.479012] PM: genpd: Disabling unused power domains
+[    1.496396] Freeing unused kernel image (initmem) memory: 2048K
+[    1.503486] Run /init as init process
+[    1.582864] Alpine Init 3.15.0-r0
+Alpine Init 3.15.0-r0
+[    1.588737] Loading boot drivers...
+ * Loading boot drivers: [    1.614106] Loading boot drivers: ok.
+ok.
+[    1.628626] Mounting root...
+ * Mounting root: [    2.065528] mmc0: SDHCI controller on e0100000.sdhci [e0100000.sdhci] using ADMA
+[    2.119111] mmc0: new high speed SDHC card at address 0001
+[    2.148630] mmcblk0: mmc0:0001 SD16G 30.0 GiB
+[    2.157345]  mmcblk0: p1 p2
+[    4.044529] EXT4-fs (mmcblk0p2): mounted filesystem c1085a09-2673-48b3-a161-85ef63eb68c7 ro with ordered data mode. Quota mode: none.
+[    4.057641] Mounting root: ok.
+ok.
+
+   OpenRC 0.64.3 is starting up Linux 7.3.7-1-lts (armv7l)
+
+ * /proc is already mounted
+ * Mounting /run ... [ ok ]
+ * /run/openrc: creating directory
+ * /run/lock: creating directory
+ * /run/lock: correcting owner
+ * Caching service dependencies ... [ ok ]
+ * Clock skew detected with 'init.d'
+ * Adjusting mtime of '/run/openrc/deptree' to Sun Dec  6 19:41:55 2026
+
+ * WARNING: clock skew detected!
+ * WARNING: clock skew detected!
+ * Loading modules ...[    5.802972] random: crng init done
+[    5.893277] macb e000b000.ethernet eth0: Cadence GEM rev 0x00020118 at 0xe000b000 irq 32 (8e:28:23:2d:62:bb)
+[    5.945066] NET: Registered PF_PACKET protocol family
+ [ ok ]
+ * WARNING: clock skew detected!
+ * Checking local filesystems  ... [ ok ]
+ * Remounting root filesystem read/write ...[    6.291721] EXT4-fs (mmcblk0p2): re-mounted c1085a09-2673-48b3-a161-85ef63eb68c7 r/w.
+ [ ok ]
+ * Remounting filesystems ... [ ok ]
+ * Mounting local filesystems ... [ ok ]
+ * Setting hostname to zynq-alpine from /etc/hostname ... [ ok ]
+ * Starting networking ... *   lo ... [ ok ]
+ *   eth0 ...[    7.053331] macb e000b000.ethernet eth0: PHY [e000b000.ethernet-ffffffff:01] driver [Broadcom BCM54612E] (irq=POLL)
+[    7.064100] macb e000b000.ethernet eth0: configuring for phy/rgmii-id link mode
+udhcpc: started, v1.38.0
+udhcpc: broadcasting discover
+udhcpc: broadcasting discover
+[   11.180293] macb e000b000.ethernet eth0: Link is Up - 1Gbps/Full - flow control off
+udhcpc: broadcasting discover
+udhcpc: broadcasting discover
+udhcpc: broadcasting discover
+udhcpc failed to get a DHCP lease
+udhcpc: no lease, forking to background
+ [ ok ]
+ * Generating RSA-Hostkey...
+Generating 2048 bit rsa key, this may take a while...
+Public key portion is:
+ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCh04y2VHL+pDcHEAPfuKXiYKxvjqImWZnRvFgI5TcGzDb8a1iHdpP+YNX8pP5QVLYJdX5LGdPpYveztHCHCtFbvt6yMJG3psE9nDNd1eiYHx0Px5z4F1d9MxlcO21iXDde7EyAtCgjEDWdCcebeQlpYW5k5QuurLVvxxuVAhh/vFMg8L3AhhI3sCrN3uYmdYHoZI8NdfZE9o67PdjJfeRJgJrdEUhlb1CkmduZEmQpb5aAWXxWoG76H+qLl7KCypTZZIWrRCBR2191S54g07o2eLe/GRi8v1g1Gc1DHmmQnsY8OOgFwod/jclyNnVxy5LWqiPGnDDAIPfSvDPbDayV root@zynq-alpine
+Fingerprint: SHA256:z5ehG6FPRboarKeEpp48SJIE0vv9pqlgGqnOcxuVoSA
+ * Generating ECDSA-Hostkey...
+Generating 256 bit ecdsa key, this may take a while...
+Public key portion is:
+ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBDEO+4Rd2Bvx3OO6KB7m143AAQgptaeXC7g3t7Rgpih7Cm74f94wxxiIDk4XBEcLq9M9yjc4etDWS54r6sgYEuA= root@zynq-alpine
+Fingerprint: SHA256:T4nBpsjPIbhhljYp8XWFXQl6qcEuiElVKB3OB8A1tpo
+ * Generating ED25519-Hostkey...
+Generating 256 bit ed25519 key, this may take a while...
+Public key portion is:
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAVYaSKHe3HMf4TkC4/lP/GWp3SV/HIi+s4jGfQiDC19 root@zynq-alpine
+Fingerprint: SHA256:bB8QhpI/yKzLXWRnHj7Ed9WRYNi1/BIisVjxPlzkeuI
+ * Starting dropbear ... [ ok ]
+[   34.634547] fbcon: Taking over console
+
+Welcome to Alpine Linux 3.25
+Kernel 7.3.7-1-lts on armv7l (/dev/ttyPS0)
+
+zynq-alpine login: root
+Login incorrect
+login[1474]: invalid password for 'root' on 'ttyPS0'
+zynq-alpine login: root
+Login incorrect
+login[1474]: invalid password for 'root' on 'ttyPS0'
+zynq-alpine login: alpine
+Password: 
+Login iþ
+Welcome to Alpine Linux 3.25
+Kernel 7.3.7-1-lts on armv7l (/dev/ttyPS0)
+
+zynq-alpine login: alpine
+Password: 
+Login incorrect
+login[1486]: invalid password for 'UNKNOWN' on 'ttyPS0'
+zynq-alpine login: 

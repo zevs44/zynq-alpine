@@ -107,14 +107,29 @@ EOF
   chmod 0755 "$ROOTFS/etc/init.d/dev"
 fi
 chroot "$ROOTFS" rc-update add dev sysinit
-# The minirootfs ships root locked. A plain chpasswd produced a hash the
-# login rejected; write an explicit SHA-512 hash instead.
+# Root console login is checked against /etc/securetty; ttyPS0 is not listed.
+if [ -f "$ROOTFS/etc/securetty" ]; then
+  grep -qx "ttyPS0" "$ROOTFS/etc/securetty" || echo "ttyPS0" >> "$ROOTFS/etc/securetty"
+else
+  printf '%s\n' "ttyPS0" > "$ROOTFS/etc/securetty"
+fi
+
+# Test account: alpine / alpine.
+if ! grep -q '^alpine:' "$ROOTFS/etc/passwd"; then
+  chroot "$ROOTFS" adduser -D -s /bin/sh alpine
+fi
+
+# The minirootfs ships root locked. Set explicit SHA-512 hashes for both
+# accounts; plain chpasswd produced a hash the login rejected.
 apk add --no-cache openssl >/dev/null
 root_hash="$(openssl passwd -6 alpine)"
-if ! printf 'root:%s\n' "$root_hash" | chroot "$ROOTFS" chpasswd -e; then
-  awk -v h="$root_hash" 'BEGIN { FS=OFS=":" } $1 == "root" { $2 = h } { print }' \
-    "$ROOTFS/etc/shadow" > "$ROOTFS/etc/shadow.new"
-  mv "$ROOTFS/etc/shadow.new" "$ROOTFS/etc/shadow"
+if ! printf 'root:%s\nalpine:%s\n' "$root_hash" "$root_hash" | chroot "$ROOTFS" chpasswd -e; then
+  for user in root alpine; do
+    awk -v u="$user" -v h="$root_hash" \
+      'BEGIN { FS=OFS=":" } $1 == u { $2 = h } { print }' \
+      "$ROOTFS/etc/shadow" > "$ROOTFS/etc/shadow.new"
+    mv "$ROOTFS/etc/shadow.new" "$ROOTFS/etc/shadow"
+  done
 fi
 chroot "$ROOTFS" rc-update add networking default
 chroot "$ROOTFS" rc-update add dropbear default

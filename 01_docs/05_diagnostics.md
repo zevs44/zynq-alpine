@@ -139,6 +139,11 @@ ssh root@<адрес-платы> 'sh /myscripts/run_diag_boot.sh'
 scp root@<адрес-платы>:/var/log/board-diag-latest.log .
 ```
 
+Тестовый пользователь — `alpine` с паролем `alpine`. Dropbear
+по умолчанию разрешает вход `root` по паролю: в Alpine
+`DROPBEAR_OPTS=""`, запрет включается опцией `-w`. Вход `root` на
+консоли требует `ttyPS0` в `/etc/securetty`; образ добавляет строку.
+
 Параметры:
 
 | Параметр | Действие |

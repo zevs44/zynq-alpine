@@ -5,7 +5,8 @@
 > `logs/20261205_89a8565_kernel_boot.log`,
 > `logs/20261206_7931bbc_sd_boot.log`,
 > `logs/20261206_6918693_custom_boot.log`,
-> `logs/20261206_5774abc_custom_boot.log`. Повторные журналы удалены
+> `logs/20261206_5774abc_custom_boot.log`,
+> `logs/20261206_5303f39_custom_boot.log`. Повторные журналы удалены
 > после разбора (N-44).
 
 ## 1. Итог
@@ -126,6 +127,25 @@ U-Boot ищет `extlinux` и `boot.scr`, а не `uEnv.txt` и `fit.itb`.
 Причина `(ro)` — в сборке: mainline `sdhci-of-arasan` не понимает
 `xlnx,has-wp = <0x0>`; в DTS добавлен `disable-wp`, DTB собирается
 в `01`. Карта остаётся рабочей.
+
+### 4.2. Проверка `disable-wp`
+
+Журнал `logs/20261206_5303f39_custom_boot.log`:
+
+- карта без `(ro)`, EXT4 перемонтирован в запись — исправление сработало;
+- `macb` и `af_packet` загружены, `udhcpc` стартовал; лиз не получен —
+  в сети нет DHCP-сервера, это не ошибка образа;
+- `dropbear` стартовал, ключи RSA, ECDSA и ED25519 созданы;
+- вход `root` снова `Login incorrect`; пользователя `alpine` в образе
+  не было.
+
+Причина отказа `root` на консоли: `/etc/securetty` не содержит `ttyPS0`,
+поэтому `login` не пускает `root`; хеш пароля тоже проверялся. Dropbear
+по умолчанию разрешает вход `root` по паролю; Alpine не задаёт `-w`
+(`DROPBEAR_OPTS=""`).
+
+Исправление: `ttyPS0` добавлен в `/etc/securetty`, создан пользователь
+`alpine` с паролем `alpine`, обоим ставятся явные SHA-512 хеши.
 
 ## 5. Что это значит
 
