@@ -1,8 +1,8 @@
-name: 90 recheck component
-run-name: 90 recheck component
+name: 110 recheck component kernel
+run-name: 110 recheck component kernel
 
 # Повторная проверка Компонента без пересборки (BL-004).
-# Принимает тег опубликованного ядра (68 component kernel), скачивает ассет
+# Принимает тег опубликованного ядра (080 component kernel), скачивает ассет
 # из Release, сверяет версию и запускает текущую версию qemu smoke.
 
 on:

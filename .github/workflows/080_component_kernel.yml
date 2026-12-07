@@ -1,12 +1,12 @@
-name: 68 component kernel
-run-name: 68 component kernel · kernel custom
+name: 080 component kernel
+run-name: 080 component kernel · kernel custom
 
 # Конвейер компонента (WF-018): уменьшенное ядро для платы.
 # Официальный linux-lts не содержит NAND/UBI/UBIFS и не влезает в раздел
 # kernel 10 Мб; ядро публикуется как Компонент по RT-019 — ассетом Release
-# с контрольной суммой, размером и component-ref.txt. Потребитель — 01 build —
+# с контрольной суммой, размером и component-ref.txt. Потребитель — 010 build —
 # ссылается на неизменяемую версию (RT-020).
-# Запуск только вручную, чтобы не блокировать продуктовый 01 build.
+# Запуск только вручную, чтобы не блокировать продуктовый 010 build.
 
 on:
   workflow_dispatch:

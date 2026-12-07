@@ -15,9 +15,9 @@
   },
   "build": {
     "last": {
-      "run": "47698648450",
-      "commit": "27da1dc",
-      "artifact": "sdcard-alpine-3.25.0-27da1dc-mainline-custom-none"
+      "run": "47893702047",
+      "commit": "a56718d",
+      "artifact": "sdcard-alpine-3.25.0-a56718d-mainline-custom-none"
     }
   },
   "facts": []

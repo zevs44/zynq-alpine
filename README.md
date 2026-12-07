@@ -11,10 +11,10 @@
 zynq-alpine/
 ├─ README.md                    карта проекта и порядок чтения
 ├─ CLAUDE.md                    правила проекта, импорт Стандартов
-├─ .github/workflows/           конвейеры `01_build.yml`, `68_component_kernel.yml`,
-│                              `90_recheck_component.yml`, `91_recheck_image.yml`,
-│                              `83_cleanup_runs.yml`, `84_retention_check.yml`,
-│                              `41_token_rotation.yml`
+├─ .github/workflows/           конвейеры `010_build.yml`, `080_component_kernel.yml`,
+│                              `110_recheck_component_kernel.yml`, `033_recheck_image.yml`,
+│                              `270_cleanup_runs.yml`, `271_retention_check.yml`,
+│                              `241_token_rotation.yml`
 ├─ .gitignore                   временные файлы и результаты сборки
 ├─ .standards/                  клон zevs44/ai-standards (не редактируется)
 ├─ .standards.version           версия Канона
@@ -62,6 +62,25 @@ zynq-alpine/
 | `60_recheck_kernel.yml` | `90_recheck_component.yml` | диапазон `60–69` занят Компонентами (RT-017) |
 | `61_recheck_image.yml` | `91_recheck_image.yml` | диапазон `60–69` занят Компонентами (RT-017) |
 | `14_recheck.yml` | — | дубль `91`; путь артефакта устарел |
+| `01_build.yml` | `010_build.yml` | трёхзначная нумерация (WF-002) |
+| `68_component_kernel.yml` | `080_component_kernel.yml` | сборка Компонента — `080–099` (WF-018) |
+| `90_recheck_component.yml` | `110_recheck_component_kernel.yml` | проверка Компонента — `110–129` (RT-024) |
+| `91_recheck_image.yml` | `033_recheck_image.yml` | проверка Продукта — `030–049` (WF-002) |
+| `83_cleanup_runs.yml` | `270_cleanup_runs.yml` | фоновые задачи — `270–289` (WF-002) |
+| `84_retention_check.yml` | `271_retention_check.yml` | фоновые задачи — `270–289` (WF-002) |
+| `41_token_rotation.yml` | `241_token_rotation.yml` | обслуживание — `240–259` (WF-002) |
+
+Роли конвейеров (RT-017, WF-018, RT-024):
+
+| Номер | Файл | Роль | Тип |
+|---|---|---|---|
+| `010` | `010_build.yml` | `build` | Продукт |
+| `033` | `033_recheck_image.yml` | `recheck_image` | проверка Продукта |
+| `080` | `080_component_kernel.yml` | `component_kernel` | сборка Компонента |
+| `110` | `110_recheck_component_kernel.yml` | `recheck_component_kernel` | проверка Компонента |
+| `241` | `241_token_rotation.yml` | `token_rotation` | обслуживание |
+| `270` | `270_cleanup_runs.yml` | `cleanup_runs` | фоновая задача |
+| `271` | `271_retention_check.yml` | `retention_check` | фоновая задача |
 
 ## Порядок чтения
 
@@ -81,12 +100,12 @@ zynq-alpine/
 
 ## Состояние работ
 
-- [x] Стандарты подключены: версия `v4.4.3`, домены `linux` и `alpine`.
+- [x] Стандарты подключены: версия `v4.6.0`, домены `linux` и `alpine`.
 - [x] Каркас проекта: README, память, состояние, конвенции, идеальный промпт.
 - [x] Журналы: `logs/README.md`; заявление потребителя принято в Каноне
   (v3.32.1, Issue #103).
 - [x] Репозиторий: `https://github.com/zevs44/zynq-alpine` (приватный).
-- [x] Конвейер `01 build` собирает DTB, корень, FIT и SD-образ:
+- [x] Конвейер `010 build` собирает DTB, корень, FIT и SD-образ:
   прогоны #35–#39, коммит `bf41027`.
 - [x] Штатное ядро `linux-lts` 7.3.7-r1 и DTB платы.
 - [x] FIT и SD-образ: `sdcard-alpine-3.25.0-22fcecd-none`; образ 256 Мб,
@@ -103,11 +122,10 @@ zynq-alpine/
 - [ ] Проверить DHCP и SSH на порту 22, `apk update`, сменить пароль `root`.
 - [x] Собран пакет ядра с NAND/UBI/UBIFS: `kernel-custom-d181581`,
   `zImage` 5,87 Мб (прогон #47638836975).
-- [ ] Проверить публикацию Компонента `68 component kernel` и сборку
-  `01 build` по версии из `component-ref.txt` (RT-019, RT-020).
-- [x] Собран образ с собственным ядром:
-  `sdcard-alpine-3.25.0-3f0954d-mainline-custom` (#47662030253),
-  qemu smoke и проверка разделов пройдены.
+- [x] Публикация Компонента `080 component kernel` и сборка `010 build`
+  по версии из `component-ref.txt` (RT-019, RT-020): Release
+  `kernel-custom-9492053` (прогон #47852797996), образ
+  `sdcard-alpine-3.25.0-a56718d-mainline-custom-none` (прогон #47893702047).
 - [ ] Прочитать NAND и снять `nanddump`-копии разделов.
 - [ ] Выбрать UBIFS-том (рекомендуется) или `ubiblock`; реализовать установку.
 - [ ] Проверить загрузку без карты и восстановление с SD.

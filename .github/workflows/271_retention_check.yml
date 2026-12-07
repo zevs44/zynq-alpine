@@ -1,5 +1,5 @@
-name: 84 retention check
-run-name: 84 retention check · weekly
+name: 271 retention check
+run-name: 271 retention check · weekly
 
 # Шаблон еженедельной проверки политики хранения (RT-004–RT-009, RT-010–RT-015).
 # Скопируйте в .github/workflows проекта. Проверка запускает check_retention.js

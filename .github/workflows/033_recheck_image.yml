@@ -1,15 +1,15 @@
-name: 91 recheck image
-run-name: 91 recheck image
+name: 033 recheck image
+run-name: 033 recheck image
 
 # Повторная проверка SD-образа без пересборки (BL-004).
-# Принимает номер завершённого прогона 01 build, скачивает образ,
+# Принимает номер завершённого прогона 010 build, скачивает образ,
 # сверяет разделы и FIT и повторяет запуск qemu-user на корне из образа.
 
 on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: "Номер прогона 01 build"
+        description: "Номер прогона 010 build"
         required: true
         type: string
       variant:

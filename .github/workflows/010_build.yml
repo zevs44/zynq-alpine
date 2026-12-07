@@ -1,11 +1,11 @@
-name: 01 build
-run-name: 01 build · custom
+name: 010 build
+run-name: 010 build · custom
 
 # Конвейер продукта: итоговый SD-образ на собственном ядре.
-# Ядро — Компонент из 68 component kernel (WF-018): конвейер ссылается
+# Ядро — Компонент из 080 component kernel (WF-018): конвейер ссылается
 # на неизменяемую версию (RT-019, RT-020) и вкладывает component-ref.txt
 # в артефакт. Вид ядра приходит из Записи источника, а не объявляется здесь.
-# BL-004: повторная проверка — 90 recheck kernel и 91 recheck image.
+# BL-004: повторная проверка — 110 recheck component kernel и 033 recheck image.
 
 on:
   workflow_dispatch:
