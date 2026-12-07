@@ -8,7 +8,7 @@
  * Removed nodes: amba_pl (PL applications) and fpga-full (bitstream region).
  * Console: serial0 (ttyPS0) instead of the PL UART alias serial1.
  *
- * Messages are printed in English (W-41); comments stay in the project language.
+ * Messages are printed in English (WC-006); comments stay in the project language.
  */
 
 import fs from "node:fs";

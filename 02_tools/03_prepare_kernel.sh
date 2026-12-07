@@ -5,10 +5,10 @@
 #
 # The official armv7 linux-lts package is used as is; the board DTB is built
 # separately by 02_prepare_dts.mjs, so no kernel compilation is needed.
-# Pinned values live in 01_sources.env and 03_kernel.env (W-76).
+# Pinned values live in 01_sources.env and 03_kernel.env (BL-014).
 # Outputs: 05_images/kernel/.
 #
-# Messages are printed in English (W-41); comments stay in the project language.
+# Messages are printed in English (WC-006); comments stay in the project language.
 
 set -eu
 

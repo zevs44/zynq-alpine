@@ -1,14 +1,14 @@
 #!/bin/sh
-# 04_verify_kernel.sh — verify the extracted kernel artifacts (W-15, W-77).
+# 04_verify_kernel.sh — verify the extracted kernel artifacts (BL-001, BL-015).
 #
 # Usage: 02_tools/04_verify_kernel.sh [project_root]
 # One input, one exit code: 0 — artifacts are valid, 1 — finding.
 #
 # The stock kernel is used for SD boot: the 16 MiB FAT partition is the limit.
 # The NAND kernel partition is 10 MiB; the stock image exceeds it, so NAND
-# needs compression or a smaller kernel — reported, not failed (W-16).
+# needs compression or a smaller kernel — reported, not failed (BL-002).
 #
-# Messages are printed in English (W-41); comments stay in the project language.
+# Messages are printed in English (WC-006); comments stay in the project language.
 
 set -eu
 

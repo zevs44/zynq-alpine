@@ -8,7 +8,7 @@
 # The official linux-lts package has no NAND/UBI/UBIFS modules and its zImage
 # is larger than the 10 MiB kernel partition. This build adds a minimal config
 # fragment (NAND, UBI, UBIFS, XZ) and checks the size before packaging.
-# Messages are printed in English (W-41); comments stay in the project language.
+# Messages are printed in English (WC-006); comments stay in the project language.
 
 set -eu
 

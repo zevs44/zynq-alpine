@@ -1,7 +1,7 @@
-name: 61 recheck image
-run-name: 61 recheck image
+name: 91 recheck image
+run-name: 91 recheck image
 
-# Повторная проверка SD-образа без пересборки (W-43, W-02: локальная роль 61).
+# Повторная проверка SD-образа без пересборки (BL-004).
 # Принимает номер завершённого прогона 01 build, скачивает образ,
 # сверяет разделы и FIT и повторяет запуск qemu-user на корне из образа.
 
@@ -12,6 +12,13 @@ on:
         description: "Номер прогона 01 build"
         required: true
         type: string
+      variant:
+        description: "Kernel variant in the image name"
+        required: false
+        default: "custom"
+        type: choice
+        options:
+          - custom
 
 permissions:
   contents: read
@@ -23,6 +30,7 @@ concurrency:
 
 env:
   RUN_ID: ${{ inputs.run_id }}
+  VARIANT: ${{ inputs.variant }}
   BUILD_LOG: tmp/recheck-image.log
 
 jobs:
@@ -34,7 +42,7 @@ jobs:
       - name: 1.1 checkout
         uses: actions/checkout@v7
 
-      - name: 1.2 download image
+      - name: 1.2 download artifact
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -42,8 +50,8 @@ jobs:
           sha="$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json headSha --jq '.headSha')"
           echo "sha=${sha:0:7}" >> "$GITHUB_ENV"
           name="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
-            --jq '.artifacts[].name' | grep -E '^sdcard-alpine-.*-custom(-[a-z]+)?$' | head -n 1 || true)"
-          [ -n "$name" ] || { echo "ERROR: no sdcard-*-custom artifact in run $RUN_ID" >&2; exit 1; }
+            --jq '.artifacts[].name' | grep -E "^sdcard-alpine-.*-${VARIANT}(-[a-z]+)?$" | head -n 1 || true)"
+          [ -n "$name" ] || { echo "ERROR: no sdcard-*-${VARIANT} artifact in run $RUN_ID" >&2; exit 1; }
           echo "artifact: ${name}"
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n "$name" -D tmp/image
 
@@ -65,7 +73,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq dosfstools mtools e2fsprogs fdisk u-boot-tools qemu-user
 
-      - name: 1.5 extract fit
+      - name: 1.5 extract boot container
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
@@ -81,7 +89,7 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sh 02_tools/09_verify_sd_image.sh .
 
-      - name: 1.7 extract rootfs
+      - name: 1.7 extract root filesystem
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
@@ -99,14 +107,14 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          # W-83: success marker — "RESULT: PASS" in 05_images/qemu/board-diag-qemu.log.
+          # BL-018: success marker — "RESULT: PASS" in 05_images/qemu/board-diag-qemu.log.
           timeout 300 sh 02_tools/05_qemu_smoke.sh .
 
       - name: 1.9 upload report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: image-recheck-reports-${{ env.sha }}
+          name: recheck-reports-${{ env.sha }}-${{ inputs.variant }}
           path: |
             tmp/recheck-image.log
             05_images/qemu/qemu-smoke.log

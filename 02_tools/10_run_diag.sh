@@ -3,7 +3,7 @@
 # Исходник копируется в образ как /myscripts/run_diag_boot.sh (06_build_rootfs.sh).
 # Запуск на плате: sh /myscripts/run_diag_boot.sh [--no-network] [--quick]
 # Вывод: консоль UART и /var/log/board-diag-<ГГГГММДД>-<ЧЧММСС>.log.
-# Сообщения печатаются по-английски (W-41); комментарии — на языке проекта.
+# Сообщения печатаются по-английски (WC-006); комментарии — на языке проекта.
 
 set -u
 
@@ -79,7 +79,7 @@ pass() {
 }
 
 warn() {
-  # W-89 allows only PASS, FAIL and SKIP; a warning is reported as SKIP.
+  # BG-001 allows only PASS, FAIL and SKIP; a warning is reported as SKIP.
   SKIP=$((SKIP + 1))
   say "SKIP: $1 (warning)"
 }

@@ -11,8 +11,10 @@
 zynq-alpine/
 ├─ README.md                    карта проекта и порядок чтения
 ├─ CLAUDE.md                    правила проекта, импорт Стандартов
-├─ .github/workflows/           конвейеры `01_build.yml`, `60_recheck_kernel.yml`,
-│                              `61_recheck_image.yml`, `68_kernel_build.yml`
+├─ .github/workflows/           конвейеры `01_build.yml`, `68_component_kernel.yml`,
+│                              `90_recheck_component.yml`, `91_recheck_image.yml`,
+│                              `83_cleanup_runs.yml`, `84_retention_check.yml`,
+│                              `41_token_rotation.yml`
 ├─ .gitignore                   временные файлы и результаты сборки
 ├─ .standards/                  клон zevs44/ai-standards (не редактируется)
 ├─ .standards.version           версия Канона
@@ -31,11 +33,12 @@ zynq-alpine/
 │  ├─ 08_ideal_prompt.md        идеальный промпт: эталон постановки
 │  ├─ 09_conventions.md         конвенции проекта и реестр исключений
 │  ├─ 10_glossary.md            глоссарий: DTS, DTB, FIT и другие термины
+│  ├─ 11_standards_plan.md      план приведения проекта к Стандартам v4.4.3
 │  ├─ 31_open_questions.md      реестр открытых вопросов и обращений в Канон
 │  ├─ 32_standard_proposals.md  тексты предложений в Канон
 │  └─ 33_questionnaire.md       опросник по текущим решениям
 ├─ 02_tools/                    скрипты сборки и проверки, NN_ по порядку
-├─ 03_datasheet_ro/             даташит платы, только чтение (N-35)
+├─ 03_datasheet_ro/             даташит платы, только чтение (NV-007)
 ├─ 04_upstream_ro/              копии внешних репозиториев, только чтение
 ├─ 05_images/                   собранные образы и их распаковка
 └─ logs/                        журналы сборки, загрузки и диагностики
@@ -50,6 +53,16 @@ zynq-alpine/
 режим объявлен в `.standards.state` (`docs.working: local`). В клоне их
 нет. Стабильные документы `03`, `05`–`09` входят в репозиторий.
 
+Прежние имена конвейеров (RT-001): переименование обнуляет историю прогонов,
+разовая чистка выполняется очисткой с `workflow: all`.
+
+| Прежнее имя | Новое имя | Причина |
+|---|---|---|
+| `68_kernel_build.yml` | `68_component_kernel.yml` | Компонент с ролью `component_kernel` (WF-018) |
+| `60_recheck_kernel.yml` | `90_recheck_component.yml` | диапазон `60–69` занят Компонентами (RT-017) |
+| `61_recheck_image.yml` | `91_recheck_image.yml` | диапазон `60–69` занят Компонентами (RT-017) |
+| `14_recheck.yml` | — | дубль `91`; путь артефакта устарел |
+
 ## Порядок чтения
 
 1. `README.md` — карта проекта.
@@ -62,12 +75,13 @@ zynq-alpine/
 8. `01_docs/08_ideal_prompt.md` — эталон постановки для будущих сессий.
 9. `01_docs/09_conventions.md` — конвенции проекта, исключения, домены.
 10. `01_docs/10_glossary.md` — термины платы и загрузки.
-11. `01_docs/31_open_questions.md` — открытые вопросы и обращения в Канон.
-12. `01_docs/04_dialogue.md` — хронология сессий.
+11. `01_docs/11_standards_plan.md` — план приведения к Стандартам и остаток работ.
+12. `01_docs/31_open_questions.md` — открытые вопросы и обращения в Канон.
+13. `01_docs/04_dialogue.md` — хронология сессий.
 
 ## Состояние работ
 
-- [x] Стандарты подключены: версия `v3.47.5`, домены `linux` и `alpine`.
+- [x] Стандарты подключены: версия `v4.4.3`, домены `linux` и `alpine`.
 - [x] Каркас проекта: README, память, состояние, конвенции, идеальный промпт.
 - [x] Журналы: `logs/README.md`; заявление потребителя принято в Каноне
   (v3.32.1, Issue #103).
@@ -89,6 +103,8 @@ zynq-alpine/
 - [ ] Проверить DHCP и SSH на порту 22, `apk update`, сменить пароль `root`.
 - [x] Собран пакет ядра с NAND/UBI/UBIFS: `kernel-custom-d181581`,
   `zImage` 5,87 Мб (прогон #47638836975).
+- [ ] Проверить публикацию Компонента `68 component kernel` и сборку
+  `01 build` по версии из `component-ref.txt` (RT-019, RT-020).
 - [x] Собран образ с собственным ядром:
   `sdcard-alpine-3.25.0-3f0954d-mainline-custom` (#47662030253),
   qemu smoke и проверка разделов пройдены.

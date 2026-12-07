@@ -4,8 +4,8 @@
 # Usage: 02_tools/01_fetch_sources.sh [output_dir]
 # Default output: 04_upstream_ro/alpine/
 #
-# Versions, URLs and checksums live in 01_sources.env (W-76).
-# Messages are printed in English (W-41); comments stay in the project language.
+# Versions, URLs and checksums live in 01_sources.env (BL-014).
+# Messages are printed in English (WC-006); comments stay in the project language.
 
 set -eu
 

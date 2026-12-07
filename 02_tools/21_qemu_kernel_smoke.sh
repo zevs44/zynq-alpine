@@ -1,5 +1,5 @@
 #!/bin/sh
-# 21_qemu_kernel_smoke.sh — launch the built kernel in qemu-system-arm (W-83).
+# 21_qemu_kernel_smoke.sh — launch the built kernel in qemu-system-arm (BL-018).
 #
 # Usage: 02_tools/21_qemu_kernel_smoke.sh <kernel-dir> [log]
 #   <kernel-dir> holds zImage and zynq_antminer_s9.dtb.
@@ -10,8 +10,8 @@
 # so the machine is started with the same size.
 #
 # The check confirms that the kernel starts. FPGA, NAND, Ethernet and the
-# real board are not checked here (W-16); the board run covers them.
-# Messages are printed in English (W-41); comments stay in the project language.
+# real board are not checked here (BL-002); the board run covers them.
+# Messages are printed in English (WC-006); comments stay in the project language.
 
 set -eu
 

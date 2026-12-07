@@ -1,10 +1,10 @@
 #!/bin/sh
-# 09_verify_sd_image.sh — verify the SD image structure and labels (W-15, W-77).
+# 09_verify_sd_image.sh — verify the SD image structure and labels (BL-001, BL-015).
 #
 # Usage: 02_tools/09_verify_sd_image.sh [project_root]
 # One input, one exit code: 0 — image is valid, 1 — finding.
 #
-# Messages are printed in English (W-41); comments stay in the project language.
+# Messages are printed in English (WC-006); comments stay in the project language.
 
 set -eu
 

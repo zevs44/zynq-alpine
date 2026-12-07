@@ -1,13 +1,13 @@
 # Разбор журналов загрузки SD
 
-> Дата: 2026-12-06. Канон: v3.47.5 (`.standards.version`).
+> Дата: 2026-12-06. Канон: v4.4.3 (`.standards.version`).
 > Журналы: `logs/20261205_a62bfcf_sd_boot.log`,
 > `logs/20261205_89a8565_kernel_boot.log`,
 > `logs/20261206_7931bbc_sd_boot.log`,
 > `logs/20261206_6918693_custom_boot.log`,
 > `logs/20261206_5774abc_custom_boot.log`,
 > `logs/20261206_5303f39_custom_boot.log`. Повторные журналы удалены
-> после разбора (N-44).
+> после разбора (FS-017).
 
 ## 1. Итог
 

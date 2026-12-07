@@ -1,24 +1,38 @@
-name: 68 kernel build
-run-name: 68 kernel build · kernel custom
+name: 68 component kernel
+run-name: 68 component kernel · kernel custom
 
-# Отдельный конвейер сборки уменьшенного ядра (W-02: локальная роль 68).
+# Конвейер компонента (WF-018): уменьшенное ядро для платы.
 # Официальный linux-lts не содержит NAND/UBI/UBIFS и не влезает в раздел
-# kernel 10 Мб; этот конвейер собирает пакет с минимальной дельтой.
+# kernel 10 Мб; ядро публикуется как Компонент по RT-019 — ассетом Release
+# с контрольной суммой, размером и component-ref.txt. Потребитель — 01 build —
+# ссылается на неизменяемую версию (RT-020).
 # Запуск только вручную, чтобы не блокировать продуктовый 01 build.
 
 on:
   workflow_dispatch:
+    inputs:
+      variant:
+        description: "Kernel variant"
+        required: false
+        default: "custom"
+        type: choice
+        options:
+          - custom
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 concurrency:
-  group: kernel-build
+  group: component-kernel-${{ inputs.variant }}
   cancel-in-progress: false
 
 env:
   BUILD_LOG: tmp/kernel-report.txt
+  COMPONENT: kernel
+  COMPONENT_VARIANT: ${{ inputs.variant }}
+  # RT-010: артефакт Компонента до публикации живёт не больше 14 дней.
+  COMPONENT_RETENTION_DAYS: 14
 
 jobs:
   lint:
@@ -70,7 +84,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: kernel-lint-reports-${{ env.sha }}
+          name: lint-reports-${{ env.sha }}
           path: tmp/kernel-report.txt
           retention-days: 30
           if-no-files-found: ignore
@@ -121,24 +135,75 @@ jobs:
           sh 02_tools/20_build_kernel.sh .
 
       - name: 2.7 qemu smoke
-        # W-16: qemu не проверяет FPGA, NAND, Ethernet и реальную плату;
+        # BL-002: qemu не проверяет FPGA, NAND, Ethernet и реальную плату;
         # эти проверки остаются за платой.
-        # W-83: success marker — "Linux version <release>"; a root-mount
+        # BL-018: success marker — "Linux version <release>"; a root-mount
         # panic is expected because no rootfs is attached.
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          timeout 180 sh 02_tools/21_qemu_kernel_smoke.sh 05_images/kernel-custom tmp/qemu-kernel.log
+          timeout 180 sh 02_tools/21_qemu_kernel_smoke.sh \
+            05_images/kernel-${COMPONENT_VARIANT} tmp/qemu-kernel.log
 
-      - name: 2.8 upload artifacts
+      - name: 2.8 pack component
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          dir="05_images/kernel-${COMPONENT_VARIANT}"
+          archive="05_images/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz"
+          tar -C "$dir" -czf "$archive" .
+          sum="$(sha256sum "$archive" | cut -d' ' -f1)"
+          printf '%s  %s\n' "$sum" "$(basename "$archive")" > "$archive.sha256"
+          stat -c %s "$archive" > 05_images/SIZE.txt
+          {
+            echo "component: ${COMPONENT}"
+            echo "source: github.com/${GITHUB_REPOSITORY}"
+            echo "version: ${sum}"
+            echo "commit: ${GITHUB_SHA}"
+            echo "variant: ${COMPONENT_VARIANT}"
+            echo "identity: kernel=${COMPONENT_VARIANT}"
+          } > 05_images/component-ref.txt
+          echo "OK: component version ${sum} ($(cat 05_images/SIZE.txt) bytes)"
+
+      - name: 2.9 publish component
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          tag="kernel-${COMPONENT_VARIANT}-${sha}"
+          notes="tmp/kernel-notes.txt"
+          {
+            echo "Kernel component ${COMPONENT_VARIANT} built from commit ${GITHUB_SHA}."
+            echo
+            echo "Assets: kernel-${COMPONENT_VARIANT}-${sha}.tar.gz, .sha256, SIZE.txt, component-ref.txt."
+          } > "$notes"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "ERROR: component $tag is already published; the source commit must change" >&2
+            exit 1
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft \
+            --title "kernel ${COMPONENT_VARIANT} ${sha}" --notes-file "$notes"
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" \
+            "05_images/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz" \
+            "05_images/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz.sha256" \
+            05_images/SIZE.txt \
+            05_images/component-ref.txt
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
+          echo "OK: published $tag"
+
+      - name: 2.10 upload artifacts
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: kernel-custom-${{ env.sha }}
+          name: component-kernel-${{ inputs.variant }}-${{ env.sha }}
           path: |
-            05_images/kernel-custom/
+            05_images/kernel-${{ env.COMPONENT_VARIANT }}/
+            05_images/kernel-${{ env.COMPONENT_VARIANT }}-${{ env.sha }}.tar.gz
+            05_images/kernel-${{ env.COMPONENT_VARIANT }}-${{ env.sha }}.tar.gz.sha256
+            05_images/SIZE.txt
+            05_images/component-ref.txt
             tmp/kernel-report.txt
             tmp/qemu-kernel.log
-          # W-46: the latest successful kernel is a reusable component build.
-          retention-days: 90
+          retention-days: 14
           if-no-files-found: ignore

@@ -5,7 +5,7 @@
 # Inputs: 05_images/kernel, 05_images/dts, 05_images/rootfs/boot/initramfs-lts.
 # Output: 05_images/fit.itb.
 #
-# Messages are printed in English (W-41); comments stay in the project language.
+# Messages are printed in English (WC-006); comments stay in the project language.
 
 set -eu
 

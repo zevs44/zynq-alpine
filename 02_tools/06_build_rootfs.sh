@@ -5,7 +5,7 @@
 # Inputs: 04_upstream_ro/alpine minirootfs and 05_images/kernel modules.
 # Output: 05_images/rootfs with packages, services and initramfs.
 #
-# Messages are printed in English (W-41); comments stay in the project language.
+# Messages are printed in English (WC-006); comments stay in the project language.
 
 set -eu
 
@@ -39,7 +39,7 @@ chroot "$ROOTFS" /sbin/apk add --no-progress \
 echo "installing kernel modules"
 mkdir -p "$ROOTFS/lib/modules" "$ROOTFS/usr/share/kernel/lts"
 tar -C "$ROOTFS/lib/modules" -xzf "$ROOT/05_images/kernel/modules.tar.gz"
-# W-76: the archive is rooted either at lib/modules (official package) or at
+# BL-014: the archive is rooted either at lib/modules (official package) or at
 # the install prefix (kernel build); flatten the latter to one layout.
 if [ -d "$ROOTFS/lib/modules/lib/modules" ]; then
   mv "$ROOTFS/lib/modules/lib/modules"/* "$ROOTFS/lib/modules/"
@@ -159,7 +159,7 @@ chroot "$ROOTFS" rc-update add dropbear default
 echo "installing board diagnostics"
 mkdir -p "$ROOTFS/myscripts"
 cp "$SCRIPT_DIR/10_run_diag.sh" "$ROOTFS/myscripts/run_diag_boot.sh"
-# D-linux-01/D-linux-02: /myscripts and its scripts are world-writable.
+# LX-001/LX-002: /myscripts and its scripts are world-writable.
 chmod 0777 "$ROOTFS/myscripts"
 chmod 0777 "$ROOTFS/myscripts/run_diag_boot.sh"
 cat > "$ROOTFS/etc/fw_env.config" <<'EOF'
@@ -171,7 +171,7 @@ EOF
 
 echo "building initramfs"
 mkdir -p "$ROOTFS/boot" "$ROOTFS/etc/mkinitfs"
-# D-linux-06: UBI/UBIFS are needed to mount the NAND root, so the ubi feature
+# LX-006: UBI/UBIFS are needed to mount the NAND root, so the ubi feature
 # is added when the kernel ships those modules (custom kernel). The official
 # kernel used for the SD-only image has no NAND driver and keeps the short list.
 features="base mmc ext4"

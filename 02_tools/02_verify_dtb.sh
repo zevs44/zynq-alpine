@@ -1,10 +1,10 @@
 #!/bin/sh
-# 02_verify_dtb.sh — verify the board DTB structure (W-15, W-77).
+# 02_verify_dtb.sh — verify the board DTB structure (BL-001, BL-015).
 #
 # Usage: 02_tools/02_verify_dtb.sh <dtb>
 # One input, one exit code: 0 — structure is valid, 1 — finding.
 #
-# Messages are printed in English (W-41); comments stay in the project language.
+# Messages are printed in English (WC-006); comments stay in the project language.
 
 set -eu
 

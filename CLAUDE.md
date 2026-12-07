@@ -4,14 +4,30 @@
 ## Кросс-проектные правила
 
 @.standards/rules/01_naming.md
-@.standards/rules/02_workflow.md
-@.standards/rules/03_text_style.md
-@.standards/rules/04_git.md
-@.standards/rules/05_session.md
-@.standards/rules/06_maintenance.md
-@.standards/rules/07_compatibility.md
-@.standards/rules/08_release_notes.md
-@.standards/rules/09_build.md
+@.standards/rules/02_naming_files.md
+@.standards/rules/03_naming_exceptions.md
+@.standards/rules/04_naming_tools.md
+@.standards/rules/05_workflow.md
+@.standards/rules/06_workflow_runs.md
+@.standards/rules/07_workflow_diagnostics.md
+@.standards/rules/08_text_style.md
+@.standards/rules/09_text_documents.md
+@.standards/rules/10_git.md
+@.standards/rules/11_session.md
+@.standards/rules/12_session_truth.md
+@.standards/rules/13_session_questions.md
+@.standards/rules/14_session_permissions.md
+@.standards/rules/15_maintenance.md
+@.standards/rules/16_versions.md
+@.standards/rules/17_updates.md
+@.standards/rules/18_audit.md
+@.standards/rules/19_compatibility.md
+@.standards/rules/20_domains.md
+@.standards/rules/21_consumers.md
+@.standards/rules/22_release.md
+@.standards/rules/23_release_notes.md
+@.standards/rules/24_build.md
+@.standards/rules/25_build_diagnostics.md
 <!-- ai-standards:end -->
 
 <!-- ai-standards:domains:begin -->
@@ -29,14 +45,14 @@
   (Zynq-7010) с загрузкой с SD-карты и установкой в NAND.
 - **Домены:** `linux` и `alpine` объявлены в `.standards.domains`.
   Домен `linux` задаёт правила ядра и пользовательских скриптов
-  `D-linux-01`–`D-linux-07`: каталог `/myscripts` и права `0777`, имя
+  `LX-001`–`LX-007`: каталог `/myscripts` и права `0777`, имя
   скрипта с префиксом `run`, явная проверка опций Kconfig, модули
-  монтирования корня. Домен `alpine` задаёт `D-alpine-01`–`D-alpine-08`:
+  монтирования корня. Домен `alpine` задаёт `AL-001`–`AL-006`:
   minirootfs, пакеты `main`/`community`, пакет ядра из APKBUILD, модули
   монтирования корня, службы OpenRC, исключения вне официальных
   репозиториев. Домен `openwrt` снят решением 2026-12-04; записи
   P1–P2 удалены вместе с ним.
-- **Исключения именования:** реестр — `01_docs/09_conventions.md` (правило N-26).
+- **Исключения именования:** реестр — `01_docs/09_conventions.md` (правило EX-003).
   Новая запись сначала вносится в Канон, затем — привязка в проект.
 - **Язык документов:** русский; имена файлов, сигналов, разделов и флагов
   не переводятся.
@@ -48,4 +64,4 @@
   память агента для проекта не используется.
 - **Проверка текстов:** `node .standards/scripts/check_text_style.js .`
 - **Обновление правил:** `node .standards/bootstrap.js --update`; при закреплении
-  на теге — `git -C .standards fetch --tags`, затем `checkout <версия>` (M-25).
+  на теге — `git -C .standards fetch --tags`, затем `checkout <версия>` (UP-007).

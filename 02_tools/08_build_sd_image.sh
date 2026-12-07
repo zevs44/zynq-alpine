@@ -5,7 +5,7 @@
 # Inputs: bootloader files, 05_images/fit.itb, 05_images/rootfs.
 # Output: 05_images/sd.img.
 #
-# Messages are printed in English (W-41); comments stay in the project language.
+# Messages are printed in English (WC-006); comments stay in the project language.
 
 set -eu
 
@@ -26,7 +26,7 @@ for file in "$BOOT/boot.bin" "$BOOT/u-boot.img" "$BOOT/uboot_env.bin" "$FIT" "$R
   [ -f "$file" ] || { echo "ERROR: missing ${file}" >&2; exit 1; }
 done
 
-# W-70: the variant manifest is checked; W-34/N-35: files stay as in the source.
+# BL-012: the variant manifest is checked; BL-009/NV-007: files stay as in the source.
 if [ -f "$BOOT/sha256sums" ]; then
   (cd "$BOOT" && sha256sum -c sha256sums) \
     || { echo "ERROR: bootloader checksums do not match ${BOOT}" >&2; exit 1; }
@@ -38,7 +38,7 @@ rm -f "$FAT_IMG" "$ROOT_IMG" "$IMG"
 echo "rootfs size: $(du -sh "$ROOTFS" | cut -f 1)"
 df -h "$ROOT" | tail -n 1
 
-# W-86: каждый файл сверяется с целевым разделом до записи.
+# BL-022: каждый файл сверяется с целевым разделом до записи.
 FAT_BYTES=$((FAT_SECTORS * 512))
 ROOT_BYTES=$(( (IMAGE_SIZE_MB - EXT4_START_SECTOR / 2048) * 1024 * 1024 ))
 FIT_BYTES=$(wc -c < "$FIT")
@@ -49,7 +49,7 @@ if [ "$FIT_BYTES" -ge "$FAT_BYTES" ] || [ "$BOOT_BYTES" -ge "$FAT_BYTES" ]; then
   exit 1
 fi
 
-# W-87: размер корня сверяется с бюджетом образа до записи.
+# BL-023: размер корня сверяется с бюджетом образа до записи.
 ROOTFS_BYTES=$(du -sb "$ROOTFS" | cut -f 1)
 echo "root partition: ${ROOT_BYTES} bytes, rootfs: ${ROOTFS_BYTES} bytes"
 if [ "$ROOTFS_BYTES" -ge "$ROOT_BYTES" ]; then
