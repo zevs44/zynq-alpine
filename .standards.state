@@ -7,11 +7,18 @@
     "exceptions": 8
   },
   "audit": {
-    "last": "2026-12-05",
+    "last": "2026-12-07",
     "every_days": 10
   },
   "docs": {
     "working": "local"
+  },
+  "build": {
+    "last": {
+      "run": "47698648450",
+      "commit": "27da1dc",
+      "artifact": "sdcard-alpine-3.25.0-27da1dc-mainline-custom-none"
+    }
   },
   "facts": []
 }
