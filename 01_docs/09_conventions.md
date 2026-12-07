@@ -1,6 +1,6 @@
 # Конвенции проекта zynq-alpine
 
-> Дата: 2026-12-06. Канон: v4.6.0 (`.standards.version`).
+> Дата: 08.12.2026. Канон: v4.7.0 (`.standards.version`).
 
 Общие правила — именование, workflow, стиль, git, работа в сессии — в своде
 `.standards/rules/`. Здесь остаются проектные особенности и реестр исключений.
@@ -19,11 +19,12 @@
 ```
 zynq-alpine/
 ├─ README.md                карта проекта
-├─ 01_docs/                 документация: 01–09 по порядку чтения
+├─ 01_docs/                 документация: 01–11 по порядку чтения
 ├─ 02_tools/                скрипты NN_ по порядку применения
-├─ .github/workflows/       конвейеры 01 build, 41 token rotation, 60 recheck
-│                           kernel, 61 recheck image, 68 kernel build,
-│                           83 cleanup runs, 84 retention check
+├─ .github/workflows/       конвейеры 010 build, 033 recheck image,
+│                           080 component kernel, 110 recheck component kernel,
+│                           241 token rotation, 270 cleanup runs,
+│                           271 retention check
 ├─ 03_datasheet_ro/         даташит платы, только чтение
 ├─ 04_upstream_ro/          копии внешних репозиториев, только чтение
 ├─ 05_images/               собранные образы и распаковка
@@ -34,9 +35,10 @@ zynq-alpine/
 `run_diag_boot.sh`; имя подчиняется закону имён, запись E7 не нужна
 (домен `openwrt` не объявлен).
 
-Локальные роли конвейеров (RT-017): 60 — повторная проверка ядра,
-61 — повторная проверка образа, 68 — сборка ядра. Роль 69 свободна:
-сборка образа входит в `01 build` (Q43).
+Локальные роли конвейеров (RT-017): 010 — `build`, 033 — `recheck_image`,
+080 — `component_kernel`, 110 — `recheck_component_kernel`, 241 —
+`token_rotation`, 270 — `cleanup_runs`, 271 — `retention_check`. Диапазоны
+и роли — WF-002, WF-018, RT-024.
 
 Каталоги `_ro` — внешние копии и справочники; содержимое не редактируется,
 рабочие копии кладутся рядом (NV-007). Журналы ведутся по FS-014–FS-017: имя
