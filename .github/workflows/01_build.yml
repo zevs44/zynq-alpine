@@ -113,8 +113,10 @@ jobs:
           version="$(sed -n 's/^version: //p' tmp/component/component-ref.txt)"
           commit="$(sed -n 's/^commit: //p' tmp/component/component-ref.txt)"
           variant="$(sed -n 's/^variant: //p' tmp/component/component-ref.txt)"
-          [ -n "$version" ] && [ -n "$commit" ] && [ -n "$variant" ] \
-            || { echo "ERROR: component-ref.txt is incomplete" >&2; exit 1; }
+          if [ -z "$version" ] || [ -z "$commit" ] || [ -z "$variant" ]; then
+            echo "ERROR: component-ref.txt is incomplete" >&2
+            exit 1
+          fi
           {
             echo "sha=${GITHUB_SHA:0:7}"
             echo "ALPINE_VERSION=${ALPINE_VERSION}"
