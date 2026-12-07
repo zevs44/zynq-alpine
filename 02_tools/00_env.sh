@@ -6,6 +6,8 @@
 
 # shellcheck source=01_sources.env
 . "$SCRIPT_DIR/01_sources.env"
+# shellcheck source=01_tooling.env
+. "$SCRIPT_DIR/01_tooling.env"
 # shellcheck source=03_kernel.env
 . "$SCRIPT_DIR/03_kernel.env"
 # shellcheck source=06_rootfs.env

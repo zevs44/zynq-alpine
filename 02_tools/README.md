@@ -22,6 +22,7 @@
 | `10_run_diag.sh` | исходник `/myscripts/run_diag_boot.sh`: диагностика платы от U-Boot до Alpine |
 | `20_build_kernel.sh` | кросс-сборка уменьшенного `linux-lts`: NAND/UBI/UBIFS, XZ, пакет `.apk` |
 | `21_qemu_kernel_smoke.sh` | запускает собранное ядро в qemu-system-arm и проверяет запуск (BL-018) |
+| `22_fetch_linters.sh` | скачивает закреплённые `shellcheck` и `actionlint` в `tmp/linters/` для локальной проверки (WC-009) |
 
 Скрипты печатают сообщения по-английски (WC-006 — «Скрипт… печатает в консоль
 и журнал только английский текст»); комментарии остаются на языке проекта.
