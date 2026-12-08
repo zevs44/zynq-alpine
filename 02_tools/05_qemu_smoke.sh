@@ -73,7 +73,7 @@ sudo chroot "$ROOTFS" /usr/bin/qemu-arm /bin/sh /myscripts/run_diag_boot.sh \
 diag_status=$?
 set -e
 
-if [ "$diag_status" -ne 0 ] || ! grep -q "RESULT: PASS" "$DIAG_LOG"; then # scriptcheck: allow — reads the diagnostic log, is not a diagnostic itself
+if [ "$diag_status" -ne 0 ] || ! grep -q "RESULT: PASS" "$DIAG_LOG"; then # reads the diagnostic log, is not a diagnostic itself
   echo "ERROR: /myscripts/run_diag_boot.sh failed in qemu mode (exit ${diag_status})"
   cat "$DIAG_LOG"
   exit 1
