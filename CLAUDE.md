@@ -28,6 +28,7 @@
 @.standards/rules/23_release_notes.md
 @.standards/rules/24_build.md
 @.standards/rules/25_build_diagnostics.md
+@.standards/rules/26_security.md
 <!-- ai-standards:end -->
 
 <!-- ai-standards:domains:begin -->
