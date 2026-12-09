@@ -4,6 +4,8 @@
 # successful build and the release source stay. RT-019: a kernel Component is
 # published as a Release asset, so its run artifact is not kept for long-term
 # storage. Small check reports (*-reports-*) are always kept for diagnosis.
+# Legacy names from the first pipeline runs — kernel-<sha>, sd-<sha> — are
+# pruned too: they are superseded intermediate builds.
 #
 # Usage: 22_prune_artifacts.sh [--apply]
 #   default  dry run: print what would be deleted
@@ -41,7 +43,7 @@ tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
 
 gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" \
-  --jq '.artifacts[] | [.id, .name, .size_in_bytes] | @tsv' > "$tmp"
+  --jq '.artifacts[] | select(.expired == false) | [.id, .name, .size_in_bytes] | @tsv' > "$tmp"
 
 count=0
 freed=0
@@ -51,7 +53,9 @@ while IFS=$'\t' read -r id name size; do
     *-reports-*) continue ;;
     component-kernel-*) ;;
     kernel-custom-*) ;;
+    kernel-*) ;;
     rootfs-*) ;;
+    sd-*) ;;
     sdcard-alpine-*)
       if [ "$name" = "$KEEP_IMAGE" ]; then
         continue
