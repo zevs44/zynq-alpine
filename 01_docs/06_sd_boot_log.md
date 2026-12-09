@@ -1,6 +1,6 @@
 # Разбор журналов загрузки SD
 
-> Дата: 2026-12-06. Канон: v4.8.3 (`.standards.version`).
+> Дата: 2026-12-06. Канон: v4.9.1 (`.standards.version`).
 > Журналы: `logs/20261205_a62bfcf_sd_boot.log`,
 > `logs/20261205_89a8565_kernel_boot.log`,
 > `logs/20261206_7931bbc_sd_boot.log`,
