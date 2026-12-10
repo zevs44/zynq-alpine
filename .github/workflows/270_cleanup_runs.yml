@@ -1,10 +1,10 @@
 name: 270 cleanup runs
-run-name: 270 cleanup runs · 14/30/7
+run-name: 270 cleanup runs · 14/21/7
 
 # Reusable чистка прогонов (RT-004–RT-009, RT-010–RT-015). Проект вызывает файл по тегу
 # Канона из своего 270_cleanup_runs.yml или держит копию: контракт проверяется
 # по файлу, совпадение с шаблоном не требуется (RT-015, RT-016).
-# Сроки: успешные success_days (14), неуспешные и требующие разбора failed_days (30),
+# Сроки: успешные success_days (14), неуспешные и требующие разбора failed_days (21),
 # шум — cancelled, skipped, neutral, stale — noise_days (7). Очистка ежедневная.
 # По одному последнему прогону каждого итога на workflow сохраняется всегда.
 # Прогоны по тегам, прогоны с записью Source-Run в теле релиза (включая черновик)
@@ -27,7 +27,7 @@ on:
       failed_days:
         description: "Keep failed and review runs, days"
         required: false
-        default: "30"
+        default: "21"
         type: string
       noise_days:
         description: "Keep cancelled, skipped, neutral and stale runs, days"
@@ -64,7 +64,7 @@ on:
       failed_days:
         description: "Keep failed and review runs, days"
         required: false
-        default: "30"
+        default: "21"
       noise_days:
         description: "Keep cancelled, skipped, neutral and stale runs, days"
         required: false
@@ -94,7 +94,7 @@ concurrency:
 env:
   TARGET_WORKFLOW: ${{ inputs.workflow || 'all' }}
   SUCCESS_DAYS: ${{ inputs.success_days || inputs.days || '14' }}
-  FAILED_DAYS: ${{ inputs.failed_days || inputs.fail_days || '30' }}
+  FAILED_DAYS: ${{ inputs.failed_days || inputs.fail_days || '21' }}
   NOISE_DAYS: ${{ inputs.noise_days || '7' }}
   DRY_RUN: ${{ inputs.dry_run || 'false' }}
   WINDOW_DAYS: "30"
@@ -275,10 +275,14 @@ jobs:
           title="Cleanup runs failed"
           existing="$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')"
           body="Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          publish() {
+            echo "### $title" >> "$GITHUB_STEP_SUMMARY"
+            echo "$body" >> "$GITHUB_STEP_SUMMARY"
+          }
           if [ -n "$existing" ]; then
-            gh issue comment "$existing" --body "$body"
+            gh issue comment "$existing" --body "$body" || publish
           else
-            gh issue create --title "$title" --body "$body"
+            gh issue create --title "$title" --body "$body" || publish
           fi
 
       - name: 9.2 schedule gap
@@ -323,8 +327,50 @@ jobs:
           title="Cleanup runs schedule gap"
           existing="$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')"
           body="Workflow: $SCHEDULE_WORKFLOW; $message; run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          publish() {
+            echo "### $title" >> "$GITHUB_STEP_SUMMARY"
+            echo "$body" >> "$GITHUB_STEP_SUMMARY"
+          }
           if [ -n "$existing" ]; then
-            gh issue comment "$existing" --body "$body"
+            gh issue comment "$existing" --body "$body" || publish
           else
-            gh issue create --title "$title" --body "$body"
+            gh issue create --title "$title" --body "$body" || publish
           fi
+
+  summary:
+    name: 99 summary
+    if: always()
+    needs: [cleanup]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 9.9 summary
+        env:
+          SUMMARY_INPUTS: ${{ toJSON(inputs) }}
+          SUMMARY_NEEDS: ${{ toJSON(needs) }}
+        run: |
+          {
+            echo "## $GITHUB_WORKFLOW"
+            echo
+            echo "| Поле | Значение |"
+            echo "|---|---|"
+            echo "| Событие | $GITHUB_EVENT_NAME |"
+            echo "| Ref | $GITHUB_REF_NAME |"
+            echo "| Коммит | ${GITHUB_SHA::7} |"
+            echo "| Автор | $GITHUB_ACTOR |"
+            echo "| Прогон | $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID |"
+            echo
+            echo "### Задания"
+            echo
+            echo "| Задание | Итог |"
+            echo "|---|---|"
+            echo "$SUMMARY_NEEDS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
+            if [ "$SUMMARY_INPUTS" != "{}" ] && [ "$SUMMARY_INPUTS" != "null" ] && [ -n "$SUMMARY_INPUTS" ]; then
+              echo
+              echo "### Параметры запуска"
+              echo
+              echo "| Параметр | Значение |"
+              echo "|---|---|"
+              echo "$SUMMARY_INPUTS" | jq -r 'to_entries[] | "| \(.key) | \(.value) |"'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

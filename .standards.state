@@ -24,5 +24,14 @@
       "artifact": "sdcard-alpine-3.25.0-b1cb41a-mainline-custom-none"
     }
   },
-  "facts": []
+  "facts": [],
+  "consumers": {
+    "declared": {
+      "domains": [
+        "alpine",
+        "linux"
+      ],
+      "date": "10.12.2026"
+    }
+  }
 }
