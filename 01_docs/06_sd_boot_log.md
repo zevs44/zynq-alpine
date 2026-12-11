@@ -1,13 +1,12 @@
 # Разбор журналов загрузки SD
 
-> Дата: 2026-12-06. Канон: v4.12.1 (`.standards.version`).
-> Журналы: `logs/20261205_a62bfcf_sd_boot.log`,
-> `logs/20261205_89a8565_kernel_boot.log`,
-> `logs/20261206_7931bbc_sd_boot.log`,
-> `logs/20261206_6918693_custom_boot.log`,
-> `logs/20261206_5774abc_custom_boot.log`,
-> `logs/20261206_5303f39_custom_boot.log`. Повторные журналы удалены
-> после разбора (FS-017).
+> Дата: 2026-12-11. Канон: v4.12.1 (`.standards.version`).
+> Журналы (своды 11.12.2026): `logs/20261211_8129a8b_sd_boot.log` —
+> бывшие `20261205_a62bfcf_sd_boot.log` и `20261206_7931bbc_sd_boot.log`;
+> `logs/20261211_8129a8b_custom_boot.log` — бывшие
+> `20261206_6918693_custom_boot.log`, `20261206_5774abc_custom_boot.log`,
+> `20261206_5303f39_custom_boot.log`; `logs/20261205_89a8565_kernel_boot.log`.
+> Исходные удалены после разбора (FS-017, FS-018).
 
 ## 1. Итог
 
@@ -25,7 +24,8 @@
 
 ## 2. Первая загрузка: окружение U-Boot
 
-Журнал `logs/20261205_a62bfcf_sd_boot.log`.
+Фрагмент свода `logs/20261211_8129a8b_sd_boot.log`
+(бывший `20261205_a62bfcf_sd_boot.log`).
 
 - U-Boot SPL и U-Boot 2025.01 загрузились с SD, плата определена.
 - `Loading Environment from FAT... Unable to read "uboot_env.bin"`:
@@ -44,7 +44,8 @@ U-Boot ищет `extlinux` и `boot.scr`, а не `uEnv.txt` и `fit.itb`.
 ## 3. Штатное ядро: тишина после `Starting kernel`
 
 Журналы `logs/20261205_89a8565_kernel_boot.log` (пара `author`)
-и `logs/20261206_7931bbc_sd_boot.log` (mainline).
+и `logs/20261211_8129a8b_sd_boot.log`
+(бывший `20261206_7931bbc_sd_boot.log`, mainline).
 
 Общее:
 
@@ -77,7 +78,8 @@ U-Boot ищет `extlinux` и `boot.scr`, а не `uEnv.txt` и `fit.itb`.
 
 ## 4. Custom-ядро: консоль работает
 
-Журнал `logs/20261206_6918693_custom_boot.log` снят с образа
+Фрагмент свода `logs/20261211_8129a8b_custom_boot.log`
+(бывший `20261206_6918693_custom_boot.log`) снят с образа
 `sdcard-alpine-3.25.0-6918693-mainline-custom`.
 
 Загрузка прошла дальше, чем раньше:
@@ -112,7 +114,8 @@ U-Boot ищет `extlinux` и `boot.scr`, а не `uEnv.txt` и `fit.itb`.
 
 ### 4.1. Повторная загрузка с macb
 
-Журнал `logs/20261206_5774abc_custom_boot.log`:
+Фрагмент свода `logs/20261211_8129a8b_custom_boot.log`
+(бывший `20261206_5774abc_custom_boot.log`):
 
 - `macb` загрузился: `eth0`, PHY BCM54612E, link up 1 Гбит/с;
 - DHCP не запустился: `udhcpc: socket(AF_PACKET,2,8): Address family not
@@ -130,7 +133,8 @@ U-Boot ищет `extlinux` и `boot.scr`, а не `uEnv.txt` и `fit.itb`.
 
 ### 4.2. Проверка `disable-wp`
 
-Журнал `logs/20261206_5303f39_custom_boot.log`:
+Фрагмент свода `logs/20261211_8129a8b_custom_boot.log`
+(бывший `20261206_5303f39_custom_boot.log`):
 
 - карта без `(ro)`, EXT4 перемонтирован в запись — исправление сработало;
 - `macb` и `af_packet` загружены, `udhcpc` стартовал; лиз не получен —
