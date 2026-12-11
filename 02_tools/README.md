@@ -22,8 +22,11 @@
 | `10_run_diag.sh` | исходник `/myscripts/run_diag_boot.sh`: диагностика платы от U-Boot до Alpine |
 | `20_build_kernel.sh` | кросс-сборка уменьшенного `linux-lts`: NAND/UBI/UBIFS, XZ, пакет `.apk` |
 | `21_qemu_kernel_smoke.sh` | запускает собранное ядро в qemu-system-arm и проверяет запуск (BL-018) |
-| `22_prune_artifacts.sh` | удаляет крупные артефакты прогонов: Компоненты, промежуточные rootfs и SD-образы кроме последней успешной сборки (RT-006, RT-019) |
 | `23_storage_report.sh` | показывает суммарный объём артефактов Actions по репозиториям владельца: чем занята общая квота аккаунта (RT-004, RT-028, Q108) |
+
+Номер `22` снят: прежний `22_prune_artifacts.sh` дублировал `cleanup.js`
+Канона и удалён (AU-005). Чистка артефактов — конвейер
+`273_cleanup_artifacts.yml` и `node .standards/scripts/cleanup.js`.
 
 Анализаторы для локальной проверки скачиваются командой Канона
 `node .standards/scripts/fetch_linters.js` в `.claude/tools/` (WC-011);
