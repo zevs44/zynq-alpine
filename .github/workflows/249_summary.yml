@@ -24,10 +24,10 @@ on:
         required: false
         default: "{}"
       runs_on:
-        description: Runner label for the summary job
+        description: Runner label for the summary job; empty = vars.RUNNER_LABEL
         type: string
         required: false
-        default: "ubuntu-latest"
+        default: ""
 permissions:
   contents: read
 concurrency:
@@ -35,7 +35,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   summary:
-    runs-on: ${{ inputs.runs_on }}
+    runs-on: ${{ inputs.runs_on || vars.RUNNER_LABEL || 'ubuntu-latest' }}
     steps:
       - name: 9.9 summary
         env:

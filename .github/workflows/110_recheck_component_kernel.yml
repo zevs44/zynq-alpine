@@ -28,7 +28,7 @@ env:
 jobs:
   recheck:
     name: 01 recheck
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - name: 1.1 checkout

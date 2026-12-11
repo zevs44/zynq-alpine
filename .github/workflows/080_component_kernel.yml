@@ -37,7 +37,7 @@ env:
 jobs:
   lint:
     name: 01 lint
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - name: 1.1 checkout
@@ -93,7 +93,7 @@ jobs:
   build:
     name: 02 build kernel
     needs: lint
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
     # Full armv7 kernel with all modules took 1h59m on a standard runner;
     # leave room for the qemu smoke step and runner variance.
     timeout-minutes: 240
