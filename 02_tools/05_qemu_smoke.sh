@@ -28,8 +28,10 @@ die() {
   exit 1
 }
 
-QEMU_BIN=$(command -v qemu-arm-static 2>/dev/null || command -v qemu-arm 2>/dev/null || true)
-[ -n "$QEMU_BIN" ] || die "qemu-arm is missing"
+# В chroot нет glibc хоста: динамический qemu-arm падает с ENOENT.
+# Нужен статический бинарь из пакета qemu-user-static.
+QEMU_BIN=$(command -v qemu-arm-static 2>/dev/null || true)
+[ -n "$QEMU_BIN" ] || die "qemu-arm-static is missing (install qemu-user-static)"
 
 mkdir -p "$ROOT/05_images/qemu"
 
