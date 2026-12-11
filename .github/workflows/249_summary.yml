@@ -1,0 +1,48 @@
+# 249_summary.yml — Summary прогона одним файлом (WF-019, #302).
+# Копируется в .github/workflows/ проекта; вызывается заданием `summary`:
+#
+#   summary:
+#     uses: ./.github/workflows/249_summary.yml
+#     with:
+#       title: ${{ github.workflow }} · ${{ github.event_name }}
+#       params: ${{ toJSON(inputs) }}
+#     permissions:
+#       contents: read
+name: 249 summary
+run-name: 249 summary · ${{ inputs.title }}
+on:
+  workflow_call:
+    inputs:
+      title:
+        description: Идентификация прогона
+        type: string
+        required: false
+        default: ""
+      params:
+        description: Все входы вызывающего конвейера (JSON)
+        type: string
+        required: false
+        default: "{}"
+permissions:
+  contents: read
+concurrency:
+  group: 249-summary-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 9.9 summary
+        env:
+          SUMMARY_INPUTS: ${{ toJSON(inputs) }}
+        run: |
+          {
+            echo "## Summary прогона"
+            echo "- конвейер: ${{ inputs.title }}"
+            echo "- событие: ${{ github.event_name }}"
+            echo "- ref: ${{ github.ref }}"
+            echo "- коммит: ${{ github.sha }}"
+            echo "- автор: ${{ github.actor }}"
+            echo "- ссылка: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "- параметры: \`$SUMMARY_INPUTS\`"
+          } >> "$GITHUB_STEP_SUMMARY"

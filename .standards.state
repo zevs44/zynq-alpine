@@ -7,7 +7,7 @@
     "exceptions": 8
   },
   "audit": {
-    "last": "2026-12-08",
+    "last": "2026-12-11",
     "every_days": 10
   },
   "docs": {
@@ -33,5 +33,14 @@
       ],
       "date": "10.12.2026"
     }
+  },
+  "branch_protection": {
+    "available": false,
+    "checked": "2026-12-11",
+    "deviation": "SC-008",
+    "required_checks": [
+      "01 lint",
+      "99 summary"
+    ]
   }
 }

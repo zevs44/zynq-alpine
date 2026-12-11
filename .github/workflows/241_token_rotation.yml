@@ -77,41 +77,13 @@ jobs:
           else
             gh issue create --title "$title" --body "$body"
           fi
-
   summary:
     name: 99 summary
     if: always()
     needs: [remind]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: 9.9 summary
-        env:
-          SUMMARY_INPUTS: ${{ toJSON(inputs) }}
-          SUMMARY_NEEDS: ${{ toJSON(needs) }}
-        run: |
-          {
-            echo "## $GITHUB_WORKFLOW"
-            echo
-            echo "| Поле | Значение |"
-            echo "|---|---|"
-            echo "| Событие | $GITHUB_EVENT_NAME |"
-            echo "| Ref | $GITHUB_REF_NAME |"
-            echo "| Коммит | ${GITHUB_SHA::7} |"
-            echo "| Автор | $GITHUB_ACTOR |"
-            echo "| Прогон | $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID |"
-            echo
-            echo "### Задания"
-            echo
-            echo "| Задание | Итог |"
-            echo "|---|---|"
-            echo "$SUMMARY_NEEDS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
-            if [ "$SUMMARY_INPUTS" != "{}" ] && [ "$SUMMARY_INPUTS" != "null" ] && [ -n "$SUMMARY_INPUTS" ]; then
-              echo
-              echo "### Параметры запуска"
-              echo
-              echo "| Параметр | Значение |"
-              echo "|---|---|"
-              echo "$SUMMARY_INPUTS" | jq -r 'to_entries[] | "| \(.key) | \(.value) |"'
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
+    permissions:
+      contents: read
+    uses: ./.github/workflows/249_summary.yml
+    with:
+      title: ${{ github.workflow }} · ${{ github.event_name }}
+      params: ${{ toJSON(inputs) }}
