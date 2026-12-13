@@ -74,10 +74,18 @@ jobs:
       - name: 1.5 check project
         env:
           TOKEN: ${{ secrets.STANDARDS_TOKEN }}
+          STANDARDS_REF: ${{ vars.STANDARDS_REF }}
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          ref="$(tr -d '[:space:]' < .standards.version)"
+          # SS-025: the repo folder keeps no .standards.version; the Canon ref
+          # comes from the repository variable STANDARDS_REF and matches
+          # the workspace .standards.version.
+          ref="$STANDARDS_REF"
+          if [ -z "$ref" ]; then
+            echo "ERROR: repository variable STANDARDS_REF is not set (SS-025)" >&2
+            exit 1
+          fi
           git clone --depth 1 --branch "$ref" \
             "https://x-access-token:${TOKEN}@github.com/zevs44-org/ai-standards.git" .standards
           node .standards/scripts/check_all.js .

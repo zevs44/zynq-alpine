@@ -30,15 +30,17 @@ jobs:
       - name: 1.2 prepare rules
         env:
           TOKEN: ${{ secrets.STANDARDS_TOKEN }}
+          STANDARDS_REF: ${{ vars.STANDARDS_REF }}
         run: |
           if [ -f scripts/check_retention.js ]; then
             echo "SCRIPT=scripts/check_retention.js" >> "$GITHUB_ENV"
             exit 0
           fi
           rm -rf .standards
-          ref="$(tr -d '[:space:]' < .standards.version 2>/dev/null || true)"
+          # SS-025: the repo folder keeps no .standards.version.
+          ref="$STANDARDS_REF"
           if [ -z "$ref" ]; then
-            echo "ERROR: .standards.version is missing; set the Canon version" >&2
+            echo "ERROR: repository variable STANDARDS_REF is not set (SS-025)" >&2
             exit 1
           fi
           if [ -n "$TOKEN" ]; then

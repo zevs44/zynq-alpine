@@ -36,7 +36,7 @@ on:
         default: "false"
         type: string
       standards_ref:
-        description: "Canon version or ref; empty = .standards.version (Q293)"
+        description: "Canon ref; empty = variable STANDARDS_REF (SS-025)"
         required: false
         default: ""
         type: string
@@ -69,7 +69,7 @@ on:
         required: false
         default: "false"
       standards_ref:
-        description: "Canon version or ref; empty = .standards.version (Q293)"
+        description: "Canon ref; empty = variable STANDARDS_REF (SS-025)"
         required: false
         default: ""
 
@@ -125,12 +125,13 @@ jobs:
             echo "canon checkout: scripts from repository"
           else
             ref="${{ inputs.standards_ref }}"
-            if [ -z "$ref" ] && [ -f .standards.version ]; then
-              ref="$(tr -d '[:space:]' < .standards.version)"
+            # SS-025: the repo folder keeps no .standards.version; the fallback is the variable.
+            if [ -z "$ref" ]; then
+              ref="${{ vars.STANDARDS_REF }}"
             fi
             if [ -z "$ref" ]; then
               echo "SKIP_CLEANUP=true" >> "$GITHUB_ENV"
-              echo "SKIP: standards version not found (.standards.version and standards_ref are empty)"
+              echo "SKIP: standards ref not found (STANDARDS_REF variable and standards_ref input are empty)"
               exit 0
             fi
             git clone --depth 1 --branch "$ref" \
