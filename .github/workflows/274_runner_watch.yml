@@ -1,0 +1,78 @@
+name: 274 runner watch
+run-name: 274 runner watch · 15m
+
+# Фоновый выбор раннера (WF-021). Частота 15 минут обоснована задержкой выбора:
+# hosted-задание при блокировке биллинга не запускается, поэтому первое
+# переключение выполняется вручную.
+on:
+  workflow_call:
+    inputs:
+      dry_run:
+        description: "true = show only, change nothing"
+        required: false
+        default: "false"
+        type: string
+    secrets:
+      runner_token:
+        description: "Token with Actions read and variables write"
+        required: false
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true = show only, change nothing"
+        required: false
+        default: "false"
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+jobs:
+  watch:
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    steps:
+      - name: 1.1 choose runner
+        env:
+          GH_TOKEN: ${{ secrets.runner_token || github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          online="$(gh api "repos/$GITHUB_REPOSITORY/actions/runners" --paginate --jq '[.runners[] | select(.status == "online") | select([.labels[].name] | index("self-hosted"))] | length')"
+          if [ "$online" -gt 0 ]; then label=self-hosted; else label=ubuntu-latest; fi
+          echo "runners online: $online, RUNNER_LABEL=$label"
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "DRY-RUN: variable not changed"
+            exit 0
+          fi
+          gh variable set RUNNER_LABEL --body "$label"
+
+  summary:
+    name: 99 summary
+    if: always()
+    needs: [watch]
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - name: 9.9 summary
+        env:
+          SUMMARY_INPUTS: ${{ toJSON(inputs) }}
+          SUMMARY_NEEDS: ${{ toJSON(needs) }}
+        run: |
+          {
+            echo "## $GITHUB_WORKFLOW"
+            echo
+            echo "### Задания"
+            echo
+            echo "| Задание | Итог |"
+            echo "|---|---|"
+            echo "$SUMMARY_NEEDS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
+            echo
+            echo "### Параметры запуска"
+            echo
+            echo "| Параметр | Значение |"
+            echo "|---|---|"
+            echo "$SUMMARY_INPUTS" | jq -r 'to_entries[] | "| \(.key) | \(.value) |"'
+          } >> "$GITHUB_STEP_SUMMARY"

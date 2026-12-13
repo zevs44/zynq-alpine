@@ -18,7 +18,7 @@ on:
       window_days:
         description: "Keep artifacts at least, days (RT-011)"
         required: false
-        default: "7"
+        default: "14"
         type: string
       keep_versions:
         description: "Keep last component versions per kind (RT-029)"
@@ -55,7 +55,7 @@ on:
       window_days:
         description: "Keep artifacts at least, days (RT-011)"
         required: false
-        default: "7"
+        default: "14"
       keep_versions:
         description: "Keep last component versions per kind (RT-029)"
         required: false
@@ -88,7 +88,7 @@ jobs:
     runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
     env:
       TARGET: ${{ inputs.target || 'artifacts' }}
-      WINDOW_DAYS: ${{ inputs.window_days || '7' }}
+      WINDOW_DAYS: ${{ inputs.window_days || '14' }}
       KEEP_VERSIONS: ${{ inputs.keep_versions || '2' }}
       DRY_RUN: ${{ inputs.dry_run || 'false' }}
       FREE_SPACE: ${{ inputs.free_space || 'false' }}
@@ -134,7 +134,7 @@ jobs:
               exit 0
             fi
             git clone --depth 1 --branch "$ref" \
-              "https://x-access-token:${STANDARDS_TOKEN}@github.com/zevs44/ai-standards.git" .standards
+              "https://x-access-token:${STANDARDS_TOKEN}@github.com/zevs44-org/ai-standards.git" .standards
             echo "SCRIPTS=.standards/scripts" >> "$GITHUB_ENV"
           fi
 
@@ -229,9 +229,36 @@ jobs:
     name: 99 summary
     if: always()
     needs: [cleanup]
-    permissions:
-      contents: read
-    uses: ./.github/workflows/249_summary.yml
-    with:
-      title: ${{ github.workflow }} · ${{ github.event_name }}
-      params: ${{ toJSON(inputs) }}
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - name: 9.9 summary
+        env:
+          SUMMARY_INPUTS: ${{ toJSON(inputs) }}
+          SUMMARY_NEEDS: ${{ toJSON(needs) }}
+        run: |
+          {
+            echo "## $GITHUB_WORKFLOW"
+            echo
+            echo "| Поле | Значение |"
+            echo "|---|---|"
+            echo "| Событие | $GITHUB_EVENT_NAME |"
+            echo "| Ref | $GITHUB_REF_NAME |"
+            echo "| Коммит | ${GITHUB_SHA::7} |"
+            echo "| Автор | $GITHUB_ACTOR |"
+            echo "| Прогон | $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID |"
+            echo
+            echo "### Задания"
+            echo
+            echo "| Задание | Итог |"
+            echo "|---|---|"
+            echo "$SUMMARY_NEEDS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
+            if [ "$SUMMARY_INPUTS" != "{}" ] && [ "$SUMMARY_INPUTS" != "null" ] && [ -n "$SUMMARY_INPUTS" ]; then
+              echo
+              echo "### Параметры запуска"
+              echo
+              echo "| Параметр | Значение |"
+              echo "|---|---|"
+              echo "$SUMMARY_INPUTS" | jq -r 'to_entries[] | "| \(.key) | \(.value) |"'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
