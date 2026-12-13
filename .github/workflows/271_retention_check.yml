@@ -30,8 +30,8 @@ jobs:
       - name: 1.2 prepare rules
         env:
           TOKEN: ${{ secrets.STANDARDS_TOKEN }}
-          STANDARDS_REF: ${{ vars.STANDARDS_REF }}
-          STANDARDS_REPO: ${{ vars.STANDARDS_REPO || 'zevs44-org/ai-standards' }}
+          STANDARDS_REF: v5.5.1
+          STANDARDS_REPO: ${{ vars.STANDARDS_REPO }}
         run: |
           if [ -f scripts/check_retention.js ]; then
             echo "SCRIPT=scripts/check_retention.js" >> "$GITHUB_ENV"
@@ -41,7 +41,7 @@ jobs:
           # SS-025: the repo folder keeps no .standards.version.
           ref="$STANDARDS_REF"
           if [ -z "$ref" ]; then
-            echo "ERROR: repository variable STANDARDS_REF is not set (SS-025)" >&2
+            echo "ERROR: the Canon ref is empty (SS-025)" >&2
             exit 1
           fi
           if [ -z "$STANDARDS_REPO" ]; then

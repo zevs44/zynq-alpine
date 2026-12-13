@@ -94,7 +94,9 @@ jobs:
       FREE_SPACE: ${{ inputs.free_space || 'false' }}
       GH_TOKEN: ${{ github.token }}
       STANDARDS_TOKEN: ${{ secrets.standards_token || github.token }}
-      STANDARDS_REPO: ${{ vars.STANDARDS_REPO || 'zevs44-org/ai-standards' }}
+      # SS-025: the ref matches the workspace .standards.version pin.
+      STANDARDS_REF: v5.5.1
+      STANDARDS_REPO: ${{ vars.STANDARDS_REPO }}
     steps:
       - name: 1.1 validate inputs
         run: |
@@ -126,13 +128,13 @@ jobs:
             echo "canon checkout: scripts from repository"
           else
             ref="${{ inputs.standards_ref }}"
-            # SS-025: the repo folder keeps no .standards.version; the fallback is the variable.
+            # SS-025: the fallback is the literal that matches .standards.version.
             if [ -z "$ref" ]; then
-              ref="${{ vars.STANDARDS_REF }}"
+              ref="$STANDARDS_REF"
             fi
             if [ -z "$ref" ]; then
               echo "SKIP_CLEANUP=true" >> "$GITHUB_ENV"
-              echo "SKIP: standards ref not found (STANDARDS_REF variable and standards_ref input are empty)"
+              echo "SKIP: standards ref not found (STANDARDS_REF and standards_ref are empty)"
               exit 0
             fi
             if [ -z "$STANDARDS_REPO" ]; then
