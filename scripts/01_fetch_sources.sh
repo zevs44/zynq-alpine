@@ -1,8 +1,8 @@
 #!/bin/sh
 # 01_fetch_sources.sh — download pinned Alpine inputs and verify checksums.
 #
-# Usage: 02_tools/01_fetch_sources.sh [output_dir]
-# Default output: 04_upstream_ro/alpine/
+# Usage: scripts/01_fetch_sources.sh [output_dir]
+# Default output: sources_ro/alpine/
 #
 # Versions, URLs and checksums live in 01_sources.env (BL-014).
 # Messages are printed in English (WC-006); comments stay in the project language.
@@ -13,7 +13,7 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 # shellcheck source=00_env.sh
 . "$SCRIPT_DIR/00_env.sh"
 
-OUT_DIR="${1:-${SCRIPT_DIR}/../04_upstream_ro/alpine}"
+OUT_DIR="${1:-${SCRIPT_DIR}/../sources_ro/alpine}"
 
 die() {
   echo "ERROR: $*" >&2

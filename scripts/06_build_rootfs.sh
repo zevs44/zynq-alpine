@@ -1,9 +1,9 @@
 #!/bin/sh
 # 06_build_rootfs.sh — build the Alpine armv7 root filesystem (runs in armv7 Alpine).
 #
-# Usage (inside the armv7 container): 02_tools/06_build_rootfs.sh [project_root]
-# Inputs: 04_upstream_ro/alpine minirootfs and 05_images/kernel modules.
-# Output: 05_images/rootfs with packages, services and initramfs.
+# Usage (inside the armv7 container): scripts/06_build_rootfs.sh [project_root]
+# Inputs: sources_ro/alpine minirootfs and build/kernel modules.
+# Output: build/rootfs with packages, services and initramfs.
 #
 # Messages are printed in English (WC-006); comments stay in the project language.
 
@@ -14,8 +14,8 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 . "$SCRIPT_DIR/00_env.sh"
 
 ROOT="${1:-.}"
-MINIROOTFS="$ROOT/04_upstream_ro/alpine/${ALPINE_MINIROOTFS}"
-ROOTFS="$ROOT/05_images/rootfs"
+MINIROOTFS="$ROOT/sources_ro/alpine/${ALPINE_MINIROOTFS}"
+ROOTFS="$ROOT/build/rootfs"
 
 die() {
   echo "ERROR: $*" >&2
@@ -23,7 +23,7 @@ die() {
 }
 
 [ -f "$MINIROOTFS" ] || die "missing ${MINIROOTFS}"
-[ -d "$ROOT/05_images/kernel" ] || die "missing 05_images/kernel"
+[ -d "$ROOT/build/kernel" ] || die "missing build/kernel"
 
 rm -rf "$ROOTFS"
 mkdir -p "$ROOTFS"
@@ -38,15 +38,15 @@ chroot "$ROOTFS" /sbin/apk add --no-progress \
 
 echo "installing kernel modules"
 mkdir -p "$ROOTFS/lib/modules" "$ROOTFS/usr/share/kernel/lts"
-tar -C "$ROOTFS/lib/modules" -xzf "$ROOT/05_images/kernel/modules.tar.gz"
+tar -C "$ROOTFS/lib/modules" -xzf "$ROOT/build/kernel/modules.tar.gz"
 # BL-014: the archive is rooted either at lib/modules (official package) or at
 # the install prefix (kernel build); flatten the latter to one layout.
 if [ -d "$ROOTFS/lib/modules/lib/modules" ]; then
   mv "$ROOTFS/lib/modules/lib/modules"/* "$ROOTFS/lib/modules/"
   rmdir "$ROOTFS/lib/modules/lib/modules" "$ROOTFS/lib/modules/lib"
 fi
-cp "$ROOT/05_images/kernel/kernel.release" "$ROOTFS/usr/share/kernel/lts/kernel.release"
-release="$(cat "$ROOT/05_images/kernel/kernel.release")"
+cp "$ROOT/build/kernel/kernel.release" "$ROOTFS/usr/share/kernel/lts/kernel.release"
+release="$(cat "$ROOT/build/kernel/kernel.release")"
 
 echo "pruning kernel modules"
 MOD_ROOT="$ROOTFS/lib/modules/$release/kernel"

@@ -1,9 +1,9 @@
 #!/bin/sh
 # 20_build_kernel.sh — cross-build a reduced Alpine linux-lts kernel for the board.
 #
-# Usage: 02_tools/20_build_kernel.sh [project_root]
-# Inputs: pinned kernel source/config, 05_images/dts/zynq_antminer_s9.dtb.
-# Outputs: 05_images/kernel-custom/.
+# Usage: scripts/20_build_kernel.sh [project_root]
+# Inputs: pinned kernel source/config, build/dts/zynq_antminer_s9.dtb.
+# Outputs: build/kernel-custom/.
 #
 # The official linux-lts package has no NAND/UBI/UBIFS modules and its zImage
 # is larger than the 10 MiB kernel partition. This build adds a minimal config
@@ -22,7 +22,7 @@ WORK="$ROOT/tmp/kernel-custom"
 SRC="$WORK/linux-7.3"
 OUT="$WORK/kernel-out"
 INSTALL="$WORK/kernel-install"
-ART="$ROOT/05_images/kernel-custom"
+ART="$ROOT/build/kernel-custom"
 
 KERNEL_VERSION="7.3.7"
 KERNEL_URL="https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.tar.xz"
@@ -118,8 +118,8 @@ cp "$OUT/.config" "$ART/config-lts"
 cp "$OUT/System.map" "$ART/System.map"
 printf '%s\n' "$release" > "$ART/kernel.release"
 tar -C "$INSTALL/lib/modules" -czf "$ART/modules.tar.gz" .
-[ -f "$ROOT/05_images/dts/zynq_antminer_s9.dtb" ] \
-  && cp "$ROOT/05_images/dts/zynq_antminer_s9.dtb" "$ART/zynq_antminer_s9.dtb"
+[ -f "$ROOT/build/dts/zynq_antminer_s9.dtb" ] \
+  && cp "$ROOT/build/dts/zynq_antminer_s9.dtb" "$ART/zynq_antminer_s9.dtb"
 
 size="$(wc -c < "$ART/zImage")"
 echo "zImage: ${size} bytes, release: ${release}"

@@ -1,9 +1,9 @@
 #!/bin/sh
 # 08_build_sd_image.sh — build the SD card image (FAT boot + ext4 root).
 #
-# Usage: 02_tools/08_build_sd_image.sh [project_root]
-# Inputs: bootloader files, 05_images/fit.itb, 05_images/rootfs.
-# Output: 05_images/sd.img.
+# Usage: scripts/08_build_sd_image.sh [project_root]
+# Inputs: bootloader files, build/fit.itb, build/rootfs.
+# Output: build/sd.img.
 #
 # Messages are printed in English (WC-006); comments stay in the project language.
 
@@ -14,10 +14,10 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 . "$SCRIPT_DIR/00_env.sh"
 
 ROOT="${1:-.}"
-BOOT="$ROOT/04_upstream_ro/bootloader/${BOOTLOADER_VARIANT:-mainline}"
-FIT="$ROOT/05_images/fit.itb"
-ROOTFS="$ROOT/05_images/rootfs"
-IMG="$ROOT/05_images/sd.img"
+BOOT="$ROOT/sources_ro/bootloader/${BOOTLOADER_VARIANT:-mainline}"
+FIT="$ROOT/build/fit.itb"
+ROOTFS="$ROOT/build/rootfs"
+IMG="$ROOT/build/sd.img"
 TMP="$ROOT/tmp/image-build"
 FAT_IMG="$TMP/fat.img"
 ROOT_IMG="$TMP/root.img"

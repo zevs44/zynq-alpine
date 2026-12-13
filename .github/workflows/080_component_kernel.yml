@@ -51,18 +51,18 @@ jobs:
           set -euo pipefail
           mkdir -p tmp
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          . 02_tools/01_tooling.env
+          . scripts/01_tooling.env
           archive="shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
           curl -fsSL --retry 3 -o "/tmp/${archive}" \
             "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/${archive}"
           tar -xJf "/tmp/${archive}" -C /tmp
-          /tmp/shellcheck-v${SHELLCHECK_VERSION}/shellcheck -P SCRIPTDIR -S warning 02_tools/*.sh
+          /tmp/shellcheck-v${SHELLCHECK_VERSION}/shellcheck -P SCRIPTDIR -S warning scripts/*.sh
 
       - name: 1.4 lint workflows
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          . 02_tools/01_tooling.env
+          . scripts/01_tooling.env
           archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
           curl -fsSL --retry 3 -o "/tmp/${archive}" \
             "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
@@ -116,24 +116,24 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.ccache
-          key: ccache-${{ runner.os }}-kernel-7.3.7-${{ hashFiles('02_tools/20_build_kernel.sh', '02_tools/06_rootfs.env') }}
+          key: ccache-${{ runner.os }}-kernel-7.3.7-${{ hashFiles('scripts/20_build_kernel.sh', 'scripts/06_rootfs.env') }}
           restore-keys: |
             ccache-${{ runner.os }}-kernel-7.3.7-
 
       - name: 2.5 build dtb
         run: |
           set -euo pipefail
-          mkdir -p tmp 05_images/dts
+          mkdir -p tmp build/dts
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          node 02_tools/02_prepare_dts.mjs .
-          dtc -I dts -O dtb -o 05_images/dts/zynq_antminer_s9.dtb \
-            05_images/dts/zynq_antminer_s9.dts
+          node scripts/02_prepare_dts.mjs .
+          dtc -I dts -O dtb -o build/dts/zynq_antminer_s9.dtb \
+            build/dts/zynq_antminer_s9.dts
 
       - name: 2.6 build kernel
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          sh 02_tools/20_build_kernel.sh .
+          sh scripts/20_build_kernel.sh .
 
       - name: 2.7 qemu smoke
         # BL-002: qemu не проверяет FPGA, NAND, Ethernet и реальную плату;
@@ -143,19 +143,19 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          timeout 180 sh 02_tools/21_qemu_kernel_smoke.sh \
-            "05_images/kernel-${COMPONENT_VARIANT}" tmp/qemu-kernel.log
+          timeout 180 sh scripts/21_qemu_kernel_smoke.sh \
+            "build/kernel-${COMPONENT_VARIANT}" tmp/qemu-kernel.log
 
       - name: 2.8 pack component
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          dir="05_images/kernel-${COMPONENT_VARIANT}"
-          archive="05_images/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz"
+          dir="build/kernel-${COMPONENT_VARIANT}"
+          archive="build/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz"
           tar -C "$dir" -czf "$archive" .
           sum="$(sha256sum "$archive" | cut -d' ' -f1)"
           printf '%s  %s\n' "$sum" "$(basename "$archive")" > "$archive.sha256"
-          stat -c %s "$archive" > 05_images/SIZE.txt
+          stat -c %s "$archive" > build/SIZE.txt
           {
             echo "component: ${COMPONENT}"
             echo "source: github.com/${GITHUB_REPOSITORY}"
@@ -163,8 +163,8 @@ jobs:
             echo "commit: ${GITHUB_SHA}"
             echo "variant: ${COMPONENT_VARIANT}"
             echo "identity: kernel=${COMPONENT_VARIANT}"
-          } > 05_images/component-ref.txt
-          echo "OK: component version ${sum} ($(cat 05_images/SIZE.txt) bytes)"
+          } > build/component-ref.txt
+          echo "OK: component version ${sum} ($(cat build/SIZE.txt) bytes)"
 
       - name: 2.9 publish component
         env:
@@ -174,8 +174,8 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           tag="kernel-${COMPONENT_VARIANT}-${sha}"
           notes="tmp/kernel-notes.txt"
-          sum="$(sha256sum "05_images/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz" | cut -d' ' -f1)"
-          size="$(cat 05_images/SIZE.txt)"
+          sum="$(sha256sum "build/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz" | cut -d' ' -f1)"
+          size="$(cat build/SIZE.txt)"
           {
             echo "## kernel ${COMPONENT_VARIANT}, ${tag} (Русский)"
             echo
@@ -193,10 +193,10 @@ jobs:
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft \
             --title "kernel ${COMPONENT_VARIANT} ${sha}" --notes-file "$notes"
           gh release upload "$tag" --repo "$GITHUB_REPOSITORY" \
-            "05_images/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz" \
-            "05_images/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz.sha256" \
-            05_images/SIZE.txt \
-            05_images/component-ref.txt
+            "build/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz" \
+            "build/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz.sha256" \
+            build/SIZE.txt \
+            build/component-ref.txt
           gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
           echo "OK: published $tag"
 
@@ -206,11 +206,11 @@ jobs:
         with:
           name: component-kernel-${{ inputs.variant }}-${{ env.sha }}
           path: |
-            05_images/kernel-${{ env.COMPONENT_VARIANT }}/
-            05_images/kernel-${{ env.COMPONENT_VARIANT }}-${{ env.sha }}.tar.gz
-            05_images/kernel-${{ env.COMPONENT_VARIANT }}-${{ env.sha }}.tar.gz.sha256
-            05_images/SIZE.txt
-            05_images/component-ref.txt
+            build/kernel-${{ env.COMPONENT_VARIANT }}/
+            build/kernel-${{ env.COMPONENT_VARIANT }}-${{ env.sha }}.tar.gz
+            build/kernel-${{ env.COMPONENT_VARIANT }}-${{ env.sha }}.tar.gz.sha256
+            build/SIZE.txt
+            build/component-ref.txt
             tmp/kernel-report.txt
             tmp/qemu-kernel.log
           retention-days: 5

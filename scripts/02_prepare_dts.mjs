@@ -2,8 +2,8 @@
 /**
  * 02_prepare_dts.mjs — build the board DTS for the clean Alpine project.
  *
- * Input:  04_upstream_ro/dts/zynq-s9.dts (reference, read-only)
- * Output: 05_images/dts/zynq_antminer_s9.dts
+ * Input:  sources_ro/dts/zynq-s9.dts (reference, read-only)
+ * Output: build/dts/zynq_antminer_s9.dts
  *
  * Removed nodes: amba_pl (PL applications) and fpga-full (bitstream region).
  * Console: serial0 (ttyPS0) instead of the PL UART alias serial1.
@@ -15,8 +15,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = path.resolve(process.argv[2] ?? ".");
-const SRC = path.join(ROOT, "04_upstream_ro/dts/zynq-s9.dts");
-const OUT = path.join(ROOT, "05_images/dts/zynq_antminer_s9.dts");
+const SRC = path.join(ROOT, "sources_ro/dts/zynq-s9.dts");
+const OUT = path.join(ROOT, "build/dts/zynq_antminer_s9.dts");
 
 /** Find the closing brace of a device-tree node, skipping comments and strings. */
 function closingBrace(text, openIndex) {

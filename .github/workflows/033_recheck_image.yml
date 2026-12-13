@@ -58,14 +58,14 @@ jobs:
       - name: 1.3 unpack image
         run: |
           set -euo pipefail
-          mkdir -p tmp 05_images
+          mkdir -p tmp build
           exec > >(tee -a "$BUILD_LOG") 2>&1
           img="$(find tmp/image -name '*.img.gz' -print -quit)"
           sum="$(find tmp/image -name '*.img.gz.sha256' -print -quit)"
           [ -n "$img" ] || { echo "ERROR: image file not found in artifact" >&2; exit 1; }
-          gzip -dc "$img" > 05_images/sd.img
+          gzip -dc "$img" > build/sd.img
           [ -n "$sum" ] && cp "$sum" tmp/image.sha256
-          echo "OK: sd.img $(wc -c < 05_images/sd.img) bytes"
+          echo "OK: sd.img $(wc -c < build/sd.img) bytes"
 
       - name: 1.4 install tools
         run: |
@@ -77,38 +77,38 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          . 02_tools/08_image.env
-          dd if=05_images/sd.img of=tmp/fat.img bs=512 \
+          . scripts/08_image.env
+          dd if=build/sd.img of=tmp/fat.img bs=512 \
             skip="$FAT_START_SECTOR" count="$FAT_SECTORS" status=none
-          mcopy -i tmp/fat.img ::fit.itb 05_images/fit.itb
-          echo "OK: fit.itb $(wc -c < 05_images/fit.itb) bytes"
+          mcopy -i tmp/fat.img ::fit.itb build/fit.itb
+          echo "OK: fit.itb $(wc -c < build/fit.itb) bytes"
 
       - name: 1.6 verify structure
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          sh 02_tools/09_verify_sd_image.sh .
+          sh scripts/09_verify_sd_image.sh .
 
       - name: 1.7 extract root filesystem
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          . 02_tools/08_image.env
-          dd if=05_images/sd.img of=tmp/root.img bs=512 \
+          . scripts/08_image.env
+          dd if=build/sd.img of=tmp/root.img bs=512 \
             skip="$EXT4_START_SECTOR" status=none
-          sudo mkdir -p tmp/mnt 05_images/rootfs
+          sudo mkdir -p tmp/mnt build/rootfs
           sudo mount -o loop,ro tmp/root.img tmp/mnt
-          sudo cp -a tmp/mnt/. 05_images/rootfs/
+          sudo cp -a tmp/mnt/. build/rootfs/
           sudo umount tmp/mnt
-          sudo chown -R "$(id -u):$(id -g)" 05_images/rootfs
+          sudo chown -R "$(id -u):$(id -g)" build/rootfs
           echo "OK: rootfs extracted"
 
       - name: 1.8 qemu smoke
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          # BL-018: success marker — "RESULT: PASS" in 05_images/qemu/board-diag-qemu.log.
-          timeout 300 sh 02_tools/05_qemu_smoke.sh .
+          # BL-018: success marker — "RESULT: PASS" in build/qemu/board-diag-qemu.log.
+          timeout 300 sh scripts/05_qemu_smoke.sh .
 
       - name: 1.9 upload report
         if: always()
@@ -118,8 +118,8 @@ jobs:
           name: recheck-reports-${{ env.sha }}-${{ inputs.variant }}
           path: |
             tmp/recheck-image.log
-            05_images/qemu/qemu-smoke.log
-            05_images/qemu/board-diag-qemu.log
+            build/qemu/qemu-smoke.log
+            build/qemu/board-diag-qemu.log
           retention-days: 14
           if-no-files-found: ignore
 

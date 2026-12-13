@@ -1,7 +1,7 @@
 #!/bin/sh
 # 04_verify_kernel.sh — verify the extracted kernel artifacts (BL-001, BL-015).
 #
-# Usage: 02_tools/04_verify_kernel.sh [project_root]
+# Usage: scripts/04_verify_kernel.sh [project_root]
 # One input, one exit code: 0 — artifacts are valid, 1 — finding.
 #
 # The stock kernel is used for SD boot: the 16 MiB FAT partition is the limit.
@@ -17,7 +17,7 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 . "$SCRIPT_DIR/00_env.sh"
 
 ROOT="${1:-.}"
-DIR="$ROOT/05_images/kernel"
+DIR="$ROOT/build/kernel"
 VMLINUZ="$DIR/vmlinuz-lts"
 MODULES="$DIR/modules.tar.gz"
 RELEASE="$DIR/kernel.release"

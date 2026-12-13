@@ -50,8 +50,8 @@ jobs:
           [ "$sum" = "$version" ] \
             || { echo "ERROR: component version mismatch: $sum != $version" >&2; exit 1; }
           echo "sha=${commit:0:7}" >> "$GITHUB_ENV"
-          mkdir -p 05_images/component
-          tar -C 05_images/component -xzf tmp/component/*.tar.gz
+          mkdir -p build/component
+          tar -C build/component -xzf tmp/component/*.tar.gz
 
       - name: 1.3 install tools
         run: |
@@ -66,8 +66,8 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           # BL-018: success marker — "Linux version <release>"; a root-mount
           # panic is expected because no rootfs is attached.
-          timeout 180 sh 02_tools/21_qemu_kernel_smoke.sh \
-            05_images/component tmp/qemu-kernel.log
+          timeout 180 sh scripts/21_qemu_kernel_smoke.sh \
+            build/component tmp/qemu-kernel.log
 
       - name: 1.5 upload report
         if: always()

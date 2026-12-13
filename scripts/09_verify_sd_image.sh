@@ -1,7 +1,7 @@
 #!/bin/sh
 # 09_verify_sd_image.sh — verify the SD image structure and labels (BL-001, BL-015).
 #
-# Usage: 02_tools/09_verify_sd_image.sh [project_root]
+# Usage: scripts/09_verify_sd_image.sh [project_root]
 # One input, one exit code: 0 — image is valid, 1 — finding.
 #
 # Messages are printed in English (WC-006); comments stay in the project language.
@@ -13,8 +13,8 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 . "$SCRIPT_DIR/00_env.sh"
 
 ROOT="${1:-.}"
-IMG="$ROOT/05_images/sd.img"
-FIT="$ROOT/05_images/fit.itb"
+IMG="$ROOT/build/sd.img"
+FIT="$ROOT/build/fit.itb"
 TMP="$ROOT/tmp/image-check"
 FAT_OFFSET=$((FAT_START_SECTOR * 512))
 EXT4_OFFSET=$((EXT4_START_SECTOR * 512))

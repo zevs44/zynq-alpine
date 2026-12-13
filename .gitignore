@@ -1,20 +1,8 @@
 # Временные файлы конвейера
 tmp/
 
-# Скачанные источники (восстанавливаются скриптом 02_tools/01_fetch_sources.sh)
-04_upstream_ro/alpine/
+# Скачанные источники (восстанавливаются скриптом scripts/01_fetch_sources.sh)
+sources_ro/alpine/
 
 # Результаты сборки (восстанавливаются конвейером)
-05_images/dts/
-05_images/kernel/
-05_images/component/
-05_images/rootfs/
-05_images/qemu/
-05_images/*.img
-05_images/*.itb
-05_images/*.ubi
-05_images/*.ubifs
-05_images/*.tar.gz
-05_images/*.sha256
-05_images/component-ref.txt
 build/

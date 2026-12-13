@@ -1,12 +1,12 @@
 #!/bin/sh
 # 03_prepare_kernel.sh — extract the pinned Alpine kernel package.
 #
-# Usage: 02_tools/03_prepare_kernel.sh [project_root]
+# Usage: scripts/03_prepare_kernel.sh [project_root]
 #
 # The official armv7 linux-lts package is used as is; the board DTB is built
 # separately by 02_prepare_dts.mjs, so no kernel compilation is needed.
 # Pinned values live in 01_sources.env and 03_kernel.env (BL-014).
-# Outputs: 05_images/kernel/.
+# Outputs: build/kernel/.
 #
 # Messages are printed in English (WC-006); comments stay in the project language.
 
@@ -18,7 +18,7 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 
 ROOT="${1:-.}"
 WORK="$ROOT/tmp/build/stock-kernel"
-ART="$ROOT/05_images/kernel"
+ART="$ROOT/build/kernel"
 APK="$WORK/$KERNEL_PACKAGE_FILE"
 EXTRACT="$WORK/extract"
 
@@ -53,7 +53,7 @@ if [ "$release" != "$KERNEL_RELEASE" ]; then
 fi
 
 cp "$EXTRACT/boot/vmlinuz-lts" "$ART/vmlinuz-lts"
-cp "$ROOT/05_images/dts/${DTS_PROJECT_NAME}.dtb" "$ART/${DTS_PROJECT_NAME}.dtb"
+cp "$ROOT/build/dts/${DTS_PROJECT_NAME}.dtb" "$ART/${DTS_PROJECT_NAME}.dtb"
 cp "$EXTRACT/usr/share/kernel/lts/kernel.release" "$ART/kernel.release"
 tar -C "$EXTRACT/lib/modules" -czf "$ART/modules.tar.gz" .
 

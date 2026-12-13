@@ -1,9 +1,9 @@
 #!/bin/sh
 # 07_build_fit.sh — build the FIT image with kernel, DTB and initramfs.
 #
-# Usage: 02_tools/07_build_fit.sh [project_root]
-# Inputs: 05_images/kernel, 05_images/dts, 05_images/rootfs/boot/initramfs-lts.
-# Output: 05_images/fit.itb.
+# Usage: scripts/07_build_fit.sh [project_root]
+# Inputs: build/kernel, build/dts, build/rootfs/boot/initramfs-lts.
+# Output: build/fit.itb.
 #
 # Messages are printed in English (WC-006); comments stay in the project language.
 
@@ -15,11 +15,11 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 
 ROOT="${1:-.}"
 ROOT="$(CDPATH='' cd -- "$ROOT" && pwd)"
-KERNEL="$ROOT/05_images/kernel/vmlinuz-lts"
-DTB="$ROOT/05_images/dts/${DTS_PROJECT_NAME}.dtb"
-INITRAMFS="$ROOT/05_images/rootfs/boot/initramfs-lts"
+KERNEL="$ROOT/build/kernel/vmlinuz-lts"
+DTB="$ROOT/build/dts/${DTS_PROJECT_NAME}.dtb"
+INITRAMFS="$ROOT/build/rootfs/boot/initramfs-lts"
 ITS="$ROOT/tmp/fit.its"
-OUT="$ROOT/05_images/fit.itb"
+OUT="$ROOT/build/fit.itb"
 FIT_COMPRESSION="${FIT_COMPRESSION:-none}"
 
 case "$FIT_COMPRESSION" in

@@ -1,7 +1,7 @@
 #!/bin/sh
 # 21_qemu_kernel_smoke.sh — launch the built kernel in qemu-system-arm (BL-018).
 #
-# Usage: 02_tools/21_qemu_kernel_smoke.sh <kernel-dir> [log]
+# Usage: scripts/21_qemu_kernel_smoke.sh <kernel-dir> [log]
 #   <kernel-dir> holds zImage and zynq_antminer_s9.dtb.
 #   [log] defaults to tmp/qemu-kernel.log.
 #

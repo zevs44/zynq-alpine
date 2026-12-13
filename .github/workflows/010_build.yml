@@ -53,18 +53,18 @@ jobs:
           set -euo pipefail
           mkdir -p tmp
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          . 02_tools/01_tooling.env
+          . scripts/01_tooling.env
           archive="shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
           curl -fsSL --retry 3 -o "/tmp/${archive}" \
             "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/${archive}"
           tar -xJf "/tmp/${archive}" -C /tmp
-          /tmp/shellcheck-v${SHELLCHECK_VERSION}/shellcheck -P SCRIPTDIR -S warning 02_tools/*.sh
+          /tmp/shellcheck-v${SHELLCHECK_VERSION}/shellcheck -P SCRIPTDIR -S warning scripts/*.sh
 
       - name: 1.4 lint workflows
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          . 02_tools/01_tooling.env
+          . scripts/01_tooling.env
           archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
           curl -fsSL --retry 3 -o "/tmp/${archive}" \
             "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
@@ -106,8 +106,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          . 02_tools/01_sources.env
-          . 02_tools/08_image.env
+          . scripts/01_sources.env
+          . scripts/08_image.env
           mkdir -p tmp/component
           gh release download "$COMPONENT_TAG" --repo "$GITHUB_REPOSITORY" \
             --pattern component-ref.txt -D tmp/component
@@ -139,12 +139,12 @@ jobs:
           sum="$(sha256sum tmp/component/*.tar.gz | cut -d' ' -f1)"
           [ "$sum" = "$COMPONENT_VERSION" ] \
             || { echo "ERROR: component version mismatch: $sum != $COMPONENT_VERSION" >&2; exit 1; }
-          mkdir -p 05_images/component 05_images/kernel 05_images/dts
-          tar -C 05_images/component -xzf tmp/component/*.tar.gz
-          cp 05_images/component/zImage 05_images/kernel/vmlinuz-lts
-          cp 05_images/component/modules.tar.gz 05_images/kernel/
-          cp 05_images/component/kernel.release 05_images/kernel/
-          cp tmp/component/component-ref.txt 05_images/component-ref.txt
+          mkdir -p build/component build/kernel build/dts
+          tar -C build/component -xzf tmp/component/*.tar.gz
+          cp build/component/zImage build/kernel/vmlinuz-lts
+          cp build/component/modules.tar.gz build/kernel/
+          cp build/component/kernel.release build/kernel/
+          cp tmp/component/component-ref.txt build/component-ref.txt
           echo "OK: component ${COMPONENT_TAG} ${COMPONENT_VERSION}"
 
       - name: 2.4 fetch sources
@@ -152,7 +152,7 @@ jobs:
           set -euo pipefail
           mkdir -p tmp
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          sh 02_tools/01_fetch_sources.sh
+          sh scripts/01_fetch_sources.sh
 
       - name: 2.5 build dtb
         # DTS changes (for example disable-wp) do not require a kernel rebuild.
@@ -161,10 +161,10 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sudo apt-get update -qq
           sudo apt-get install -y -qq device-tree-compiler
-          node 02_tools/02_prepare_dts.mjs .
-          dtc -I dts -O dtb -o 05_images/dts/zynq_antminer_s9.dtb \
-            05_images/dts/zynq_antminer_s9.dts
-          sh 02_tools/02_verify_dtb.sh 05_images/dts/zynq_antminer_s9.dtb
+          node scripts/02_prepare_dts.mjs .
+          dtc -I dts -O dtb -o build/dts/zynq_antminer_s9.dtb \
+            build/dts/zynq_antminer_s9.dts
+          sh scripts/02_verify_dtb.sh build/dts/zynq_antminer_s9.dtb
 
       - name: 2.6 prepare armv7 emulation
         uses: docker/setup-qemu-action@v4
@@ -175,9 +175,9 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           docker run --rm --platform linux/arm/v7 \
             -v "$PWD:/src" -w /src alpine:3.25 \
-            sh 02_tools/06_build_rootfs.sh
+            sh scripts/06_build_rootfs.sh
           # BL-021: the container leaves root-owned files; host steps read them.
-          sudo chown -R "$(id -u):$(id -g)" 05_images/rootfs
+          sudo chown -R "$(id -u):$(id -g)" build/rootfs
 
       - name: 2.8 build boot container
         run: |
@@ -185,35 +185,35 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sudo apt-get update -qq
           sudo apt-get install -y -qq u-boot-tools
-          sh 02_tools/07_build_fit.sh .
+          sh scripts/07_build_fit.sh .
 
       - name: 2.9 build sd image
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sudo apt-get install -y -qq dosfstools mtools e2fsprogs fdisk
-          sh 02_tools/08_build_sd_image.sh .
+          sh scripts/08_build_sd_image.sh .
 
       - name: 2.10 verify sd image
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          sh 02_tools/09_verify_sd_image.sh .
+          sh scripts/09_verify_sd_image.sh .
 
       - name: 2.11 qemu smoke
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sudo apt-get install -y -qq qemu-user
-          # BL-018: success marker — "RESULT: PASS" in 05_images/qemu/board-diag-qemu.log.
-          timeout 300 sh 02_tools/05_qemu_smoke.sh .
+          # BL-018: success marker — "RESULT: PASS" in build/qemu/board-diag-qemu.log.
+          timeout 300 sh scripts/05_qemu_smoke.sh .
 
       - name: 2.12 pack image
         run: |
           set -euo pipefail
           name="sdcard-alpine-${ALPINE_VERSION}-${sha}-${LOADER_VARIANT}-${COMPONENT_VARIANT}-${COMPRESSION}"
-          gzip -9 -c 05_images/sd.img > "05_images/${name}.img.gz"
-          sha256sum "05_images/${name}.img.gz" > "05_images/${name}.img.gz.sha256"
+          gzip -9 -c build/sd.img > "build/${name}.img.gz"
+          sha256sum "build/${name}.img.gz" > "build/${name}.img.gz.sha256"
           {
             echo "component: ${COMPONENT_TAG}"
             echo "component-version: ${COMPONENT_VERSION}"
@@ -225,9 +225,9 @@ jobs:
         with:
           name: sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.LOADER_VARIANT }}-${{ env.COMPONENT_VARIANT }}-${{ inputs.compression || 'none' }}
           path: |
-            05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.LOADER_VARIANT }}-${{ env.COMPONENT_VARIANT }}-${{ inputs.compression || 'none' }}.img.gz
-            05_images/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.LOADER_VARIANT }}-${{ env.COMPONENT_VARIANT }}-${{ inputs.compression || 'none' }}.img.gz.sha256
-            05_images/component-ref.txt
+            build/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.LOADER_VARIANT }}-${{ env.COMPONENT_VARIANT }}-${{ inputs.compression || 'none' }}.img.gz
+            build/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.LOADER_VARIANT }}-${{ env.COMPONENT_VARIANT }}-${{ inputs.compression || 'none' }}.img.gz.sha256
+            build/component-ref.txt
           retention-days: 14
 
       - name: 2.14 upload report

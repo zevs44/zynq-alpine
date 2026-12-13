@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 23_storage_report.sh — суммарный объём артефактов Actions по репозиториям
 # владельца. Только чтение: показывает, чем занята общая квота аккаунта
-# (RT-004, RT-028, Q108). Запуск: bash 02_tools/23_storage_report.sh [владелец]
+# (RT-004, RT-028, Q108). Запуск: bash scripts/23_storage_report.sh [владелец]
 set -euo pipefail
 owner="${1:-zevs44}"
 printf '%-32s %10s %14s\n' "repository" "artifacts" "bytes"

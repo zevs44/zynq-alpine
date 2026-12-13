@@ -5,8 +5,8 @@
 | `00_env.sh` | общий загрузчик данных сборки: подключает файлы `.env` в фиксированном порядке (BL-016) |
 | `01_sources.env` | закреплённые версия, адрес и сумма minirootfs Alpine |
 | `01_tooling.env` | версии shellcheck и actionlint для конвейера |
-| `01_fetch_sources.sh` | скачивает minirootfs в `04_upstream_ro/alpine/` и проверяет sha256 |
-| `02_prepare_dts.mjs` | собирает DTS платы без узлов PL из эталона `04_upstream_ro/dts/zynq-s9.dts` |
+| `01_fetch_sources.sh` | скачивает minirootfs в `sources_ro/alpine/` и проверяет sha256 |
+| `02_prepare_dts.mjs` | собирает DTS платы без узлов PL из эталона `sources_ro/dts/zynq-s9.dts` |
 | `02_verify_dtb.sh` | проверяет структуру DTB: узлы платы на месте, узлов PL нет |
 | `03_kernel.env` | закреплённые пакет `linux-lts`, его версия, адрес и сумма |
 | `03_prepare_kernel.sh` | скачивает и распаковывает штатный пакет ядра, собирает артефакты |

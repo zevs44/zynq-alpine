@@ -1,7 +1,7 @@
 #!/bin/sh
 # 05_qemu_smoke.sh — run the Alpine armv7 userspace under qemu-user (BL-001, BL-002).
 #
-# Usage: 02_tools/05_qemu_smoke.sh [project_root]
+# Usage: scripts/05_qemu_smoke.sh [project_root]
 # One input, one exit code: 0 — userspace starts, 1 — finding.
 #
 # The check unpacks the pinned Alpine minirootfs and runs shell, busybox and apk
@@ -18,9 +18,9 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 
 ROOT="${1:-.}"
 WORK="$ROOT/tmp/qemu"
-LOG="$ROOT/05_images/qemu/qemu-smoke.log"
-MINIROOTFS="$ROOT/04_upstream_ro/alpine/${ALPINE_MINIROOTFS}"
-BUILT_ROOTFS="$ROOT/05_images/rootfs"
+LOG="$ROOT/build/qemu/qemu-smoke.log"
+MINIROOTFS="$ROOT/sources_ro/alpine/${ALPINE_MINIROOTFS}"
+BUILT_ROOTFS="$ROOT/build/rootfs"
 ROOTFS="$WORK/rootfs"
 
 die() {
@@ -33,7 +33,7 @@ die() {
 QEMU_BIN=$(command -v qemu-arm-static 2>/dev/null || true)
 [ -n "$QEMU_BIN" ] || die "qemu-arm-static is missing (install qemu-user-static)"
 
-mkdir -p "$ROOT/05_images/qemu"
+mkdir -p "$ROOT/build/qemu"
 
 if [ -d "$BUILT_ROOTFS" ]; then
   ROOTFS="$BUILT_ROOTFS"
@@ -42,7 +42,7 @@ if [ -d "$BUILT_ROOTFS" ]; then
     || die "missing sdhci-of-arasan module in ${ROOTFS}"
 else
   if [ ! -f "$MINIROOTFS" ]; then
-    sh "$SCRIPT_DIR/01_fetch_sources.sh" "$ROOT/04_upstream_ro/alpine"
+    sh "$SCRIPT_DIR/01_fetch_sources.sh" "$ROOT/sources_ro/alpine"
   fi
   rm -rf "$ROOTFS"
   mkdir -p "$ROOTFS"
@@ -67,7 +67,7 @@ else
   exit 1
 fi
 
-DIAG_LOG="$ROOT/05_images/qemu/board-diag-qemu.log"
+DIAG_LOG="$ROOT/build/qemu/board-diag-qemu.log"
 set +e
 # shellcheck disable=SC2024 # the log file is written by the current user
 sudo chroot "$ROOTFS" /usr/bin/qemu-arm /bin/sh /myscripts/run_diag_boot.sh \
