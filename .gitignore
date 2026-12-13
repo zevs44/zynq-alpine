@@ -15,6 +15,7 @@ tmp/
 01_docs/31_open_questions.md
 01_docs/32_standard_proposals.md
 01_docs/33_questionnaire.md
+01_docs/12_standards_handoff.md
 
 # Результаты сборки (восстанавливаются конвейером)
 05_images/dts/
