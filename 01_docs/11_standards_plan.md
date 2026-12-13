@@ -18,7 +18,7 @@
 SS-015). Миграции v5.0.0–v5.5.1 применены: коды возврата проверок,
 `branch_protection`, сроки RT-004, выбор раннера `RUNNER_LABEL`,
 встроенный Summary прогона, адрес Канона `zevs44-org/ai-standards`.
-Полная проверка `check_all.js`: 22 проверки, 19 пройдено, 3 пропущены
+Полная проверка `check_all.js`: 22 проверки, 20 пройдено, 2 пропущены
 (`check_signing`, `check_release`, `check_canon`), 0 замечаний.
 `check_workflows` — 9 конвейеров, 0; `check_retention` — 0;
 `check_questions` — PASS; `check_glossary` — PASS; `actionlint` — 0.
@@ -162,7 +162,7 @@ RT-028; #298). На 11.12.2026 занято 86,2 Мбайт после удал�
 
 - Проверено: обновление по `.standards.version`; `bootstrap.js --check` —
   подключение полное, домены `linux`, `alpine`; `check_all` — 22 проверки,
-  19 пройдено, 3 пропущены, 0 замечаний; `check_workflows` — 9 конвейеров,
+  20 пройдено, 2 пропущены, 0 замечаний; `check_workflows` — 9 конвейеров,
   0; `check_retention` — 0; `check_questions` — PASS; `check_glossary` —
   PASS; `actionlint` — 0; ревью `REVIEW` — 28/28; чистка прогонов — 97.
 - Не проверено: живые прогоны после обновления — заблокированы биллингом;
