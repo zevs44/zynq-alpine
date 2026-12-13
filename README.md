@@ -13,8 +13,7 @@ zynq-alpine/
 ├─ CLAUDE.md                    правила проекта, импорт Стандартов
 ├─ .github/workflows/           конвейеры `010_build.yml`, `080_component_kernel.yml`,
 │                              `110_recheck_component_kernel.yml`, `033_recheck_image.yml`,
-│                              `200_runner_watch.yml` (выбор раннера), `249_summary.yml`
-│                              (reusable Summary), `270_cleanup_runs.yml`,
+│                              `274_runner_watch.yml` (выбор раннера), `270_cleanup_runs.yml`,
 │                              `271_retention_check.yml`, `273_cleanup_artifacts.yml`,
 │                              `241_token_rotation.yml`
 ├─ .gitignore                   временные файлы и результаты сборки
@@ -68,10 +67,9 @@ zynq-alpine/
 | `010` | `010_build.yml` | `build` | Продукт |
 | `033` | `033_recheck_image.yml` | `recheck_image` | проверка Продукта |
 | `080` | `080_component_kernel.yml` | `component_kernel` | сборка Компонента |
-| `200` | `200_runner_watch.yml` | `runner_watch` | локальная роль: выбор `RUNNER_LABEL` |
+| `274` | `274_runner_watch.yml` | `runner_watch` | фоновая задача: выбор `RUNNER_LABEL` |
 | `110` | `110_recheck_component_kernel.yml` | `recheck_component_kernel` | проверка Компонента |
 | `241` | `241_token_rotation.yml` | `token_rotation` | обслуживание |
-| `249` | `249_summary.yml` | `summary` | reusable Summary (WF-019) |
 | `270` | `270_cleanup_runs.yml` | `cleanup_runs` | фоновая задача |
 | `271` | `271_retention_check.yml` | `retention_check` | фоновая задача |
 | `273` | `273_cleanup_artifacts.yml` | `cleanup_artifacts` | фоновая задача |

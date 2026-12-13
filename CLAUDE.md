@@ -29,6 +29,7 @@
 @.standards/rules/24_build.md
 @.standards/rules/25_build_diagnostics.md
 @.standards/rules/26_security.md
+@.standards/rules/27_backup.md
 <!-- ai-standards:end -->
 
 <!-- ai-standards:domains:begin -->

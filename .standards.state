@@ -7,7 +7,7 @@
     "exceptions": 8
   },
   "audit": {
-    "last": "2026-12-11",
+    "last": "2026-12-13",
     "every_days": 10
   },
   "docs": {
@@ -33,16 +33,18 @@
       "rules/17_updates.md",
       "rules/18_audit.md",
       "rules/19_compatibility.md",
+      "rules/21_consumers.md",
       "rules/22_release.md",
       "rules/23_release_notes.md",
       "rules/24_build.md",
       "rules/25_build_diagnostics.md",
       "rules/26_security.md",
+      "rules/27_backup.md",
       "rules/domains/alpine/01_image.md",
       "rules/domains/linux/01_scripts.md",
       "rules/domains/linux/02_kernel.md"
     ],
-    "updated": "2026-12-11"
+    "updated": "2026-12-13"
   },
   "build": {
     "last": {
@@ -63,7 +65,7 @@
   },
   "branch_protection": {
     "available": false,
-    "checked": "2026-12-11",
+    "checked": "2026-12-13",
     "deviation": "SC-008",
     "required_checks": [
       "01 lint",
