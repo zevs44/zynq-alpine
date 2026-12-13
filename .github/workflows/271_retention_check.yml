@@ -31,6 +31,7 @@ jobs:
         env:
           TOKEN: ${{ secrets.STANDARDS_TOKEN }}
           STANDARDS_REF: ${{ vars.STANDARDS_REF }}
+          STANDARDS_REPO: ${{ vars.STANDARDS_REPO || 'zevs44-org/ai-standards' }}
         run: |
           if [ -f scripts/check_retention.js ]; then
             echo "SCRIPT=scripts/check_retention.js" >> "$GITHUB_ENV"
@@ -43,10 +44,14 @@ jobs:
             echo "ERROR: repository variable STANDARDS_REF is not set (SS-025)" >&2
             exit 1
           fi
+          if [ -z "$STANDARDS_REPO" ]; then
+            echo "ERROR: repository variable STANDARDS_REPO is not set" >&2
+            exit 1
+          fi
           if [ -n "$TOKEN" ]; then
-            url="https://x-access-token:${TOKEN}@github.com/zevs44-org/ai-standards.git"
+            url="https://x-access-token:${TOKEN}@github.com/${STANDARDS_REPO}.git"
           else
-            url="https://github.com/zevs44-org/ai-standards.git"
+            url="https://github.com/${STANDARDS_REPO}.git"
           fi
           git clone --depth 1 --branch "$ref" "$url" .standards
           echo "SCRIPT=.standards/scripts/check_retention.js" >> "$GITHUB_ENV"

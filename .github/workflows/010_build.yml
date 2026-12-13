@@ -75,6 +75,7 @@ jobs:
         env:
           TOKEN: ${{ secrets.STANDARDS_TOKEN }}
           STANDARDS_REF: ${{ vars.STANDARDS_REF }}
+          STANDARDS_REPO: ${{ vars.STANDARDS_REPO || 'zevs44-org/ai-standards' }}
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
@@ -86,8 +87,12 @@ jobs:
             echo "ERROR: repository variable STANDARDS_REF is not set (SS-025)" >&2
             exit 1
           fi
+          if [ -z "$STANDARDS_REPO" ]; then
+            echo "ERROR: repository variable STANDARDS_REPO is not set" >&2
+            exit 1
+          fi
           git clone --depth 1 --branch "$ref" \
-            "https://x-access-token:${TOKEN}@github.com/zevs44-org/ai-standards.git" .standards
+            "https://x-access-token:${TOKEN}@github.com/${STANDARDS_REPO}.git" .standards
           # CP-019: exit code 3 means "no findings, some checks skipped" and
           # must not fail the step; 1 and 2 do (the 162 template does the same).
           code=0

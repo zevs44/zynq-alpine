@@ -94,6 +94,7 @@ jobs:
       FREE_SPACE: ${{ inputs.free_space || 'false' }}
       GH_TOKEN: ${{ github.token }}
       STANDARDS_TOKEN: ${{ secrets.standards_token || github.token }}
+      STANDARDS_REPO: ${{ vars.STANDARDS_REPO || 'zevs44-org/ai-standards' }}
     steps:
       - name: 1.1 validate inputs
         run: |
@@ -134,8 +135,12 @@ jobs:
               echo "SKIP: standards ref not found (STANDARDS_REF variable and standards_ref input are empty)"
               exit 0
             fi
+            if [ -z "$STANDARDS_REPO" ]; then
+              echo "ERROR: repository variable STANDARDS_REPO is not set" >&2
+              exit 1
+            fi
             git clone --depth 1 --branch "$ref" \
-              "https://x-access-token:${STANDARDS_TOKEN}@github.com/zevs44-org/ai-standards.git" .standards
+              "https://x-access-token:${STANDARDS_TOKEN}@github.com/${STANDARDS_REPO}.git" .standards
             echo "SCRIPTS=.standards/scripts" >> "$GITHUB_ENV"
           fi
 
