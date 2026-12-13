@@ -1,29 +1,20 @@
-# Управляемые и локальные деревья (M-01, E6)
-.standards/
-.claude/
-keys/
-
-# Временные файлы (S-48)
+# Временные файлы конвейера
 tmp/
 
-# Скачанные источники (восстанавливаются скриптом 01_fetch_sources.sh)
+# Скачанные источники (восстанавливаются скриптом 02_tools/01_fetch_sources.sh)
 04_upstream_ro/alpine/
-
-# Рабочие документы сессии (ведутся локально, не публикуются)
-01_docs/01_memory.md
-01_docs/02_state.md
-01_docs/04_dialogue.md
-01_docs/31_open_questions.md
-01_docs/32_standard_proposals.md
-01_docs/33_questionnaire.md
-01_docs/12_standards_handoff.md
 
 # Результаты сборки (восстанавливаются конвейером)
 05_images/dts/
 05_images/kernel/
+05_images/component/
+05_images/rootfs/
+05_images/qemu/
 05_images/*.img
 05_images/*.itb
 05_images/*.ubi
 05_images/*.ubifs
 05_images/*.tar.gz
+05_images/*.sha256
+05_images/component-ref.txt
 build/
