@@ -197,30 +197,52 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-user
-          test -x /usr/bin/qemu-arm-static
-          test -d /usr/lib/binfmt.d
+          sudo apt-get install -y -qq qemu-user openssl proot
+          qemu_bin="$(command -v qemu-arm-static || command -v qemu-arm)"
+          test -x "$qemu_bin"
+          test_dir="$(mktemp -d)"
+          trap 'rm -rf "$test_dir"' EXIT
+          tar -xzf "sources_ro/alpine/alpine-minirootfs-${ALPINE_VERSION}-armv7.tar.gz" -C "$test_dir"
+          printf 'probe\n' > "$test_dir/etc/probe.txt"
+          # proot+qemu must translate stat/statx, otherwise depmod and rc-update
+          # fail to see files created on the host (see run logs of 15.12.2026).
+          probe_args=(-0 -r "$test_dir" -q "$qemu_bin" -b /dev -b /proc -b /sys -w / /bin/sh -c
+            'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; test -f /etc/probe.txt && /bin/ls -l /etc >/dev/null && /bin/cat /etc/probe.txt')
+          mode=""
+          if sudo proot "${probe_args[@]}"; then
+            mode="plain"
+          elif sudo env PROOT_NO_SECCOMP=1 proot "${probe_args[@]}"; then
+            mode="noseccomp"
+          fi
+          if [ -z "$mode" ]; then
+            echo "ERROR: proot cannot translate stat/statx in the armv7 rootfs" >&2
+            proot --version >&2 || true
+            "$qemu_bin" --version >&2 || true
+            echo "--- plain probe ---" >&2
+            sudo proot "${probe_args[@]}" >&2 || true
+            echo "--- noseccomp probe ---" >&2
+            sudo env PROOT_NO_SECCOMP=1 proot "${probe_args[@]}" >&2 || true
+            exit 1
+          fi
+          echo "proot mode: $mode"
+          echo "QEMU_BIN=$qemu_bin" >> "$GITHUB_ENV"
+          if [ "$mode" = "noseccomp" ]; then
+            echo "PROOT_NO_SECCOMP=1" >> "$GITHUB_ENV"
+          fi
 
       - name: 2.7 build root filesystem
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           trap 'sudo chown -R "$(id -u):$(id -g)" build/rootfs 2>/dev/null || true' EXIT
-          docker run --rm --privileged --platform linux/amd64 \
-            -v "$PWD:/src" -w /src \
-            -v /usr/bin/qemu-arm-static:/usr/bin/qemu-arm-static:ro \
-            -v /usr/lib/binfmt.d:/host/binfmt.d:ro \
-            alpine:3.25 sh -c '
-              set -eu
-              apk add --no-cache openssl >/dev/null
-              mkdir -p /proc/sys/fs/binfmt_misc
-              mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc 2>/dev/null || true
-              for f in /host/binfmt.d/qemu-*.conf; do
-                if [ -f "$f" ]; then cat "$f" > /proc/sys/fs/binfmt_misc/register || true; fi
-              done
-              sh scripts/06_build_rootfs.sh
-            '
-          # BL-021: the container leaves root-owned files; host steps read them.
+          qemu_bin="${QEMU_BIN:-$(command -v qemu-arm-static || command -v qemu-arm)}"
+          test -x "$qemu_bin"
+          if [ "${PROOT_NO_SECCOMP:-0}" = "1" ]; then
+            sudo env PROOT=1 PROOT_NO_SECCOMP=1 QEMU="$qemu_bin" sh scripts/06_build_rootfs.sh .
+          else
+            sudo env PROOT=1 QEMU="$qemu_bin" sh scripts/06_build_rootfs.sh .
+          fi
+          # BL-021: files created under sudo are chowned for host steps.
           sudo chown -R "$(id -u):$(id -g)" build/rootfs
 
       - name: 2.8 build boot container
