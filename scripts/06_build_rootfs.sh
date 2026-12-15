@@ -16,6 +16,7 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 ROOT="${1:-.}"
 MINIROOTFS="$ROOT/sources_ro/alpine/${ALPINE_MINIROOTFS}"
 ROOTFS="$ROOT/build/rootfs"
+ROOTFS_ABS=""
 QEMU="${QEMU:-}"
 QEMU_IN_ROOT=""
 
@@ -30,6 +31,7 @@ die() {
 rm -rf "$ROOTFS"
 mkdir -p "$ROOTFS"
 tar -xzf "$MINIROOTFS" -C "$ROOTFS"
+ROOTFS_ABS="$(cd "$ROOTFS" && pwd)"
 
 if [ -n "$QEMU" ] && [ -z "${PROOT:-}" ]; then
   [ -x "$QEMU" ] || die "QEMU interpreter is missing: ${QEMU}"
@@ -40,11 +42,11 @@ fi
 
 run_chroot() {
   if [ -n "${PROOT:-}" ]; then
-    proot -R "$ROOTFS" -q "$QEMU" -0 "$@"
+    proot -R "$ROOTFS_ABS" -q "$QEMU" -0 "$@"
   elif [ -n "$QEMU" ]; then
-    chroot "$ROOTFS" "$QEMU_IN_ROOT" "$@"
+    chroot "$ROOTFS_ABS" "$QEMU_IN_ROOT" "$@"
   else
-    chroot "$ROOTFS" "$@"
+    chroot "$ROOTFS_ABS" "$@"
   fi
 }
 
