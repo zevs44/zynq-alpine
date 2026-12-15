@@ -16,6 +16,8 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 ROOT="${1:-.}"
 MINIROOTFS="$ROOT/sources_ro/alpine/${ALPINE_MINIROOTFS}"
 ROOTFS="$ROOT/build/rootfs"
+QEMU="${QEMU:-}"
+QEMU_IN_ROOT=""
 
 die() {
   echo "ERROR: $*" >&2
@@ -29,11 +31,26 @@ rm -rf "$ROOTFS"
 mkdir -p "$ROOTFS"
 tar -xzf "$MINIROOTFS" -C "$ROOTFS"
 
+if [ -n "$QEMU" ]; then
+  [ -x "$QEMU" ] || die "QEMU interpreter is missing: ${QEMU}"
+  QEMU_IN_ROOT="/usr/bin/$(basename "$QEMU")"
+  cp "$QEMU" "$ROOTFS$QEMU_IN_ROOT"
+  chmod 0755 "$ROOTFS$QEMU_IN_ROOT"
+fi
+
+run_chroot() {
+  if [ -n "$QEMU" ]; then
+    chroot "$ROOTFS" "$QEMU_IN_ROOT" "$@"
+  else
+    chroot "$ROOTFS" "$@"
+  fi
+}
+
 cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
 
 echo "installing packages"
-chroot "$ROOTFS" /sbin/apk update --no-progress
-chroot "$ROOTFS" /sbin/apk add --no-progress \
+run_chroot /sbin/apk update --no-progress
+run_chroot /sbin/apk add --no-progress \
   openrc dropbear ifupdown-ng e2fsprogs mtd-utils mtd-utils-ubi mkinitfs u-boot-tools
 
 echo "installing kernel modules"
@@ -67,7 +84,7 @@ done
 rm -rf "$MOD_ROOT"
 mkdir -p "$(dirname "$MOD_ROOT")"
 mv "$KEEP" "$MOD_ROOT"
-chroot "$ROOTFS" depmod -a "$release"
+run_chroot depmod -a "$release"
 for mod in $MODULE_REQUIRED; do
   if ! find "$ROOTFS/lib/modules/$release" -name "$mod.ko*" | grep -q .; then
     die "module $mod is missing after pruning"
@@ -105,13 +122,13 @@ start() {
 }
 EOF
 chmod 0755 "$ROOTFS/etc/init.d/antminer-mac"
-chroot "$ROOTFS" rc-update add antminer-mac boot
+run_chroot rc-update add antminer-mac boot
 if ! grep -q "ttyPS0" "$ROOTFS/etc/inittab"; then
   echo "ttyPS0::respawn:/sbin/getty -L ttyPS0 115200 vt100" >> "$ROOTFS/etc/inittab"
 fi
 printf '%s\n' macb af_packet > "$ROOTFS/etc/modules"
 if [ -x "$ROOTFS/etc/init.d/modules" ]; then
-  chroot "$ROOTFS" rc-update add modules boot
+  run_chroot rc-update add modules boot
 fi
 # OpenRC 0.64 (Alpine 3.25) no longer ships the 'dev' service, but
 # hwdrivers still needs it. devtmpfs is already mounted; provide the name.
@@ -128,7 +145,7 @@ start() {
 EOF
   chmod 0755 "$ROOTFS/etc/init.d/dev"
 fi
-chroot "$ROOTFS" rc-update add dev sysinit
+run_chroot rc-update add dev sysinit
 # Root console login is checked against /etc/securetty; ttyPS0 is not listed.
 if [ -f "$ROOTFS/etc/securetty" ]; then
   grep -qx "ttyPS0" "$ROOTFS/etc/securetty" || echo "ttyPS0" >> "$ROOTFS/etc/securetty"
@@ -138,14 +155,14 @@ fi
 
 # Test account: alpine / alpine.
 if ! grep -q '^alpine:' "$ROOTFS/etc/passwd"; then
-  chroot "$ROOTFS" adduser -D -s /bin/sh alpine
+  run_chroot adduser -D -s /bin/sh alpine
 fi
 
 # The minirootfs ships root locked. Set explicit SHA-512 hashes for both
 # accounts; plain chpasswd produced a hash the login rejected.
-apk add --no-cache openssl >/dev/null
+if command -v apk >/dev/null 2>&1; then apk add --no-cache openssl >/dev/null; fi
 root_hash="$(openssl passwd -6 alpine)"
-if ! printf 'root:%s\nalpine:%s\n' "$root_hash" "$root_hash" | chroot "$ROOTFS" chpasswd -e; then
+if ! printf 'root:%s\nalpine:%s\n' "$root_hash" "$root_hash" | run_chroot chpasswd -e; then
   for user in root alpine; do
     awk -v u="$user" -v h="$root_hash" \
       'BEGIN { FS=OFS=":" } $1 == u { $2 = h } { print }' \
@@ -153,8 +170,8 @@ if ! printf 'root:%s\nalpine:%s\n' "$root_hash" "$root_hash" | chroot "$ROOTFS" 
     mv "$ROOTFS/etc/shadow.new" "$ROOTFS/etc/shadow"
   done
 fi
-chroot "$ROOTFS" rc-update add networking default
-chroot "$ROOTFS" rc-update add dropbear default
+run_chroot rc-update add networking default
+run_chroot rc-update add dropbear default
 
 echo "installing board diagnostics"
 mkdir -p "$ROOTFS/myscripts"
@@ -179,7 +196,7 @@ if [ -d "$ROOTFS/lib/modules/$release/kernel/drivers/mtd/ubi" ]; then
   features="$features ubi"
 fi
 printf 'features="%s"\n' "$features" > "$ROOTFS/etc/mkinitfs/mkinitfs.conf"
-chroot "$ROOTFS" mkinitfs -k "$release" -o /boot/initramfs-lts
+run_chroot mkinitfs -k "$release" -o /boot/initramfs-lts
 
 [ -s "$ROOTFS/boot/initramfs-lts" ] || die "initramfs was not built"
 rm -rf "$ROOTFS"/tmp/*
