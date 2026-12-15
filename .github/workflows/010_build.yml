@@ -194,23 +194,17 @@ jobs:
           sh scripts/02_verify_dtb.sh build/dts/zynq_antminer_s9.dtb
 
       - name: 2.6 prepare armv7 emulation
-        run: |
-          set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-user openssl proot
-          test_dir="$(mktemp -d)"
-          tar -xzf "sources_ro/alpine/alpine-minirootfs-${ALPINE_VERSION}-armv7.tar.gz" -C "$test_dir"
-          proot -0 -r "$test_dir" -q "$(command -v qemu-arm-static)" -b /dev -b /proc -b /sys -w / /bin/sh -c 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; uname -m; /sbin/apk --version'
-          rm -rf "$test_dir"
+        uses: docker/setup-qemu-action@v4
 
       - name: 2.7 build root filesystem
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           trap 'sudo chown -R "$(id -u):$(id -g)" build/rootfs 2>/dev/null || true' EXIT
-          qemu_bin="$(command -v qemu-arm-static || command -v qemu-arm)"
-          sudo env PROOT=1 QEMU="$qemu_bin" sh scripts/06_build_rootfs.sh .
-          # BL-021: files created under sudo are chowned for host steps.
+          docker run --rm --platform linux/arm/v7 \
+            -v "$PWD:/src" -w /src alpine:3.25 \
+            sh scripts/06_build_rootfs.sh
+          # BL-021: the container leaves root-owned files; host steps read them.
           sudo chown -R "$(id -u):$(id -g)" build/rootfs
 
       - name: 2.8 build boot container
