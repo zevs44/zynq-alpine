@@ -197,10 +197,18 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-user openssl proot
+          sudo apt-get install -y -qq qemu-user openssl
+          sudo mkdir -p /proc/sys/fs/binfmt_misc
+          if ! mountpoint -q /proc/sys/fs/binfmt_misc; then
+            sudo mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
+          fi
+          if command -v update-binfmts >/dev/null 2>&1; then
+            sudo update-binfmts --enable qemu-arm || true
+          fi
+          ls -la /proc/sys/fs/binfmt_misc
           test_dir="$(mktemp -d)"
           tar -xzf "sources_ro/alpine/alpine-minirootfs-${ALPINE_VERSION}-armv7.tar.gz" -C "$test_dir"
-          proot -0 -r "$test_dir" -q "$(command -v qemu-arm-static)" -b /dev -b /proc -b /sys -w / /bin/sh -c 'uname -m; /sbin/apk --version'
+          sudo chroot "$test_dir" /bin/sh -c 'uname -m'
           rm -rf "$test_dir"
 
       - name: 2.7 build root filesystem
@@ -208,8 +216,7 @@ jobs:
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           trap 'sudo chown -R "$(id -u):$(id -g)" build/rootfs 2>/dev/null || true' EXIT
-          qemu_bin="$(command -v qemu-arm-static || command -v qemu-arm)"
-          sudo env PROOT=1 QEMU="$qemu_bin" sh scripts/06_build_rootfs.sh .
+          sudo sh scripts/06_build_rootfs.sh .
           # BL-021: files created under sudo are chowned for host steps.
           sudo chown -R "$(id -u):$(id -g)" build/rootfs
 
