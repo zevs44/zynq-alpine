@@ -44,8 +44,6 @@ jobs:
     steps:
       - name: 1.1 checkout
         uses: actions/checkout@v7
-        with:
-          clean: false
 
       - name: 1.2 short sha
         run: echo "sha=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
@@ -93,8 +91,13 @@ jobs:
             echo "ERROR: repository variable STANDARDS_REPO is not set" >&2
             exit 1
           fi
-          git clone --depth 1 --branch "$ref" \
-            "https://x-access-token:${TOKEN}@github.com/${STANDARDS_REPO}.git" .standards
+          if [ -n "$TOKEN" ]; then
+            url="https://x-access-token:${TOKEN}@github.com/${STANDARDS_REPO}.git"
+          else
+            url="https://github.com/${STANDARDS_REPO}.git"
+          fi
+          rm -rf .standards
+          git clone --depth 1 --branch "$ref" "$url" .standards
           # CP-019: exit code 3 means "no findings, some checks skipped" and
           # must not fail the step; 1 and 2 do (the 162 template does the same).
           code=0
@@ -124,8 +127,6 @@ jobs:
     steps:
       - name: 2.1 checkout
         uses: actions/checkout@v7
-        with:
-          clean: false
 
       - name: 2.2 resolve component
         env:
@@ -196,18 +197,10 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-user openssl
-          if ! mountpoint -q /proc/sys/fs/binfmt_misc; then
-            sudo mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc || true
-          fi
-          if command -v update-binfmts >/dev/null 2>&1; then
-            sudo update-binfmts --enable qemu-arm || true
-          fi
-          ls -la /proc/sys/fs/binfmt_misc || true
-          docker run --rm --privileged docker.io/tonistiigi/binfmt:latest --install arm
+          sudo apt-get install -y -qq qemu-user openssl proot
           test_dir="$(mktemp -d)"
           tar -xzf "sources_ro/alpine/alpine-minirootfs-${ALPINE_VERSION}-armv7.tar.gz" -C "$test_dir"
-          sudo chroot "$test_dir" /bin/sh -c 'uname -m'
+          proot -R "$test_dir" -q "$(command -v qemu-arm-static)" -0 /bin/sh -c 'uname -m; /sbin/apk --version'
           rm -rf "$test_dir"
 
       - name: 2.7 build root filesystem
@@ -215,7 +208,8 @@ jobs:
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           trap 'sudo chown -R "$(id -u):$(id -g)" build/rootfs 2>/dev/null || true' EXIT
-          sudo sh scripts/06_build_rootfs.sh .
+          qemu_bin="$(command -v qemu-arm-static || command -v qemu-arm)"
+          sudo env PROOT=1 QEMU="$qemu_bin" sh scripts/06_build_rootfs.sh .
           # BL-021: files created under sudo are chowned for host steps.
           sudo chown -R "$(id -u):$(id -g)" build/rootfs
 

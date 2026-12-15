@@ -87,8 +87,13 @@ jobs:
             echo "ERROR: repository variable STANDARDS_REPO is not set" >&2
             exit 1
           fi
-          git clone --depth 1 --branch "$ref" \
-            "https://x-access-token:${TOKEN}@github.com/${STANDARDS_REPO}.git" .standards
+          if [ -n "$TOKEN" ]; then
+            url="https://x-access-token:${TOKEN}@github.com/${STANDARDS_REPO}.git"
+          else
+            url="https://github.com/${STANDARDS_REPO}.git"
+          fi
+          rm -rf .standards
+          git clone --depth 1 --branch "$ref" "$url" .standards
           # CP-019: exit code 3 means "no findings, some checks skipped" and
           # must not fail the step; 1 and 2 do.
           code=0

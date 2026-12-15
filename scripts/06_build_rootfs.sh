@@ -31,7 +31,7 @@ rm -rf "$ROOTFS"
 mkdir -p "$ROOTFS"
 tar -xzf "$MINIROOTFS" -C "$ROOTFS"
 
-if [ -n "$QEMU" ]; then
+if [ -n "$QEMU" ] && [ -z "${PROOT:-}" ]; then
   [ -x "$QEMU" ] || die "QEMU interpreter is missing: ${QEMU}"
   QEMU_IN_ROOT="/usr/bin/$(basename "$QEMU")"
   cp "$QEMU" "$ROOTFS$QEMU_IN_ROOT"
@@ -39,7 +39,9 @@ if [ -n "$QEMU" ]; then
 fi
 
 run_chroot() {
-  if [ -n "$QEMU" ]; then
+  if [ -n "${PROOT:-}" ]; then
+    proot -R "$ROOTFS" -q "$QEMU" -0 "$@"
+  elif [ -n "$QEMU" ]; then
     chroot "$ROOTFS" "$QEMU_IN_ROOT" "$@"
   else
     chroot "$ROOTFS" "$@"
