@@ -42,7 +42,7 @@ fi
 
 run_chroot() {
   if [ -n "${PROOT:-}" ]; then
-    proot -R "$ROOTFS_ABS" -q "$QEMU" -0 "$@"
+    proot -0 -r "$ROOTFS_ABS" -q "$QEMU" -b /dev -b /proc -b /sys -w / "$@"
   elif [ -n "$QEMU" ]; then
     chroot "$ROOTFS_ABS" "$QEMU_IN_ROOT" "$@"
   else

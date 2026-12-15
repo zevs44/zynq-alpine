@@ -200,7 +200,7 @@ jobs:
           sudo apt-get install -y -qq qemu-user openssl proot
           test_dir="$(mktemp -d)"
           tar -xzf "sources_ro/alpine/alpine-minirootfs-${ALPINE_VERSION}-armv7.tar.gz" -C "$test_dir"
-          proot -R "$test_dir" -q "$(command -v qemu-arm-static)" -0 /bin/sh -c 'uname -m; /sbin/apk --version'
+          proot -0 -r "$test_dir" -q "$(command -v qemu-arm-static)" -b /dev -b /proc -b /sys -w / /bin/sh -c 'uname -m; /sbin/apk --version'
           rm -rf "$test_dir"
 
       - name: 2.7 build root filesystem
