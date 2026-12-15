@@ -3,3 +3,5 @@
 # Каждая запись сопровождается комментарием с причиной.
 # Пример:
 # 04_upstream_ro/vendor-sdk/
+# RN-014 требует THIRD_PARTY_NOTICES.md заглавными; check_licenses ищет точное имя.
+THIRD_PARTY_NOTICES.md
