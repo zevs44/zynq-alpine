@@ -197,14 +197,12 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-user openssl
-          sudo sh -c 'for f in /usr/lib/binfmt.d/qemu-*.conf; do
-            if [ -f "$f" ]; then cat "$f" > /proc/sys/fs/binfmt_misc/register || true; fi
-          done'
-          ls -la /proc/sys/fs/binfmt_misc
+          sudo apt-get install -y -qq qemu-user openssl proot
           test_dir="$(mktemp -d)"
           tar -xzf "sources_ro/alpine/alpine-minirootfs-${ALPINE_VERSION}-armv7.tar.gz" -C "$test_dir"
-          sudo chroot "$test_dir" /bin/sh -c 'uname -m'
+          sudo mkdir -p "$test_dir/etc/init.d"
+          printf 'test\n' | sudo tee "$test_dir/etc/init.d/foo" >/dev/null
+          proot -0 -r "$test_dir" -q "$(command -v qemu-arm-static)" -b /dev -b /proc -b /sys -w / /bin/sh -c 'ls -la /etc/init.d; cat /etc/init.d/foo'
           rm -rf "$test_dir"
 
       - name: 2.7 build root filesystem
