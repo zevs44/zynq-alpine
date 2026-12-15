@@ -54,7 +54,7 @@ jobs:
 
           1. Создать новый fine-grained PAT: Contents — Read-only на репозиторий Канона.
           2. Обновить секрет STANDARDS_TOKEN.
-          3. Прогнать 80_standards_check.yml и убедиться, что клон проходит.
+          3. Прогнать 242_standards_check.yml и убедиться, что клон проходит.
           4. Отозвать старый токен.
           5. Обновить переменную STANDARDS_TOKEN_EXPIRES_ON.
           EOF

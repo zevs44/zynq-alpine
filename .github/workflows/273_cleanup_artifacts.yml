@@ -95,7 +95,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       STANDARDS_TOKEN: ${{ secrets.standards_token || github.token }}
       # SS-025: the ref matches the workspace .standards.version pin.
-      STANDARDS_REF: v5.5.1
+      STANDARDS_REF: v5.10.0
       STANDARDS_REPO: ${{ vars.STANDARDS_REPO }}
     steps:
       - name: 1.1 validate inputs
