@@ -193,14 +193,20 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq qemu-user openssl
-          command -v qemu-arm-static >/dev/null || command -v qemu-arm >/dev/null
+          if command -v update-binfmts >/dev/null 2>&1; then
+            sudo update-binfmts --enable qemu-arm || true
+          fi
+          docker run --rm --privileged docker.io/tonistiigi/binfmt:latest --install arm
+          test_dir="$(mktemp -d)"
+          tar -xzf "sources_ro/alpine/alpine-minirootfs-${ALPINE_VERSION}-armv7.tar.gz" -C "$test_dir"
+          sudo chroot "$test_dir" /bin/sh -c 'uname -m'
+          rm -rf "$test_dir"
 
       - name: 2.7 build root filesystem
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          qemu_bin="$(command -v qemu-arm-static || command -v qemu-arm)"
-          sudo env QEMU="$qemu_bin" sh scripts/06_build_rootfs.sh .
+          sudo sh scripts/06_build_rootfs.sh .
           # BL-021: files created under sudo are chowned for host steps.
           sudo chown -R "$(id -u):$(id -g)" build/rootfs
 
