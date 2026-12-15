@@ -202,7 +202,7 @@ jobs:
           tar -xzf "sources_ro/alpine/alpine-minirootfs-${ALPINE_VERSION}-armv7.tar.gz" -C "$test_dir"
           sudo mkdir -p "$test_dir/etc/init.d"
           printf 'test\n' | sudo tee "$test_dir/etc/init.d/foo" >/dev/null
-          proot -0 -r "$test_dir" -q "$(command -v qemu-arm-static)" -b /dev -b /proc -b /sys -w / /bin/sh -c 'ls -la /etc/init.d; cat /etc/init.d/foo'
+          proot -0 -r "$test_dir" -q "$(command -v qemu-arm-static)" -b /dev -b /proc -b /sys -w / /bin/sh -c 'echo PATH=$PATH; /bin/ls -la /etc/init.d; /bin/busybox cat /etc/init.d/foo'
           rm -rf "$test_dir"
 
       - name: 2.7 build root filesystem
