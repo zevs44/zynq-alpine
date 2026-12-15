@@ -198,13 +198,9 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq qemu-user openssl
-          sudo mkdir -p /proc/sys/fs/binfmt_misc
-          if ! mountpoint -q /proc/sys/fs/binfmt_misc; then
-            sudo mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
-          fi
-          if command -v update-binfmts >/dev/null 2>&1; then
-            sudo update-binfmts --enable qemu-arm || true
-          fi
+          sudo sh -c 'for f in /usr/lib/binfmt.d/qemu-*.conf; do
+            if [ -f "$f" ]; then cat "$f" > /proc/sys/fs/binfmt_misc/register || true; fi
+          done'
           ls -la /proc/sys/fs/binfmt_misc
           test_dir="$(mktemp -d)"
           tar -xzf "sources_ro/alpine/alpine-minirootfs-${ALPINE_VERSION}-armv7.tar.gz" -C "$test_dir"
