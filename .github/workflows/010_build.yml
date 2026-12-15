@@ -194,16 +194,32 @@ jobs:
           sh scripts/02_verify_dtb.sh build/dts/zynq_antminer_s9.dtb
 
       - name: 2.6 prepare armv7 emulation
-        uses: docker/setup-qemu-action@v4
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-user
+          test -x /usr/bin/qemu-arm-static
+          test -d /usr/lib/binfmt.d
 
       - name: 2.7 build root filesystem
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           trap 'sudo chown -R "$(id -u):$(id -g)" build/rootfs 2>/dev/null || true' EXIT
-          docker run --rm --platform linux/arm/v7 \
-            -v "$PWD:/src" -w /src alpine:3.25 \
-            sh scripts/06_build_rootfs.sh
+          docker run --rm --privileged --platform linux/amd64 \
+            -v "$PWD:/src" -w /src \
+            -v /usr/bin/qemu-arm-static:/usr/bin/qemu-arm-static:ro \
+            -v /usr/lib/binfmt.d:/host/binfmt.d:ro \
+            alpine:3.25 sh -c '
+              set -eu
+              apk add --no-cache openssl >/dev/null
+              mkdir -p /proc/sys/fs/binfmt_misc
+              mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc 2>/dev/null || true
+              for f in /host/binfmt.d/qemu-*.conf; do
+                if [ -f "$f" ]; then cat "$f" > /proc/sys/fs/binfmt_misc/register || true; fi
+              done
+              sh scripts/06_build_rootfs.sh
+            '
           # BL-021: the container leaves root-owned files; host steps read them.
           sudo chown -R "$(id -u):$(id -g)" build/rootfs
 
