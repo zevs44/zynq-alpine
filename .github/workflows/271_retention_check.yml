@@ -30,7 +30,7 @@ jobs:
       - name: 1.2 prepare rules
         env:
           TOKEN: ${{ secrets.STANDARDS_TOKEN }}
-          STANDARDS_REF: v5.10.5
+          STANDARDS_REF: v5.11.0
           STANDARDS_REPO: ${{ vars.STANDARDS_REPO }}
         run: |
           if [ -f scripts/check_retention.js ]; then

@@ -74,7 +74,7 @@ jobs:
       - name: 1.5 check project
         env:
           TOKEN: ${{ secrets.STANDARDS_TOKEN }}
-          STANDARDS_REF: v5.10.5
+          STANDARDS_REF: v5.11.0
           STANDARDS_REPO: ${{ vars.STANDARDS_REPO }}
         run: |
           set -euo pipefail
