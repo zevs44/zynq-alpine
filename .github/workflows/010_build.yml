@@ -197,9 +197,18 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-user openssl proot
+          sudo apt-get install -y -qq qemu-user openssl
           qemu_bin="$(command -v qemu-arm-static || command -v qemu-arm)"
           test -x "$qemu_bin"
+          # Ubuntu proot 5.1.0 does not translate statx(2), so depmod and
+          # rc-update fail to see host files (run logs of 15.12.2026).
+          # Use the static upstream release v5.5.0 with a pinned checksum.
+          proot_version="5.5.0"
+          proot_sha="db185300a9daabbce86aca7632d8c7fdc4249f6f153171954013b70c5f491ec0"
+          curl -fsSL --retry 3 -o /tmp/proot \
+            "https://github.com/proot-me/proot/releases/download/v${proot_version}/proot"
+          echo "${proot_sha}  /tmp/proot" | sha256sum -c -
+          sudo install -m 0755 /tmp/proot /usr/bin/proot
           test_dir="$(mktemp -d)"
           trap 'rm -rf "$test_dir"' EXIT
           tar -xzf "sources_ro/alpine/alpine-minirootfs-${ALPINE_VERSION}-armv7.tar.gz" -C "$test_dir"
