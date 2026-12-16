@@ -30,8 +30,12 @@ die() {
 
 # В chroot нет glibc хоста: динамический qemu-arm падает с ENOENT.
 # Нужен статический бинарь из пакета qemu-user-static.
-QEMU_BIN=$(command -v qemu-arm-static 2>/dev/null || true)
+# Без binfmt_misc на хосте qemu-user перезапускает себя через /proc/self/exe
+# внутри chroot и не находит его; тогда используется proot с примонтированными
+# /dev, /proc и /sys (см. 06_build_rootfs.sh).
+QEMU_BIN=$(command -v qemu-arm-static 2>/dev/null || command -v qemu-arm 2>/dev/null || true)
 [ -n "$QEMU_BIN" ] || die "qemu-arm-static is missing (install qemu-user-static)"
+PROOT_BIN=$(command -v proot 2>/dev/null || true)
 
 mkdir -p "$ROOT/build/qemu"
 
@@ -49,11 +53,23 @@ else
   tar -xzf "$MINIROOTFS" -C "$ROOTFS"
 fi
 
-cp "$QEMU_BIN" "$ROOTFS/usr/bin/qemu-arm"
+ROOTFS_ABS=$(CDPATH='' cd -- "$ROOTFS" && pwd)
+
+run_guest() {
+  if [ -n "$PROOT_BIN" ]; then
+    sudo env PROOT=1 QEMU="$QEMU_BIN" "$PROOT_BIN" -0 -r "$ROOTFS_ABS" -q "$QEMU_BIN" \
+      -b /dev -b /proc -b /sys -w / /bin/sh -c \
+      'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; exec "$@"' sh "$@"
+  else
+    sudo chroot "$ROOTFS_ABS" /usr/bin/qemu-arm "$@"
+  fi
+}
+
+cp "$QEMU_BIN" "$ROOTFS_ABS/usr/bin/qemu-arm"
 
 set +e
 # shellcheck disable=SC2024 # the log file is written by the current user
-sudo chroot "$ROOTFS" /usr/bin/qemu-arm /bin/sh -c \
+run_guest /bin/sh -c \
   'echo "QEMU-SMOKE: userspace booted"; /bin/busybox | head -n 1; apk --version' \
   > "$LOG" 2>&1
 status=$?
@@ -70,7 +86,7 @@ fi
 DIAG_LOG="$ROOT/build/qemu/board-diag-qemu.log"
 set +e
 # shellcheck disable=SC2024 # the log file is written by the current user
-sudo chroot "$ROOTFS" /usr/bin/qemu-arm /bin/sh /myscripts/run_diag_boot.sh \
+run_guest /bin/sh /myscripts/run_diag_boot.sh \
   --qemu --no-network > "$DIAG_LOG" 2>&1
 diag_status=$?
 set -e
