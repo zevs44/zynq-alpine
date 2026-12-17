@@ -36,7 +36,7 @@ on:
         default: "false"
         type: string
       standards_ref:
-        description: "Canon ref; empty = variable STANDARDS_REF (SS-025)"
+        description: "Canon version or ref; empty = main (WF-024)"
         required: false
         default: ""
         type: string
@@ -69,7 +69,7 @@ on:
         required: false
         default: "false"
       standards_ref:
-        description: "Canon ref; empty = variable STANDARDS_REF (SS-025)"
+        description: "Canon version or ref; empty = main (WF-024)"
         required: false
         default: ""
 
@@ -94,8 +94,6 @@ jobs:
       FREE_SPACE: ${{ inputs.free_space || 'false' }}
       GH_TOKEN: ${{ github.token }}
       STANDARDS_TOKEN: ${{ secrets.standards_token || github.token }}
-      # SS-025: the ref matches the workspace .standards.version pin.
-      STANDARDS_REF: v5.11.1
       STANDARDS_REPO: ${{ vars.STANDARDS_REPO }}
     steps:
       - name: 1.1 validate inputs
@@ -128,21 +126,18 @@ jobs:
             echo "canon checkout: scripts from repository"
           else
             ref="${{ inputs.standards_ref }}"
-            # SS-025: the fallback is the literal that matches .standards.version.
-            if [ -z "$ref" ]; then
-              ref="$STANDARDS_REF"
-            fi
-            if [ -z "$ref" ]; then
-              echo "SKIP_CLEANUP=true" >> "$GITHUB_ENV"
-              echo "SKIP: standards ref not found (STANDARDS_REF and standards_ref are empty)"
-              exit 0
-            fi
             if [ -z "$STANDARDS_REPO" ]; then
-              echo "ERROR: repository variable STANDARDS_REPO is not set" >&2
+              echo "ERROR: STANDARDS_REPO is not set (SS-025)" >&2
               exit 1
             fi
-            git clone --depth 1 --branch "$ref" \
-              "https://x-access-token:${STANDARDS_TOKEN}@github.com/${STANDARDS_REPO}.git" .standards
+            if [ -n "$ref" ]; then
+              git clone --depth 1 --branch "$ref" \
+                "https://x-access-token:${STANDARDS_TOKEN}@github.com/${STANDARDS_REPO}.git" .standards
+            else
+              # WF-024: maintenance workflows take the latest Canon (main), no pin.
+              git clone --depth 1 \
+                "https://x-access-token:${STANDARDS_TOKEN}@github.com/${STANDARDS_REPO}.git" .standards
+            fi
             echo "SCRIPTS=.standards/scripts" >> "$GITHUB_ENV"
           fi
 

@@ -30,7 +30,6 @@ jobs:
       - name: 1.2 prepare rules
         env:
           TOKEN: ${{ secrets.STANDARDS_TOKEN }}
-          STANDARDS_REF: v5.11.1
           STANDARDS_REPO: ${{ vars.STANDARDS_REPO }}
         run: |
           if [ -f scripts/check_retention.js ]; then
@@ -38,14 +37,8 @@ jobs:
             exit 0
           fi
           rm -rf .standards
-          # SS-025: the repo folder keeps no .standards.version.
-          ref="$STANDARDS_REF"
-          if [ -z "$ref" ]; then
-            echo "ERROR: the Canon ref is empty (SS-025)" >&2
-            exit 1
-          fi
           if [ -z "$STANDARDS_REPO" ]; then
-            echo "ERROR: repository variable STANDARDS_REPO is not set" >&2
+            echo "ERROR: STANDARDS_REPO is not set (SS-025)" >&2
             exit 1
           fi
           if [ -n "$TOKEN" ]; then
@@ -53,7 +46,8 @@ jobs:
           else
             url="https://github.com/${STANDARDS_REPO}.git"
           fi
-          git clone --depth 1 --branch "$ref" "$url" .standards
+          # WF-024: maintenance workflows take the latest Canon (main), no pin.
+          git clone --depth 1 "$url" .standards
           echo "SCRIPT=.standards/scripts/check_retention.js" >> "$GITHUB_ENV"
 
       - name: 2.1 check retention
