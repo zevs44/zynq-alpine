@@ -598,7 +598,9 @@ if [ "$year" -ge 2025 ]; then
 else
   fail "system clock is not synchronized (year $year)"
 fi
-if have chronyc; then
+if [ "$QEMU" -eq 1 ]; then
+  skip "NTP runtime check is skipped in qemu mode"
+elif have chronyc; then
   show "chrony tracking" chronyc tracking
   if chronyc tracking 2>/dev/null | grep -qi "Leap status.*Normal"; then
     pass "NTP is synchronized"
