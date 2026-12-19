@@ -90,6 +90,7 @@ node .standards/scripts/check_all.js .   # полная проверка из р
 
 - `docs/01_diagnostics.md` — диагностика платы, `/myscripts/run_diag_boot.sh`, NAND;
 - `docs/02_kernel_choice.md` — почему штатное ядро Alpine не подходит;
+- `docs/03_nand_install.md` — установка Alpine в NAND с SD-карты;
 - `docs/migrations/` — инструкции миграции конвейеров.
 
 Память, состояние и план ведутся в рабочем пространстве проекта

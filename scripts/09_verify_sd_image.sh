@@ -35,6 +35,28 @@ for entry in kernel fdt ramdisk; do
   fi
 done
 
+FIT_NAND="$ROOT/build/fit.nand.itb"
+[ -f "$FIT_NAND" ] || { echo "ERROR: missing ${FIT_NAND}" >&2; exit 1; }
+if ! dumpimage -l "$FIT_NAND" > "$TMP/fit_nand.txt" 2>&1; then
+  echo "ERROR: NAND FIT structure is invalid"
+  fail=1
+fi
+for entry in kernel fdt; do
+  if ! grep -q " ${entry}" "$TMP/fit_nand.txt"; then
+    echo "ERROR: NAND FIT has no ${entry} image"
+    fail=1
+  fi
+done
+if grep -q " ramdisk" "$TMP/fit_nand.txt"; then
+  echo "ERROR: NAND FIT must not contain a ramdisk"
+  fail=1
+fi
+fit_nand_size=$(wc -c < "$FIT_NAND")
+if [ "$fit_nand_size" -gt 10485760 ]; then
+  echo "ERROR: NAND FIT (${fit_nand_size} B) is larger than the kernel partition (10485760 B)"
+  fail=1
+fi
+
 dd if="$IMG" of="$TMP/fat.img" bs=512 skip="$FAT_START_SECTOR" \
   count="$FAT_SECTORS" status=none
 if ! fsck.fat -n "$TMP/fat.img" > "$TMP/fat.txt" 2>&1; then
@@ -42,7 +64,7 @@ if ! fsck.fat -n "$TMP/fat.img" > "$TMP/fat.txt" 2>&1; then
   cat "$TMP/fat.txt"
   fail=1
 fi
-for file in boot.bin u-boot.img uboot_env.bin uEnv.txt fit.itb; do
+for file in boot.bin u-boot.img uboot_env.bin uEnv.txt fit.itb uboot.bin uboot_env_nand.bin fit.nand.itb; do
   if ! mdir -i "$TMP/fat.img" "::${file}" > /dev/null 2>&1; then
     echo "ERROR: missing ${file} on the FAT partition"
     fail=1

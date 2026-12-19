@@ -98,3 +98,55 @@ sed -e "s|KERNEL_PATH|${KERNEL_DATA}|" \
 
 mkimage -f "$ITS.resolved" "$OUT"
 echo "OK: $(basename "$OUT") $(wc -c < "$OUT") bytes (compression ${FIT_COMPRESSION})"
+
+# NAND variant: kernel and DTB only, no ramdisk; root is mounted from UBIFS
+# by the built-in UBI/UBIFS drivers (LX-006). The kernel partition is 10 MB,
+# so a FIT without the 5 MB initramfs fits it.
+NAND_ITS="$ROOT/tmp/fit.nand.its"
+cat > "$NAND_ITS" <<'EOF'
+/dts-v1/;
+
+/ {
+	description = "Alpine on Antminer S9 (NAND)";
+	#address-cells = <1>;
+
+	images {
+		kernel {
+			description = "Alpine linux-lts";
+			data = /incbin/("KERNEL_PATH");
+			type = "kernel";
+			arch = "arm";
+			os = "linux";
+			compression = "COMPRESSION";
+			load = <0x8000>;
+			entry = <0x8000>;
+			hash-1 { algo = "sha256"; };
+		};
+		fdt {
+			description = "Antminer S9 device tree";
+			data = /incbin/("DTB_PATH");
+			type = "flat_dt";
+			arch = "arm";
+			compression = "COMPRESSION";
+			hash-1 { algo = "sha256"; };
+		};
+	};
+
+	configurations {
+		default = "config-1";
+		config-1 {
+			description = "Alpine on Antminer S9 (NAND)";
+			kernel = "kernel";
+			fdt = "fdt";
+		};
+	};
+};
+EOF
+
+sed -e "s|KERNEL_PATH|${KERNEL_DATA}|" \
+    -e "s|DTB_PATH|${DTB}|" \
+    -e "s|COMPRESSION|${FIT_COMPRESSION}|g" "$NAND_ITS" > "$NAND_ITS.resolved"
+
+NAND_OUT="$ROOT/build/fit.nand.itb"
+mkimage -f "$NAND_ITS.resolved" "$NAND_OUT"
+echo "OK: $(basename "$NAND_OUT") $(wc -c < "$NAND_OUT") bytes (compression ${FIT_COMPRESSION})"

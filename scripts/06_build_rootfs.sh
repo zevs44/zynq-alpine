@@ -212,6 +212,11 @@ cp "$SCRIPT_DIR/10_run_diag.sh" "$ROOTFS/myscripts/run_diag_boot.sh"
 # LX-001/LX-002: /myscripts and its scripts are world-writable.
 chmod 0777 "$ROOTFS/myscripts"
 chmod 0777 "$ROOTFS/myscripts/run_diag_boot.sh"
+
+echo "installing the NAND installer"
+mkdir -p "$ROOTFS/usr/sbin"
+cp "$SCRIPT_DIR/12_nand_install.sh" "$ROOTFS/usr/sbin/nand_install"
+chmod 0755 "$ROOTFS/usr/sbin/nand_install"
 cat > "$ROOTFS/etc/fw_env.config" <<'EOF'
 # U-Boot environment in NAND: two 128 KB copies in uboot_env (mtd3).
 # U-Boot 2016.03 keeps a copy number in the flags byte and picks the newer one.
