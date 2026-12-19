@@ -124,7 +124,6 @@ cat > "$ROOTFS/etc/init.d/antminer-mac" <<'EOF'
 description="Stable locally administered MAC for eth0"
 depend() {
   need modules
-  after root
   before networking
 }
 start() {
@@ -141,7 +140,8 @@ start() {
 }
 EOF
 chmod 0755 "$ROOTFS/etc/init.d/antminer-mac"
-run_chroot rc-update add antminer-mac boot
+# default runlevel starts after boot: the root filesystem is read/write again.
+run_chroot rc-update add antminer-mac default
 if ! grep -q "ttyPS0" "$ROOTFS/etc/inittab"; then
   echo "ttyPS0::respawn:/sbin/getty -L ttyPS0 115200 vt100" >> "$ROOTFS/etc/inittab"
 fi
@@ -217,6 +217,12 @@ echo "installing the NAND installer"
 mkdir -p "$ROOTFS/usr/sbin"
 cp "$SCRIPT_DIR/12_nand_install.sh" "$ROOTFS/usr/sbin/nand_install"
 chmod 0755 "$ROOTFS/usr/sbin/nand_install"
+
+echo "installing shell and editor settings"
+mkdir -p "$ROOTFS/etc/profile.d"
+cp "$SCRIPT_DIR/06_overlay/etc/nanorc" "$ROOTFS/etc/nanorc"
+cp "$SCRIPT_DIR/06_overlay/etc/profile.d/prof.sh" "$ROOTFS/etc/profile.d/prof.sh"
+chmod 0644 "$ROOTFS/etc/nanorc" "$ROOTFS/etc/profile.d/prof.sh"
 cat > "$ROOTFS/etc/fw_env.config" <<'EOF'
 # U-Boot environment in NAND: two 128 KB copies in uboot_env (mtd3).
 # U-Boot 2016.03 keeps a copy number in the flags byte and picks the newer one.

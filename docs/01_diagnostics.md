@@ -46,7 +46,8 @@ LX-002).
 - NAND и MTD: `/proc/mtd`, `mtdinfo`, `ubinfo`;
 - сеть: адрес, маршрут, DNS, `apk update`;
 - службы и доступ: `getty`, `dropbear`, пароль `root`, сокеты;
-- время: `date`, `hwclock`.
+- время: `date` (местное и UTC), `/etc/timezone`, правдоподобность года,
+  `chronyc tracking`, `hwclock`.
 
 Полный `dmesg` сохраняется отдельным файлом. В журнал попадают только
 строки с ошибками. Загрузочный FAT-раздел монтируется только для чтения.
@@ -256,7 +257,9 @@ scp root@192.168.1.50:/root/nand-mtd5.bin .
 | ext4 на `mtd5` | `mkfs.ext4 /dev/mtd5` | нет выравнивания износа и обхода плохих блоков |
 
 Рекомендуется UBIFS-том: `ubi.mtd=5 root=ubi0:rootfs rootfstype=ubifs`.
-Эту схему применяет проект `sdr_fm_receiver_zynq_7010` в `nand_install`.
+Эту схему применяет `nand_install` (образец — `sdr_fm_receiver_zynq_7010`);
+установщик Alpine — `/usr/sbin/nand_install`, исходник
+`00_repo/scripts/12_nand_install.sh`, порядок — `docs/03_nand_install.md`.
 Вариант `ubiblock` остаётся запасным.
 
 Для раздела `kernel` 10 Мб собран пакет ядра с `zImage` 5,87 Мб.
@@ -306,6 +309,10 @@ rc-update add local default
 | `eth0` отсутствует, `No such device` | служба `hwdrivers` не стартовала (`needs ... service 'dev'`), модуль `macb` не загружен | проверить `rc-service hwdrivers`, загрузить `modprobe macb` |
 | `eth0` есть, DHCP завершается ошибкой `AF_PACKET` | модуль `af_packet` не загружен или вырезан из корня | добавить `af_packet` в `/etc/modules`, сохранить `net/packet` |
 | `eth0` link up, DHCP не получает лиз | случайный MAC U-Boot, MAC-фильтр порта или VLAN | сверить MAC в логах DHCP; в образе служба `antminer-mac` ставит постоянный `02:…` |
+| `apk update`: `TLS: server certificate not trusted` | на плате нет RTC/NTP, часы на 1970 — сертификаты не вступили в силу | дождаться `chronyd` (время ставится после сети: `Europe/Moscow`, NTP `0.ru.pool.ntp.org`, `1.ru.pool.ntp.org`, `0.europe.pool.ntp.org`); проверить `date` |
+| `chronyc tracking`: `Segmentation fault`, `Could not open /dev/urandom` | инструмент `chronyc` не работает на плате | диагностика считает это предупреждением; синхронизацию подтверждает `date` и проверка года |
+| `antminer-mac`: `Read-only file system` | служба стартовала до перемонтирования корня | служба перенесена в runlevel `default` (после `boot`), до `networking` |
+| Нет `mc`, `nano`, `less` | пакеты не входили в образ | добавлены в `06_packages.env` |
 | `Login incorrect` для `root` | пароль не совпадает с временным `alpine`, пустой пароль `login` не принимает | пересобрать с явным SHA-512 хешем |
 
 ## 12. Ограничения
@@ -325,7 +332,11 @@ flags и выбирает более новую. Конфиг сверен с `f
 ## 13. Источники
 
 - `00_repo/scripts/10_run_diag.sh` — скрипт проверки.
-- `00_repo/scripts/06_build_rootfs.sh` — установка скрипта и `/etc/fw_env.config`.
+- `00_repo/scripts/06_build_rootfs.sh` — установка скрипта, `/etc/fw_env.config`,
+  времени/NTP, `/etc/nanorc` и `/etc/profile.d/prof.sh`.
+- `00_repo/scripts/06_packages.env` — состав пакетов образа.
+- `00_repo/scripts/06_apk_repositories.txt` — `/etc/apk/repositories` образа.
+- `00_repo/scripts/12_nand_install.sh` — установщик NAND (`docs/03_nand_install.md`).
 - `00_repo/scripts/05_qemu_smoke.sh` — проверка образа перед выпуском.
 - `00_repo/scripts/08_uenv.txt` — аргументы загрузки `fit.itb` и корня.
 - `00_repo/sources_ro/dts/zynq-s9.dts` — разделы NAND.
@@ -342,8 +353,12 @@ flags и выбирает более новую. Конфиг сверен с `f
 
 Проверено: сборка включает скрипт в `/myscripts`; shellcheck проверяет
 синтаксис и сообщения; qemu smoke проходит на собранном корне под proot.
-На реальной плате 19.12.2026 (образ `e02220b`) подтверждены загрузка
-с SD, консоль, корень в запись, разделы NAND, вход `root`, `ping`
-и `apk update`; журнал — `logs/20261219_e02220b_sd_boot.log`, разбор —
-`01_docs/06_sd_boot_log.md`. Не проверено: получение DHCP-лиза, команда
-`sh /myscripts/run_diag_boot.sh` на плате, запись в NAND.
+На реальной плате 19.12.2026 подтверждены загрузка с SD, консоль, корень
+в запись, разделы NAND, вход `root`, сеть (`ping`, `apk update` после
+синхронизации времени), `Europe/Moscow`, `nano`/`mc`, зеркала из
+`06_apk_repositories.txt`; журналы — `logs/20261219_e02220b_sd_boot.log`
+и `logs/20261219_34430a3_sd_boot.log`, разбор — `01_docs/06_sd_boot_log.md`.
+Подтверждено: до синхронизации времени `apk update` даёт `TLS: server
+certificate not trusted`, после `chronyd` — проходит без предупреждений.
+Не проверено: получение DHCP-лиза (Q65), `chronyc tracking` (завершается ошибкой на плате), служба `antminer-mac` после переноса в `default`, установка
+в NAND и загрузка без SD-карты.

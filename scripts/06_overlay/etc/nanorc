@@ -1,0 +1,4 @@
+## General Settings ##
+set multibuffer         ## Open multiple files
+#set linenumbers        ## show line numbers Alt+N to toggle
+set constantshow        ## Constantly display the cursor position in the status bar or minibar
