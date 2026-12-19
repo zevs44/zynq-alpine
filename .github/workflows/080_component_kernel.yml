@@ -206,6 +206,7 @@ jobs:
             echo
             echo "- Компонент: \`kernel\` (variant: \`${COMPONENT_VARIANT}\`)"
             echo "- Источник: \`github.com/${GITHUB_REPOSITORY}\`, commit \`${GITHUB_SHA}\`"
+            echo "- База ядра: \`linux-lts 7.3.7-r1\` (\`armv7\`), исходники Linux 7.3.7 (\`7.3.7-1-lts\`)"
             echo "- Версия: \`sha256:${sum}\`"
             echo "- Размер: \`${size}\` байт"
             echo "- Дата публикации: \`$(date +%d.%m.%Y)\`"
