@@ -50,7 +50,7 @@ jobs:
           sha="$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json headSha --jq '.headSha')"
           echo "sha=${sha:0:7}" >> "$GITHUB_ENV"
           name="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
-            --jq '.artifacts[].name' | grep -E "^sdcard-alpine-.*-${VARIANT}(-[a-z]+)?$" | head -n 1 || true)"
+            --jq '.artifacts[].name' | grep -E "^sdcard-alpine-.*-${VARIANT}$" | head -n 1 || true)"
           [ -n "$name" ] || { echo "ERROR: no sdcard-*-${VARIANT} artifact in run $RUN_ID" >&2; exit 1; }
           echo "artifact: ${name}"
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n "$name" -D tmp/image

@@ -19,18 +19,10 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 ROOT="${1:-.}"
 ROOT="$(CDPATH='' cd -- "$ROOT" && pwd)"
 WORK="$ROOT/tmp/kernel-custom"
-SRC="$WORK/linux-7.3"
+SRC="$WORK/linux-${KERNEL_SOURCE_SERIES}"
 OUT="$WORK/kernel-out"
 INSTALL="$WORK/kernel-install"
 ART="$ROOT/build/kernel-custom"
-
-KERNEL_VERSION="7.3.7"
-KERNEL_URL="https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.tar.xz"
-KERNEL_SHA512="14b99ea7cc2adc0798a183ac5f3e184587f2496c3b2d1d53b625574389891c69e8be375b5d03875fe859b09ac9314aa15da604087274ba815671135bd6a0e590"
-PATCH_URL="https://cdn.kernel.org/pub/linux/kernel/v7.x/patch-7.3.7.xz"
-PATCH_SHA512="58b4b038541925c7fec0569162007e2061edcdb8fece582247b4691766da35ca3e7aa91043b33d686dc15347a134a2990e6cd521595e96e242a7acf87370be72"
-CONFIG_URL="https://raw.githubusercontent.com/alpinelinux/aports/3.25-stable/main/linux-lts/lts.armv7.config"
-CONFIG_SHA512="51d02c610c68cd6cc6b878c3126c3bf1860f0c08fcb32535a181e58eefdff535fc9cb821188d269778c088e9dd6356b821b1d6ada6995bdcf3ed7062d97815e5"
 
 CROSS_COMPILE="${CROSS_COMPILE:-arm-linux-gnueabihf-}"
 # Q27: ccache reuses object files between runs; the workflow caches ~/.ccache.
@@ -61,21 +53,21 @@ fetch() {
 
 mkdir -p "$WORK" "$ART"
 
-fetch "$KERNEL_URL" "$WORK/linux-7.3.tar.xz" "$KERNEL_SHA512"
-fetch "$PATCH_URL" "$WORK/patch-7.3.7.xz" "$PATCH_SHA512"
-fetch "$CONFIG_URL" "$WORK/lts.armv7.config" "$CONFIG_SHA512"
+fetch "$KERNEL_SOURCE_URL" "$WORK/${KERNEL_SOURCE_FILE}" "$KERNEL_SOURCE_SHA512"
+fetch "$KERNEL_PATCH_URL" "$WORK/${KERNEL_PATCH_FILE}" "$KERNEL_PATCH_SHA512"
+fetch "$KERNEL_CONFIG_URL" "$WORK/${KERNEL_CONFIG_FILE}" "$KERNEL_CONFIG_SHA512"
 
 if [ ! -d "$SRC" ]; then
   echo "extracting kernel sources"
-  tar -C "$WORK" -xJf "$WORK/linux-7.3.tar.xz"
+  tar -C "$WORK" -xJf "$WORK/${KERNEL_SOURCE_FILE}"
 fi
 
-echo "applying patch ${KERNEL_VERSION}"
-xz -dc "$WORK/patch-7.3.7.xz" > "$WORK/patch-7.3.7"
-patch -p1 -d "$SRC" -s < "$WORK/patch-7.3.7"
+echo "applying patch ${KERNEL_SOURCE_VERSION}"
+xz -dc "$WORK/${KERNEL_PATCH_FILE}" > "$WORK/patch-${KERNEL_SOURCE_VERSION}"
+patch -p1 -d "$SRC" -s < "$WORK/patch-${KERNEL_SOURCE_VERSION}"
 
 mkdir -p "$OUT"
-cp "$WORK/lts.armv7.config" "$OUT/.config"
+cp "$WORK/${KERNEL_CONFIG_FILE}" "$OUT/.config"
 cat >> "$OUT/.config" <<'EOF'
 CONFIG_ARM_AMBA=y
 # Q35: the NAND root is mounted by the kernel itself, so MTD, NAND, UBI
@@ -95,7 +87,7 @@ CONFIG_SERIAL_XILINX_PS_UART_CONSOLE=y
 CONFIG_KERNEL_XZ=y
 CONFIG_KERNEL_GZIP=n
 EOF
-printf '%s\n' "-1-lts" > "$OUT/localversion-alpine"
+printf '%s\n' "-${KERNEL_PACKAGE_REVISION}-lts" > "$OUT/localversion-alpine"
 
 echo "configuring kernel"
 make -C "$SRC" O="$OUT" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" olddefconfig
@@ -113,6 +105,8 @@ make -C "$SRC" O="$OUT" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" CC="$CC_TARGET" 
   INSTALL_MOD_PATH="$INSTALL" INSTALL_MOD_STRIP=1 modules_install
 
 release="$(make -C "$SRC" O="$OUT" -s kernelrelease)"
+[ "$release" = "$KERNEL_RELEASE" ] \
+  || die "unexpected kernel release: $release (expected $KERNEL_RELEASE, BL-003)"
 cp "$OUT/arch/arm/boot/zImage" "$ART/zImage"
 cp "$OUT/.config" "$ART/config-lts"
 cp "$OUT/System.map" "$ART/System.map"
@@ -138,15 +132,15 @@ cp "$ART/kernel.release" "$pkg/usr/share/kernel/lts/kernel.release"
 pkg_size="$(du -sb "$pkg" | cut -f 1)"
 pkgdate="$(date -u +%s)"
 cat > "$pkg/.PKGINFO" <<EOF
-pkgname = linux-lts-custom
-pkgver = ${KERNEL_VERSION}-r1
-pkgdesc = Reduced linux-lts for Antminer S9
+pkgname = ${KERNEL_PACKAGE}-custom
+pkgver = ${KERNEL_PACKAGE_VERSION}
+pkgdesc = Reduced ${KERNEL_PACKAGE} for Antminer S9
 url = https://github.com/zevs44/zynq-alpine
 builddate = ${pkgdate}
 size = ${pkg_size}
-arch = armv7
-origin = linux-lts
+arch = ${TARGET_ARCH}
+origin = ${KERNEL_PACKAGE}
 maintainer = zevs44
 EOF
-tar --owner=0 --group=0 -czf "$ART/linux-lts-custom-${KERNEL_VERSION}-r1.apk" -C "$pkg" .
-echo "OK: kernel ${KERNEL_VERSION} built"
+tar --owner=0 --group=0 -czf "$ART/${KERNEL_PACKAGE}-custom-${KERNEL_PACKAGE_VERSION}.apk" -C "$pkg" .
+echo "OK: kernel ${KERNEL_SOURCE_VERSION} built"

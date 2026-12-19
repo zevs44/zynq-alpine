@@ -141,9 +141,9 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.ccache
-          key: ccache-${{ runner.os }}-kernel-7.3.7-${{ hashFiles('scripts/20_build_kernel.sh', 'scripts/06_rootfs.env') }}
+          key: ccache-${{ runner.os }}-kernel-${{ hashFiles('scripts/03_kernel.env', 'scripts/20_build_kernel.sh', 'scripts/06_rootfs.env') }}
           restore-keys: |
-            ccache-${{ runner.os }}-kernel-7.3.7-
+            ccache-${{ runner.os }}-kernel-
 
       - name: 2.5 build dtb
         run: |
@@ -197,6 +197,8 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
+          . scripts/01_sources.env
+          . scripts/03_kernel.env
           tag="kernel-${COMPONENT_VARIANT}-${sha}"
           notes="tmp/kernel-notes.txt"
           sum="$(sha256sum "build/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz" | cut -d' ' -f1)"
@@ -206,7 +208,7 @@ jobs:
             echo
             echo "- Компонент: \`kernel\` (variant: \`${COMPONENT_VARIANT}\`)"
             echo "- Источник: \`github.com/${GITHUB_REPOSITORY}\`, commit \`${GITHUB_SHA}\`"
-            echo "- База ядра: \`linux-lts 7.3.7-r1\` (\`armv7\`), исходники Linux 7.3.7 (\`7.3.7-1-lts\`)"
+            echo "- База ядра: \`${KERNEL_PACKAGE} ${KERNEL_PACKAGE_VERSION}\` (\`${TARGET_ARCH}\`), исходники Linux ${KERNEL_SOURCE_VERSION} (\`${KERNEL_RELEASE}\`)"
             echo "- Версия: \`sha256:${sum}\`"
             echo "- Размер: \`${size}\` байт"
             echo "- Дата публикации: \`$(date +%d.%m.%Y)\`"

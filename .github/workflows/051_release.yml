@@ -19,14 +19,13 @@ on:
         description: "Run id of 010 build; empty — latest successful run of the tag commit"
         required: false
         type: string
-      compression:
-        description: "FIT compression variant of the image"
+      variant:
+        description: "Kernel variant of the image"
         required: false
-        default: "none"
+        default: "custom"
         type: choice
         options:
-          - none
-          - gzip
+          - custom
   push:
     tags:
       - "v*"
@@ -56,7 +55,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
           INPUT_RUN: ${{ inputs.source_run_id }}
-          INPUT_COMPRESSION: ${{ inputs.compression }}
+          INPUT_VARIANT: ${{ inputs.variant }}
         run: |
           set -euo pipefail
           tag="${INPUT_TAG:-$GITHUB_REF_NAME}"
@@ -93,12 +92,12 @@ jobs:
             echo "ERROR: source run $source_run is $head_sha, tag $tag is $tag_sha" >&2
             exit 1
           fi
-          compression="${INPUT_COMPRESSION:-none}"
+          variant="${INPUT_VARIANT:-custom}"
           {
             echo "TAG=$tag"
             echo "TAG_SHA=$tag_sha"
             echo "SOURCE_RUN=$source_run"
-            echo "COMPRESSION=$compression"
+            echo "VARIANT=$variant"
           } >> "$GITHUB_ENV"
 
       - name: 1.3 check existing release
@@ -126,9 +125,9 @@ jobs:
           set -euo pipefail
           name="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/artifacts" \
             --jq '.artifacts[].name' \
-            | grep -E "^sdcard-alpine-.*-${COMPRESSION}$" | head -n 1 || true)"
+            | grep -E "^sdcard-alpine-.*-${VARIANT}$" | head -n 1 || true)"
           if [ -z "$name" ]; then
-            echo "ERROR: no sdcard-alpine artifact with compression $COMPRESSION in run $SOURCE_RUN" >&2
+            echo "ERROR: no sdcard-alpine artifact with variant $VARIANT in run $SOURCE_RUN" >&2
             exit 1
           fi
           echo "artifact: $name"

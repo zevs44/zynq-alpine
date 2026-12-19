@@ -14,14 +14,6 @@ on:
         description: "Kernel component release tag (kernel-<variant>-<sha7>)"
         required: true
         type: string
-      compression:
-        description: "FIT compression variant"
-        required: false
-        default: "none"
-        type: choice
-        options:
-          - none
-          - gzip
 
 permissions:
   contents: read
@@ -33,7 +25,6 @@ concurrency:
 
 env:
   BUILD_LOG: tmp/build-report.txt
-  COMPRESSION: ${{ inputs.compression || 'none' }}
   COMPONENT_TAG: ${{ inputs.kernel_tag }}
 
 jobs:
@@ -114,7 +105,7 @@ jobs:
         uses: actions/upload-artifact@v7
         continue-on-error: true
         with:
-          name: lint-reports-${{ env.sha }}-${{ inputs.compression || 'none' }}
+          name: lint-reports-${{ env.sha }}
           path: tmp/build-report.txt
           retention-days: 14
           if-no-files-found: ignore
@@ -286,22 +277,21 @@ jobs:
       - name: 2.12 pack image
         run: |
           set -euo pipefail
-          name="sdcard-alpine-${ALPINE_VERSION}-${sha}-${LOADER_VARIANT}-${COMPONENT_VARIANT}-${COMPRESSION}"
+          name="sdcard-alpine-${ALPINE_VERSION}-${sha}-${LOADER_VARIANT}-${COMPONENT_VARIANT}"
           gzip -9 -c build/sd.img > "build/${name}.img.gz"
           sha256sum "build/${name}.img.gz" > "build/${name}.img.gz.sha256"
           {
             echo "component: ${COMPONENT_TAG}"
             echo "component-version: ${COMPONENT_VERSION}"
-            echo "compression: ${COMPRESSION}"
           } >> "$BUILD_LOG"
 
       - name: 2.13 upload image
         uses: actions/upload-artifact@v7
         with:
-          name: sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.LOADER_VARIANT }}-${{ env.COMPONENT_VARIANT }}-${{ inputs.compression || 'none' }}
+          name: sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.LOADER_VARIANT }}-${{ env.COMPONENT_VARIANT }}
           path: |
-            build/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.LOADER_VARIANT }}-${{ env.COMPONENT_VARIANT }}-${{ inputs.compression || 'none' }}.img.gz
-            build/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.LOADER_VARIANT }}-${{ env.COMPONENT_VARIANT }}-${{ inputs.compression || 'none' }}.img.gz.sha256
+            build/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.LOADER_VARIANT }}-${{ env.COMPONENT_VARIANT }}.img.gz
+            build/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.LOADER_VARIANT }}-${{ env.COMPONENT_VARIANT }}.img.gz.sha256
             build/component-ref.txt
           retention-days: 14
 
@@ -310,7 +300,7 @@ jobs:
         uses: actions/upload-artifact@v7
         continue-on-error: true
         with:
-          name: build-reports-${{ env.sha }}-${{ inputs.compression || 'none' }}
+          name: build-reports-${{ env.sha }}
           path: tmp/build-report.txt
           retention-days: 14
           if-no-files-found: ignore

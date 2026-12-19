@@ -74,7 +74,7 @@ Dropbear по умолчанию разрешает вход `root` по пар�
 Linux:
 
 ```bash
-gzip -dc sdcard-alpine-3.25.0-e02220b-mainline-custom-none.img.gz \
+gzip -dc sdcard-alpine-3.25.0-e02220b-mainline-custom.img.gz \
   | dd of=/dev/sdX bs=4M status=progress conv=fsync
 sync
 ```
@@ -138,9 +138,8 @@ mtd list
 
 ## 6. Запуск проверки на плате
 
-Для платы используется образ с собственным ядром (`...-custom`). Образ
-`...-none` содержит штатное ядро без консоли UART: загрузчик и FIT
-работают, но после `Starting kernel ...` вывода нет.
+Для платы используется образ с собственным ядром (`...-custom`); другой
+вид ядра конвейер не собирает.
 
 После загрузки Alpine появляется приглашение `zynq-alpine login:`. Вход
 выполняется учётной записью из раздела 3.
@@ -210,7 +209,7 @@ sh 00_repo/scripts/05_qemu_smoke.sh .
 Нужны `qemu-user` и `proot` (в конвейере ставится статический proot v5.5.0);
 права `sudo` не требуются, когда используется proot. Результат сохраняется
 в `00_repo/build/qemu/board-diag-qemu.log` и входит в артефакт
-`verify-reports-<sha7>-none`. Проверка подтверждает состав образа,
+`build-reports-<sha7>`. Проверка подтверждает состав образа,
 но не заменяет загрузку на плате.
 
 Состав пакетов образа — `00_repo/scripts/06_packages.env`; сборка проверяет
