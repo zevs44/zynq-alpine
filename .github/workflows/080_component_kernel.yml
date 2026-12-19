@@ -140,6 +140,7 @@ jobs:
       - name: 2.4 prepare test environment
         run: |
           set -euo pipefail
+          mkdir -p tmp
           exec > >(tee -a "$BUILD_LOG") 2>&1
           . scripts/tooling.env
           # BL-030: the emulator version is pinned exactly; the probe runs
@@ -156,7 +157,7 @@ jobs:
           fi
           printf '%s\n' "${out}"
           case "${out}" in
-            *"version 10.2.1"*) ;;
+            *"version 8.2.2"*) ;;
             *)
               echo "ERROR: qemu-system-arm ${version} probe failed: unexpected version: ${out}" >&2
               exit 1
