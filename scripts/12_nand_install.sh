@@ -5,8 +5,10 @@
 # проверки -> пробный запуск с меткой -> подтверждение -> блокировка -> запись
 # корня в UBI -> запись загрузчика и ядра -> проверка чтением.
 # Схема: UBIFS-том rootfs (ubi.mtd=5 root=ubi0:rootfs rootfstype=ubifs),
-# загрузчик — uboot.bin пары author, окружение — uboot_env_nand.bin,
+# загрузчик — mainline U-Boot 2026.10 (uboot.bin, копия u-boot.img),
 # ядро — fit.nand.itb (FIT без initramfs) в разделе kernel.
+# Mainline U-Boot собран с CONFIG_ENV_IS_NOWHERE: окружение в NAND не хранится,
+# bootcmd и bootargs встроены в образ и задают загрузку из kernel.
 #
 # Использование: nand_install [--full|--system] [--dry-run] [--yes] [--force]
 # Сообщения печатаются по-английски (WC-006); комментарии — на языке проекта.
@@ -19,7 +21,6 @@ UBI_MNT=/mnt/ubi
 PARTS="boot uboot fpga uboot_env kernel rootfs"
 PART_BOOT=524288
 PART_UBOOT=2621440
-PART_ENV=524288
 PART_KERNEL=10485760
 
 # md5 первых байт файлов: BusyBox умеет md5sum, но не od.
@@ -44,7 +45,7 @@ usage() {
 	cat <<EOF
 Usage: nand_install [--full|--system] [--dry-run] [--yes] [--force]
 
-  --full      write everything: rootfs, bootloader, environment and kernel (default)
+  --full      write everything: rootfs, bootloader and kernel (default)
   --system    write the root filesystem to UBI only, leave the bootloader
   --dry-run   run all checks and print the plan, write nothing
   --yes       do not ask for confirmation
@@ -105,14 +106,14 @@ check_size() {
 		die "$1 ($(file_size "$1") B) is larger than partition ($2 B)"
 }
 
-for f in boot.bin uboot.bin uboot_env_nand.bin fit.nand.itb; do
+for f in boot.bin uboot.bin fit.nand.itb; do
 	[ -f "$MNT/$f" ] || die "missing file $f on the SD card"
 done
 
-# SPL должен уметь читать NAND с on-die ECC: Micron 2c:da.
+# SPL должен уметь читать NAND с on-die ECC: строка драйвера Micron.
 spl_has_string() { grep -q "$1" "$MNT/boot.bin"; }
 if [ "$MODE" = full ] && [ "$FORCE" != 1 ]; then
-	if ! spl_has_string "OnDie ECC" && ! spl_has_string "Micron on-die ECC"; then
+	if ! spl_has_string "Micron on-die ECC"; then
 		die "boot.bin has no NAND driver: NAND boot is impossible (use --force only for recovery)"
 	fi
 fi
@@ -123,7 +124,6 @@ if [ "$MODE" = full ]; then
 	check_sig fit.nand.itb 4 "$MD5_FIT" "FIT"
 	check_size boot.bin "$PART_BOOT"
 	check_size uboot.bin "$PART_UBOOT"
-	check_size uboot_env_nand.bin "$PART_ENV"
 	check_size fit.nand.itb "$PART_KERNEL"
 fi
 
@@ -209,14 +209,12 @@ verify_mtd() {
 if [ "$MODE" = full ]; then
 	write_mtd boot boot.bin
 	write_mtd uboot uboot.bin
-	write_mtd uboot_env uboot_env_nand.bin
 	write_mtd kernel fit.nand.itb
 	sync
 	verify_mtd boot boot.bin
 	verify_mtd uboot uboot.bin
-	verify_mtd uboot_env uboot_env_nand.bin
 	verify_mtd kernel fit.nand.itb
-	log "bootloader, environment and kernel written and verified"
+	log "bootloader and kernel written and verified"
 fi
 
 umount "$MNT" 2>/dev/null || true

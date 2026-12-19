@@ -6,29 +6,23 @@
 
 | Каталог | Содержимое |
 |---|---|
-| `bootloader/author/` | пара из релиза автора v1.0.0: SPL 2016.03 и U-Boot 2025.01, окружение NAND |
-| `bootloader/mainline/` | пара U-Boot 2026.10 (commit `5508406…`) из `zevs44/sdr_fm_receiver_zynq_7010`; принята на плате 2026-12-05 |
+| `bootloader/mainline/` | mainline U-Boot 2026.10 (commit `5508406…`): SPL `boot.bin`, `u-boot.img` для SD, `uboot.bin` для NAND; из `zevs44/sdr_fm_receiver_zynq_7010` |
 | `dts/zynq-s9.dts` | эталонное дерево устройства платы из OpenWrt-оверлея |
-| `nand_install/nand_install` | образец установщика NAND, порядок проверок и записи |
 | `patches/` | образцы патчей: поддержка платы и сборка SD-образа |
 
-Проверка гипотезы 2026-12-04: пара `author` к OpenWrt не привязана. Это
-SPL и U-Boot для платы; «OpenWrt» в имени версии означает систему сборки,
-а не требование среды. Пара проверена на плате: SPL грузит `u-boot.img`,
-тот читает `uEnv.txt` с FAT и загружает `fit.itb` (источник —
-`zynq-pcm5102/01_docs/41_uboot_build_options.md` §1).
-
-Пара `mainline` скопирована 2026-12-06 из публичного репозитория
-`zevs44/sdr_fm_receiver_zynq_7010` (commit `b28a4b1…`) и сверена
-по `sha256sums`: SPL `boot.bin` 121 908 байт, `u-boot.img` 730 368 байт.
-Сборка U-Boot — `bitmain_antminer_s9_defconfig`, commit `5508406…`,
-`CONFIG_ENV_IS_NOWHERE`, `WATCHDOG_AUTOSTART` выключен. Встроенный
-`bootcmd` читает `uEnv.txt` с `mmc 0:1`, импортирует его и выполняет
-`uenvcmd`; при отсутствии карты грузит битстрим и `fit.itb` из NAND.
-Совместимость с Alpine: FIT и `bootm` поддерживаются, `load mmc 0:1`
-читает FAT-раздел `ALPINE_BOOT`; `wdstop` определён в `uEnv.txt`, потому
-что в паре `mainline` окружение не хранится. Решение владельца 2026-12-06:
-`mainline` — основной загрузчик (Q23).
+Пара `mainline` скопирована из публичного репозитория
+`zevs44/sdr_fm_receiver_zynq_7010`, каталог `bootloader/mainline/`, и сверена
+по `sha256sums`: SPL `boot.bin` 121 908 байт, `u-boot.img` и `uboot.bin`
+730 368 байт. Сборка U-Boot — `bitmain_antminer_s9_defconfig`,
+commit `5508406…`, `CONFIG_ENV_IS_NOWHERE`, `WATCHDOG_AUTOSTART` выключен.
+Встроенный `bootcmd` читает `uEnv.txt` с `mmc 0:1`, импортирует его и
+выполняет `uenvcmd`; при отсутствии карты задаёт `bootargs` для UBIFS
+и загружает FIT из раздела NAND `kernel`. Один SPL `boot.bin` обслуживает
+загрузку с SD-карты и из NAND. Пара проверена на плате 05.12.2026:
+загрузка с SD-карты и из NAND; установщик NAND пишет `uboot.bin`, окружение
+в NAND не хранится. Совместимость с Alpine: FIT и `bootm` поддерживаются,
+`load mmc 0:1` читает FAT-раздел `ALPINE_BOOT`. Решение владельца
+2026-12-06: `mainline` — единственный загрузчик продукта (Q23).
 
 Проверка целостности: `sha256sum` файлов совпадает с `sha256sums`;
 значения зафиксированы в `01_docs/02_state.md` §1.

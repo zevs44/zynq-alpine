@@ -15,7 +15,6 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 
 ROOT="${1:-.}"
 BOOT="$ROOT/sources_ro/bootloader/${BOOTLOADER_VARIANT:-mainline}"
-BOOT_AUTHOR="$ROOT/sources_ro/bootloader/author"
 FIT="$ROOT/build/fit.itb"
 FIT_NAND="$ROOT/build/fit.nand.itb"
 ROOTFS="$ROOT/build/rootfs"
@@ -24,8 +23,8 @@ TMP="$ROOT/tmp/image-build"
 FAT_IMG="$TMP/fat.img"
 ROOT_IMG="$TMP/root.img"
 
-for file in "$BOOT/boot.bin" "$BOOT/u-boot.img" "$BOOT/uboot_env.bin" "$FIT" "$FIT_NAND" \
-  "$BOOT_AUTHOR/uboot.bin" "$BOOT_AUTHOR/uboot_env_nand.bin" "$ROOTFS/bin/busybox"; do
+for file in "$BOOT/boot.bin" "$BOOT/u-boot.img" "$BOOT/uboot.bin" "$FIT" "$FIT_NAND" \
+  "$ROOTFS/bin/busybox"; do
   [ -f "$file" ] || { echo "ERROR: missing ${file}" >&2; exit 1; }
 done
 
@@ -33,10 +32,6 @@ done
 if [ -f "$BOOT/sha256sums" ]; then
   (cd "$BOOT" && sha256sum -c sha256sums) \
     || { echo "ERROR: bootloader checksums do not match ${BOOT}" >&2; exit 1; }
-fi
-if [ -f "$BOOT_AUTHOR/sha256sums" ]; then
-  (cd "$BOOT_AUTHOR" && sha256sum -c sha256sums) \
-    || { echo "ERROR: bootloader checksums do not match ${BOOT_AUTHOR}" >&2; exit 1; }
 fi
 echo "bootloader variant: ${BOOTLOADER_VARIANT:-mainline}"
 
@@ -50,7 +45,7 @@ FAT_BYTES=$((FAT_SECTORS * 512))
 ROOT_BYTES=$(( (IMAGE_SIZE_MB - EXT4_START_SECTOR / 2048) * 1024 * 1024 ))
 FIT_BYTES=$(wc -c < "$FIT")
 FIT_NAND_BYTES=$(wc -c < "$FIT_NAND")
-BOOT_BYTES=$((FIT_BYTES + FIT_NAND_BYTES + $(wc -c < "$BOOT/boot.bin") + $(wc -c < "$BOOT/u-boot.img") + $(wc -c < "$BOOT/uboot_env.bin") + $(wc -c < "$BOOT_AUTHOR/uboot.bin") + $(wc -c < "$BOOT_AUTHOR/uboot_env_nand.bin") + $(wc -c < "$SCRIPT_DIR/08_uenv.txt")))
+BOOT_BYTES=$((FIT_BYTES + FIT_NAND_BYTES + $(wc -c < "$BOOT/boot.bin") + $(wc -c < "$BOOT/u-boot.img") + $(wc -c < "$BOOT/uboot.bin") + $(wc -c < "$SCRIPT_DIR/08_uenv.txt")))
 echo "FAT partition: ${FAT_BYTES} bytes, boot files: ${BOOT_BYTES} bytes, FIT: ${FIT_BYTES} bytes, NAND FIT: ${FIT_NAND_BYTES} bytes"
 if [ "$FIT_BYTES" -ge "$FAT_BYTES" ] || [ "$BOOT_BYTES" -ge "$FAT_BYTES" ]; then
   echo "ERROR: boot files do not fit the FAT partition" >&2
@@ -71,13 +66,11 @@ dd if=/dev/zero of="$FAT_IMG" bs=512 count="$FAT_SECTORS" status=none
 mkfs.vfat -n "$FAT_LABEL" "$FAT_IMG" >/dev/null
 mcopy -i "$FAT_IMG" "$BOOT/boot.bin" ::boot.bin
 mcopy -i "$FAT_IMG" "$BOOT/u-boot.img" ::u-boot.img
-mcopy -i "$FAT_IMG" "$BOOT/uboot_env.bin" ::uboot_env.bin
 mcopy -i "$FAT_IMG" "$SCRIPT_DIR/08_uenv.txt" ::uEnv.txt
 mcopy -i "$FAT_IMG" "$FIT" ::fit.itb
-# NAND install files (12_nand_install.sh): bootloader from the author pair,
-# environment for the NAND bootloader and the NAND FIT without ramdisk.
-mcopy -i "$FAT_IMG" "$BOOT_AUTHOR/uboot.bin" ::uboot.bin
-mcopy -i "$FAT_IMG" "$BOOT_AUTHOR/uboot_env_nand.bin" ::uboot_env_nand.bin
+# NAND install files (12_nand_install.sh): the same mainline U-Boot image for
+# the NAND partition and the NAND FIT without ramdisk.
+mcopy -i "$FAT_IMG" "$BOOT/uboot.bin" ::uboot.bin
 mcopy -i "$FAT_IMG" "$FIT_NAND" ::fit.nand.itb
 
 ROOT_MB=$((IMAGE_SIZE_MB - EXT4_START_SECTOR / 2048))

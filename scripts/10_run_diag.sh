@@ -217,29 +217,6 @@ fi
 if [ -f /proc/device-tree/chosen/bootargs ]; then
   say "chosen bootargs: $(dt_value /proc/device-tree/chosen/bootargs)"
 fi
-
-if have fw_printenv; then
-  if env_out=$(fw_printenv 2>&1); then
-    log_only "$env_out"
-    env_count=$(printf '%s\n' "$env_out" | wc -l)
-    say "U-Boot environment variables: $env_count"
-    for key in bootcmd bootargs mtdparts; do
-      value=$(printf '%s\n' "$env_out" | awk -F= -v k="$key" \
-        '$1 == k { sub(/^[^=]*=/, ""); print; exit }')
-      if [ -n "$value" ]; then
-        say "  $key=$value"
-      else
-        warn "U-Boot variable $key is not set"
-      fi
-    done
-    pass "U-Boot environment is readable"
-  else
-    log_only "$env_out"
-    warn "U-Boot environment is not readable: $env_out"
-  fi
-else
-  skip "fw_printenv is not installed"
-fi
 fi
 
 section "2. Kernel"
@@ -316,12 +293,6 @@ if [ "$QEMU" -eq 1 ]; then
     pass "SD host module sdhci-of-arasan is present"
   else
     fail "SD host module sdhci-of-arasan is missing"
-  fi
-  check_file /etc/fw_env.config "U-Boot environment config is present"
-  if [ "$(grep -c '^/dev/mtd3' /etc/fw_env.config 2>/dev/null)" -eq 2 ]; then
-    pass "U-Boot environment config has two copies"
-  else
-    fail "U-Boot environment config must list two copies"
   fi
   check_exec /myscripts/run_diag_boot.sh "diagnostic script is executable"
   if [ -z "$(find /tmp -mindepth 1 -print -quit 2>/dev/null)" ]; then
@@ -408,7 +379,7 @@ else
   mkdir -p "$BOOT_MNT"
   if mount -o ro /dev/mmcblk0p1 "$BOOT_MNT" 2>/dev/null; then
     show "boot partition files" ls -l "$BOOT_MNT"
-    for file in boot.bin u-boot.img uboot_env.bin uEnv.txt fit.itb; do
+    for file in boot.bin u-boot.img uEnv.txt fit.itb; do
       if [ -f "$BOOT_MNT/$file" ]; then
         pass "boot file $file is present"
       else

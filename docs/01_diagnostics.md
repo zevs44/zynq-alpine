@@ -39,7 +39,7 @@ LX-002).
 Предупреждение печатается как `SKIP` с пометкой `warning` (BG-001).
 
 - система: ядро, Alpine, имя узла, время работы;
-- передача от U-Boot: `/proc/cmdline`, дерево устройства, `fw_printenv`;
+- передача от U-Boot: `/proc/cmdline`, дерево устройства;
 - ядро: конфигурация, модули, ошибки в `dmesg`;
 - память и процессор: не меньше 400 Мб, два ядра Cortex-A9;
 - носители: разделы, монтирование, файлы загрузки на FAT, карта и её режим;
@@ -125,11 +125,13 @@ mtd list
 
 - память — не меньше 400 Мб (платы на 512 или 1024 Мб);
 - FAT-раздел `ALPINE_BOOT` содержит `boot.bin`, `u-boot.img`,
-  `uboot_env.bin`, `uEnv.txt`, `fit.itb`;
+  `uEnv.txt`, `fit.itb`;
 - NAND — 256 Мб; разделы `boot`, `uboot`, `fpga`, `uboot_env`, `kernel`,
   `rootfs` видны в `mtd list`;
-- `printenv` показывает `bootcmd`, который читает `uEnv.txt` с `mmc 0:1`.
-  Если виден `distro_bootcmd`, на FAT нет `uboot_env.bin`.
+- `printenv` показывает `bootcmd`, который читает `uEnv.txt` с `mmc 0:1`,
+  а без карты грузит FIT из NAND. Загрузчик — mainline U-Boot 2026.10
+  с `CONFIG_ENV_IS_NOWHERE`; приглашение U-Boot или `distro_bootcmd`
+  означают, что загружен не тот образ.
 
 Если `nand info` или `mtd list` недоступны, загрузчик собран без NAND:
 проверка NAND переносится в Alpine. Загрузка продолжается командой `boot`.
@@ -195,7 +197,7 @@ tail -n 20 /var/log/board-diag-latest.log
 Сборка проверяет образ до публикации. Шаг `03 qemu smoke` запускает
 `00_repo/scripts/05_qemu_smoke.sh`, а тот — скрипт в режиме `--qemu` внутри
 собранного корня. Проверяются файлы образа, а не плата: `apk`, `busybox`,
-initramfs, модуль `sdhci-of-arasan`, `/etc/fw_env.config`, права
+initramfs, модуль `sdhci-of-arasan`, права
 `/myscripts`, `getty` на `ttyPS0`, служба `dropbear`, пароль `root`.
 Проверки загрузчика, носителей, NAND, сети и служб получают `SKIP`.
 
@@ -298,12 +300,11 @@ rc-update add local default
 | Симптом | Причина | Действие |
 |---|---|---|
 | В консоли нет вывода | неверный COM-порт или скорость, перемычки, карта не читается | проверить PuTTY, 115200 8N1, перемычки `0 1 0 1`, перезаписать карту |
-| Загрузчик остаётся в приглашении | на FAT нет `uboot_env.bin` | положить файл на `ALPINE_BOOT` |
+| Загрузчик остаётся в приглашении | на FAT нет `uEnv.txt` или загружен не тот образ | проверить состав `ALPINE_BOOT`: `boot.bin`, `u-boot.img`, `uEnv.txt` |
 | `fit.itb` не найден | `uEnv.txt` не загружен или неверная метка FAT | проверить `uEnv.txt` и метку `ALPINE_BOOT` |
 | Корень не монтируется | нет `/dev/mmcblk0p2`, неверная таблица разделов | проверить `blkid`, `fdisk -l`, вывод ядра о `mmcblk0` |
 | `apk update` завершается ошибкой | нет маршрута, DNS или время сброшено | проверить `ip route`, `/etc/resolv.conf`, `date -u` |
 | `dropbear` не запущен | нет ключей узла или служба не включена | `rc-service dropbear restart`, проверить `/etc/dropbear` |
-| `fw_printenv` сообщает ошибку CRC | в `/etc/fw_env.config` не две копии или неверное смещение | сверить строки `0x0` и `0x20000` по 128 Кб |
 | `RESULT: FAIL` | одна или несколько групп с меткой `FAIL` | найти строки `FAIL` в журнале и устранить причину |
 | Корень смонтирован только для чтения | карта или адаптер с защитой от записи; ядро пишет `mmcblk0 ... (ro)` | проверить переключатель адаптера, попробовать другую карту |
 | `eth0` отсутствует, `No such device` | служба `hwdrivers` не стартовала (`needs ... service 'dev'`), модуль `macb` не загружен | проверить `rc-service hwdrivers`, загрузить `modprobe macb` |
@@ -323,16 +324,14 @@ rc-update add local default
 запущенной службой и слушающим сокетом; вход с другого узла выполняется
 вручную.
 
-`fw_printenv` читает две копии окружения по 128 Кб: `/dev/mtd3 0x0 0x20000`
-и `/dev/mtd3 0x20000 0x20000`. U-Boot 2016.03 хранит номер копии в байте
-flags и выбирает более новую. Конфиг сверен с `files/etc/fw_env.config`
-проекта `sdr_fm_receiver_zynq_7010`; на плате чтение проверяется первым
-запуском.
+Mainline U-Boot 2026.10 собран с `CONFIG_ENV_IS_NOWHERE`: окружение
+в NAND не хранится, `bootcmd` и `bootargs` встроены в образ. Раздел
+`uboot_env` остаётся в таблице разделов и не используется.
 
 ## 13. Источники
 
 - `00_repo/scripts/10_run_diag.sh` — скрипт проверки.
-- `00_repo/scripts/06_build_rootfs.sh` — установка скрипта, `/etc/fw_env.config`,
+- `00_repo/scripts/06_build_rootfs.sh` — установка скрипта,
   времени/NTP, `/etc/nanorc` и `/etc/profile.d/prof.sh`.
 - `00_repo/scripts/06_packages.env` — состав пакетов образа.
 - `00_repo/scripts/06_apk_repositories.txt` — `/etc/apk/repositories` образа.
@@ -340,8 +339,8 @@ flags и выбирает более новую. Конфиг сверен с `f
 - `00_repo/scripts/05_qemu_smoke.sh` — проверка образа перед выпуском.
 - `00_repo/scripts/08_uenv.txt` — аргументы загрузки `fit.itb` и корня.
 - `00_repo/sources_ro/dts/zynq-s9.dts` — разделы NAND.
-- `00_repo/sources_ro/bootloader/author/uboot_env.bin` — окружение U-Boot
-  для загрузки с SD.
+- `00_repo/sources_ro/bootloader/mainline/` — mainline U-Boot 2026.10
+  (SPL, U-Boot для SD и NAND) из `zevs44/sdr_fm_receiver_zynq_7010`.
 - [05_board_peripherals_ru.md, раздел «Определение карты и защита от записи»](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/blob/main/docs/05_board_peripherals_ru.md#%D0%BE%D0%BF%D1%80%D0%B5%D0%B4%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA%D0%B0%D1%80%D1%82%D1%8B-%D0%B8-%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D0%B0-%D0%BE%D1%82-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B8)
   — MIO46, MIO50, `ro = 0` на исправной плате.
 - [04_board_check_ru.md](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/blob/main/docs/04_board_check_ru.md)

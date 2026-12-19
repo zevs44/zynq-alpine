@@ -21,17 +21,27 @@ NAND платы, чтобы плата загружалась без карты.
 
 ## 2. Схема загрузки из NAND
 
-- Корень — UBIFS-том `rootfs` на разделе `rootfs` (mtd5): `ubi.mtd=5
-  root=ubi0:rootfs rootfstype=ubifs rootwait`; UBI и UBIFS встроены
-  в собственное ядро (`=y`), initramfs для NAND не нужен.
+- Корень — UBIFS-том `rootfs` на разделе `rootfs` (mtd5). UBI и UBIFS
+  встроены в собственное ядро (`=y`), initramfs для NAND не нужен.
 - Ядро — `fit.nand.itb` (ядро и DTB без initramfs) в разделе `kernel`
   (10 Мб): `07_build_fit.sh` собирает его рядом с `fit.itb`.
-- Загрузчик — `uboot.bin` пары `author` (Bitmain U-Boot 2016.03): он
-  читает окружение из `uboot_env`; `uboot_env_nand.bin` задаёт `bootcmd`
-  с `nand read kernel; bootm` и `bootargs` для UBIFS.
-- SPL (`boot.bin`) — mainline: он печатает `Trying to boot from NAND`
-  и поддерживает NAND с on-die ECC.
+- Загрузчик — mainline U-Boot 2026.10 (`uboot.bin`, копия `u-boot.img`).
+  Он собран с `CONFIG_ENV_IS_NOWHERE`: окружение в NAND не хранится,
+  `bootcmd` и `bootargs` встроены в образ. Пара собрана и проверена на плате
+  в проекте
+  [sdr_fm_receiver_zynq_7010](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/tree/main/bootloader/mainline)
+  05.12.2026: загрузка с карты и из NAND.
+- SPL (`boot.bin`) — тот же mainline U-Boot 2026.10 с драйверами MMC/FAT
+  и NAND; один SPL обслуживает обе загрузки.
+- Встроенный `bootcmd` сначала пробует прочитать `uEnv.txt` с карты.
+  Без карты он задаёт `bootargs` с корнем UBIFS (`ubi.mtd=5`,
+  `root=ubi0:rootfs`, `rootfstype=ubifs`, `rootwait`), читает раздел `kernel`
+  и загружает FIT через `bootm`.
+- Раздел `uboot_env` не используется и не пишется: окружение загрузчика
+  не хранится.
 - Битстрим FPGA не пишется: PL для Alpine не используется (решение Q3).
+  Встроенный `bootcmd` mainline читает раздел `fpga`; при пустом разделе
+  команда не загружает PL, и загрузка продолжается с `fit.nand.itb`.
 
 ## 3. Файлы на SD-карте
 
@@ -40,10 +50,11 @@ NAND платы, чтобы плата загружалась без карты.
 
 | Файл | Назначение | Раздел NAND |
 |---|---|---|
-| `boot.bin` | SPL с NAND-драйвером | `boot` |
-| `uboot.bin` | U-Boot 2016.03 для NAND | `uboot` |
-| `uboot_env_nand.bin` | окружение NAND-загрузчика | `uboot_env` |
-| `fit.nand.itb` | FIT ядра и DTB | `kernel` |
+| `boot.bin` | SPL mainline U-Boot 2026.10 | `boot` |
+| `uboot.bin` | mainline U-Boot 2026.10 (копия `u-boot.img`) | `uboot` |
+| `fit.nand.itb` | FIT ядра и DTB без initramfs | `kernel` |
+
+Окружение загрузчика на карту и в NAND не кладётся.
 
 ## 4. Скрипт установки
 
@@ -57,14 +68,15 @@ nand_install             # запись после ввода слова INSTALL
 метки, только для восстановления).
 
 Защиты: права root; отказ при загрузке из NAND; наличие всех разделов
-`/proc/mtd`; сигнатуры файлов; размер каждого файла против раздела;
-оценка размера корня против раздела `rootfs`; свежая метка `--dry-run`
-(10 минут); подтверждение словом `INSTALL`; блокировка `flock`; запись
-чтением с проверкой `nanddump` + `cmp`. Журнал — `/tmp/nand_install.log`.
+`/proc/mtd`; сигнатуры файлов; строка драйвера NAND `Micron on-die ECC`
+в SPL; размер каждого файла против раздела; оценка размера корня против
+раздела `rootfs`; свежая метка `--dry-run` (10 минут); подтверждение словом
+`INSTALL`; блокировка `flock`; запись с проверкой чтением `nanddump` + `cmp`.
+Журнал — `/tmp/nand_install.log`.
 
-Состав сервисов и пакетов: нужны `mtd-utils`, `mtd-utils-ubi`,
-`nand-utils` (`flash_erase`, `nandwrite`, `nanddump`), они в
-`06_packages.env`.
+Для записи нужны пакеты `mtd-utils`, `mtd-utils-flash`, `mtd-utils-nand`,
+`mtd-utils-ubi` (`flash_erase`, `nandwrite`, `nanddump`, `ubiformat`,
+`ubiattach`, `ubimkvol`), они в `06_packages.env`.
 
 ## 5. Порядок установки
 
@@ -90,12 +102,15 @@ nand_install             # запись после ввода слова INSTALL
 | `cannot mount /dev/mmcblk0p1` | FAT-раздел не распознан | проверить `blkid`, `modprobe vfat` |
 | `missing file ... on the SD card` | образ старой сборки | собрать образ с новыми файлами FAT |
 | `fit.nand.itb is larger than partition` | в FIT попал initramfs | пересобрать `07_build_fit.sh` |
+| `boot.bin has no NAND driver` | на карте старый SPL | перезаписать карту образом с mainline U-Boot |
 | `verify ... content differs` | плохой блок NAND | повторить установку, проверить `dmesg` |
-| после NAND нет консоли | не тот `uboot.bin` или окружение | загрузиться с SD, переустановить |
+| после NAND нет консоли | не записан `uboot.bin` или не тот файл в `boot` | загрузиться с SD, переустановить |
 
 ## 8. Граница проверки
 
 Проверено: скрипт собран в образ, синтаксис проверен, статические
 проверки проекта проходят; `fit.nand.itb` собирается и проверяется
-`09_verify_sd_image.sh`. Не проверено: запись в NAND и загрузка без
-карты на реальной плате — следующий шаг приёмки.
+`09_verify_sd_image.sh`; пара mainline U-Boot проверена в проекте-источнике
+на плате 05.12.2026 (загрузка с SD и из NAND). Не проверено: запись в NAND
+и загрузка без карты из этого проекта на реальной плате — следующий шаг
+приёмки.

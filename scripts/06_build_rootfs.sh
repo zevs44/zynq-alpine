@@ -223,12 +223,6 @@ mkdir -p "$ROOTFS/etc/profile.d"
 cp "$SCRIPT_DIR/06_overlay/etc/nanorc" "$ROOTFS/etc/nanorc"
 cp "$SCRIPT_DIR/06_overlay/etc/profile.d/prof.sh" "$ROOTFS/etc/profile.d/prof.sh"
 chmod 0644 "$ROOTFS/etc/nanorc" "$ROOTFS/etc/profile.d/prof.sh"
-cat > "$ROOTFS/etc/fw_env.config" <<'EOF'
-# U-Boot environment in NAND: two 128 KB copies in uboot_env (mtd3).
-# U-Boot 2016.03 keeps a copy number in the flags byte and picks the newer one.
-/dev/mtd3 0x0 0x20000
-/dev/mtd3 0x20000 0x20000
-EOF
 
 echo "building initramfs"
 mkdir -p "$ROOTFS/boot" "$ROOTFS/etc/mkinitfs"
