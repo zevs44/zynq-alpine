@@ -192,6 +192,20 @@ fi
 run_chroot rc-update add networking default
 run_chroot rc-update add dropbear default
 
+# Time: Europe/Moscow (MSK-3), NTP servers set explicitly, no DHCP time.
+ln -sf /usr/share/zoneinfo/Europe/Moscow "$ROOTFS/etc/localtime"
+printf '%s\n' "Europe/Moscow" > "$ROOTFS/etc/timezone"
+mkdir -p "$ROOTFS/etc/chrony"
+cat > "$ROOTFS/etc/chrony/chrony.conf" <<'EOF'
+# NTP servers are set explicitly; DHCP-provided time servers are not used.
+server 0.ru.pool.ntp.org iburst
+server 1.ru.pool.ntp.org iburst
+server 0.europe.pool.ntp.org iburst
+driftfile /var/lib/chrony/drift
+makestep 1.0 3
+EOF
+run_chroot rc-update add chronyd default
+
 echo "installing board diagnostics"
 mkdir -p "$ROOTFS/myscripts"
 cp "$SCRIPT_DIR/10_run_diag.sh" "$ROOTFS/myscripts/run_diag_boot.sh"

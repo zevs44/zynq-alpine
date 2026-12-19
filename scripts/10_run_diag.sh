@@ -584,7 +584,30 @@ show "processes" ps
 fi
 
 section "8. Time"
-show "date" date -u
+show "date" date
+show "date (UTC)" date -u
+if [ -f /etc/timezone ]; then
+  show "timezone" cat /etc/timezone
+  pass "timezone is set"
+else
+  skip "timezone is not set"
+fi
+year=$(date +%Y)
+if [ "$year" -ge 2025 ]; then
+  pass "system clock is plausible (year $year)"
+else
+  fail "system clock is not synchronized (year $year)"
+fi
+if have chronyc; then
+  show "chrony tracking" chronyc tracking
+  if chronyc tracking 2>/dev/null | grep -qi "Leap status.*Normal"; then
+    pass "NTP is synchronized"
+  else
+    fail "NTP is not synchronized"
+  fi
+else
+  skip "chrony is not installed"
+fi
 if have hwclock; then
   show "hardware clock" hwclock -r
 else
