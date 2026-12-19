@@ -53,10 +53,20 @@ run_chroot() {
 
 cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
 
-echo "installing packages"
+echo "updating apk index"
 run_chroot /sbin/apk update --no-progress
-run_chroot /sbin/apk add --no-progress \
-  openrc dropbear ifupdown-ng e2fsprogs mtd-utils mtd-utils-ubi mkinitfs u-boot-tools
+
+echo "checking package availability"
+for pkg in $ROOTFS_PACKAGES; do
+  found="$(run_chroot /sbin/apk search -x "$pkg" 2>/dev/null || true)"
+  if [ -z "$found" ]; then
+    die "package $pkg is not available in the configured apk repositories"
+  fi
+done
+
+echo "installing packages"
+# shellcheck disable=SC2086
+run_chroot /sbin/apk add --no-progress $ROOTFS_PACKAGES
 
 echo "installing kernel modules"
 mkdir -p "$ROOTFS/lib/modules" "$ROOTFS/usr/share/kernel/lts"
@@ -111,6 +121,7 @@ cat > "$ROOTFS/etc/init.d/antminer-mac" <<'EOF'
 description="Stable locally administered MAC for eth0"
 depend() {
   need modules
+  after root
   before networking
 }
 start() {
