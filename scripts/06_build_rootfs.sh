@@ -25,6 +25,23 @@ die() {
   exit 1
 }
 
+# Transient mirror errors ("Host is unreachable") must not fail the build.
+retry_cmd() {
+  attempts=3
+  n=1
+  while [ "$n" -le "$attempts" ]; do
+    if "$@"; then
+      return 0
+    fi
+    if [ "$n" -eq "$attempts" ]; then
+      return 1
+    fi
+    echo "command failed (attempt ${n}/${attempts}); retrying"
+    n=$((n + 1))
+    sleep 5
+  done
+}
+
 [ -f "$MINIROOTFS" ] || die "missing ${MINIROOTFS}"
 [ -d "$ROOT/build/kernel" ] || die "missing build/kernel"
 
@@ -57,7 +74,7 @@ run_chroot() {
 cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
 
 echo "updating apk index"
-run_chroot /sbin/apk update --no-progress
+retry_cmd run_chroot /sbin/apk update --no-progress || die "apk update failed after retries"
 
 echo "checking package availability"
 for pkg in $ROOTFS_PACKAGES; do
@@ -69,7 +86,7 @@ done
 
 echo "installing packages"
 # shellcheck disable=SC2086
-run_chroot /sbin/apk add --no-progress $ROOTFS_PACKAGES
+retry_cmd run_chroot /sbin/apk add --no-progress $ROOTFS_PACKAGES || die "apk add failed after retries"
 
 echo "installing kernel modules"
 mkdir -p "$ROOTFS/lib/modules" "$ROOTFS/usr/share/kernel/lts"
