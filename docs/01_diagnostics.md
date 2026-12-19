@@ -355,7 +355,7 @@ Mainline U-Boot 2026.10 собран с `CONFIG_ENV_IS_NOWHERE`: окружен�
 в запись, разделы NAND, вход `root`, сеть (`ping`, `apk update` после
 синхронизации времени), `Europe/Moscow`, `nano`/`mc`, зеркала из
 `06_apk_repositories.txt`; журналы — `logs/20261219_e02220b_sd_boot.log`
-и `logs/20261219_34430a3_sd_boot.log`, разбор — `01_docs/06_sd_boot_log.md`.
+и `logs/20261219_34430a3_sd_boot.log`, разбор — `01_docs/21_sd_boot_log.md`.
 Подтверждено: до синхронизации времени `apk update` даёт `TLS: server
 certificate not trusted`, после `chronyd` — проходит без предупреждений;
 DHCP-лиз получен в фоне (`192.168.10.75/24`, шлюз/DNS `192.168.10.1`).
