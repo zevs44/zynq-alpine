@@ -289,6 +289,8 @@ nand read 0x2000000 0x780000 0xa00000; bootm 0x2000000
 | `NAND driver module is not loaded` на NAND-загрузке | драйвер встроен в ядро, а не модуль | при наличии `/proc/mtd` печатается `PASS: NAND driver is built into the kernel` |
 | `apk update failed` на NAND-загрузке при рабочем DNS и верном времени | причина не установлена: в журнал писалась только строка `apk update failed`, вывод ушёл в файл на плате | одна повторная попытка; при отказе в консоль печатаются последние 15 строк вывода |
 | `chronyc tracking` в SD-загрузке — ошибка | особенности платы (`/dev/urandom`) | остаётся предупреждением; на NAND `chronyc` сработал |
+| PuTTY SSH: `server refused to start shell/command` | на NAND без initramfs `/dev/pts` не смонтирован: dropbear не может открыть псевдотерминал | `pseudofs` монтирует `/dev/pts`; клиенту нужен режим с PTY (по умолчанию) |
+| на плате нет команды `ssh` | `openssh-client` не входил в `packages.env` | пакет добавлен в `packages.env` (`ssh`, `scp`, `sftp`) |
 
 ## 7. Источники
 

@@ -325,6 +325,8 @@ rc-update add local default
 | `chronyc tracking`: `Segmentation fault`, `Could not open /dev/urandom` | инструмент `chronyc` не работает на плате | диагностика считает это предупреждением; синхронизацию подтверждает `date` и проверка года |
 | `antminer-mac`: `Read-only file system`, случайный MAC | служба стартовала до перемонтирования корня: `after root` не упорядочивает службы разных runlevel | в `depend()` стоит `need modules root`; проверка — `постоянный MAC eth0 равен /etc/antminer-mac` |
 | `/sys is not mounted`, `device tree model is missing` | загрузка без initramfs: OpenRC не монтирует `/sys` | служба `pseudofs` в `sysinit` (`build_rootfs.sh`); `/proc/device-tree` — ссылка на `/sys/firmware/devicetree/base` |
+| PuTTY SSH: `server refused to start shell/command` | без initramfs не смонтирован `/dev/pts`: dropbear не открывает псевдотерминал | та же служба `pseudofs` монтирует `/dev/pts`; проверка — `grep /dev/pts /proc/mounts` |
+| `ssh: not found` на плате | `openssh-client` не входил в образ | пакет добавлен в `packages.env` (`ssh`, `scp`, `sftp`) |
 | `SD card is not detected` при `boot source: nand` | в старом скрипте проверка карты всегда давала `FAIL` | обновлённый скрипт определяет `boot source` и даёт `SKIP` без карты |
 | `apk update failed` | в журнал писалась только строка отказа | обновлённый скрипт повторяет попытку и печатает последние 15 строк вывода `apk update` |
 | Нет `mc`, `nano`, `less` | пакеты не входили в образ | добавлены в `packages.env` |
@@ -385,4 +387,8 @@ FIT, корень `ubi0:rootfs` в записи, DHCP `192.168.10.25/24`, `chron
 перемонтирования корня.
 Не проверено: исправления `pseudofs`, `need modules root` и обновлённого
 `run_diag.sh` — нужна пересборка `010` и повторный запуск на плате;
-причина отказа `apk update` на NAND-загрузке.
+причина отказа `apk update` на NAND-загрузке. Владелец сообщил 19.12.2026:
+на плате нет команды `ssh`, PuTTY по SSH сбрасывает сеанс с
+`server refused to start shell/command` (без `/dev/pts`); исправлено
+в `pseudofs` и `packages.env` (`openssh-client`) — проверяется новой
+сборкой.

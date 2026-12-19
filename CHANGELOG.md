@@ -33,6 +33,7 @@ mainline U-Boot из проекта `zevs44/sdr_fm_receiver_zynq_7010`. Уста
 - Образ SD-карты `sdcard-alpine-*`: FAT-раздел загрузчика, корень ext4, FIT с ядром, DTB и initramfs
 - Установщик NAND `/usr/sbin/nand_install`: запись блоком 128 Кб с внутрикристальным ECC, две копии U-Boot, проверка чтением `nanddump` + `cmp`
 - Загрузка из NAND без карты: FIT без initramfs, корень `ubi0:rootfs` в записи
+- Клиент `ssh` (`openssh-client`) в образе; SSH через `dropbear` работает с SD и с NAND
 - Пакет ядра `kernel-custom`, собранный из официального APKBUILD `linux-lts` с дельта-конфигурацией платы
 - Диагностический скрипт платы: вердикты PASS, FAIL и SKIP, итог `TOTAL` и строка `RESULT`
 - Конвейеры: сборка Продукта, сборка Компонента ядра, повторные проверки, очистка прогонов и артефактов, выбор раннера
