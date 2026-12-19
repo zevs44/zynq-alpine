@@ -359,6 +359,8 @@ flags и выбирает более новую. Конфиг сверен с `f
 `06_apk_repositories.txt`; журналы — `logs/20261219_e02220b_sd_boot.log`
 и `logs/20261219_34430a3_sd_boot.log`, разбор — `01_docs/06_sd_boot_log.md`.
 Подтверждено: до синхронизации времени `apk update` даёт `TLS: server
-certificate not trusted`, после `chronyd` — проходит без предупреждений.
-Не проверено: получение DHCP-лиза (Q65), `chronyc tracking` (завершается ошибкой на плате), служба `antminer-mac` после переноса в `default`, установка
-в NAND и загрузка без SD-карты.
+certificate not trusted`, после `chronyd` — проходит без предупреждений;
+DHCP-лиз получен в фоне (`192.168.10.75/24`, шлюз/DNS `192.168.10.1`).
+Не проверено: `chronyc tracking` (завершается ошибкой на плате), служба
+`antminer-mac` после переноса в `default`, установка в NAND и загрузка
+без SD-карты.
