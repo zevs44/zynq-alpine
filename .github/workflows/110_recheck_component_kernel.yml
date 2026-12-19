@@ -66,7 +66,7 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           # BL-018: success marker — "Linux version <release>"; a root-mount
           # panic is expected because no rootfs is attached.
-          timeout 180 sh scripts/21_qemu_kernel_smoke.sh \
+          timeout 180 sh scripts/qemu_kernel_smoke.sh \
             build/component tmp/qemu-kernel.log
 
       - name: 1.5 upload report

@@ -2,9 +2,9 @@ name: 272 watch upstream
 run-name: 272 watch upstream · daily
 
 # Фоновая задача (WF-005, RT-013, RT-014): слежение за исходниками ядра.
-# Сверяет закреплённые в scripts/03_kernel.env версии с upstream: пакет
-# linux-lts в aports ветки Alpine из 01_sources.env и патчи ветки Linux
-# из 03_kernel.env на kernel.org. Расписание — раз в сутки; ручной запуск —
+# Сверяет закреплённые в scripts/kernel.env версии с upstream: пакет
+# linux-lts в aports ветки Alpine из sources.env и патчи ветки Linux
+# из kernel.env на kernel.org. Расписание — раз в сутки; ручной запуск —
 # workflow_dispatch. Найденное обновление — Issue и сводка прогона;
 # падение и пропуск запуска по расписанию сообщаются (RT-014).
 
@@ -38,7 +38,7 @@ jobs:
           set -euo pipefail
           mkdir -p tmp
           code=0
-          sh scripts/25_watch_upstream.sh . > tmp/watch-upstream.txt || code=$?
+          sh scripts/watch_upstream.sh . > tmp/watch-upstream.txt || code=$?
           {
             echo "### Проверка исходников ядра"
             echo

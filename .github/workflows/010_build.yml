@@ -44,7 +44,7 @@ jobs:
           set -euo pipefail
           mkdir -p tmp
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          . scripts/01_tooling.env
+          . scripts/tooling.env
           archive="shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
           curl -fsSL --retry 3 -o "/tmp/${archive}" \
             "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/${archive}"
@@ -55,7 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          . scripts/01_tooling.env
+          . scripts/tooling.env
           archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
           curl -fsSL --retry 3 -o "/tmp/${archive}" \
             "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
@@ -124,8 +124,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          . scripts/01_sources.env
-          . scripts/08_image.env
+          . scripts/sources.env
+          . scripts/image.env
           mkdir -p tmp/component
           gh release download "$COMPONENT_TAG" --repo "$GITHUB_REPOSITORY" \
             --pattern component-ref.txt -D tmp/component
@@ -170,7 +170,7 @@ jobs:
           set -euo pipefail
           mkdir -p tmp
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          sh scripts/01_fetch_sources.sh
+          sh scripts/fetch_sources.sh
 
       - name: 2.5 build dtb
         # DTS changes (for example disable-wp) do not require a kernel rebuild.
@@ -179,10 +179,10 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sudo apt-get update -qq
           sudo apt-get install -y -qq device-tree-compiler
-          node scripts/02_prepare_dts.mjs .
+          node scripts/prepare_dts.mjs .
           dtc -I dts -O dtb -o build/dts/zynq_antminer_s9.dtb \
             build/dts/zynq_antminer_s9.dts
-          sh scripts/02_verify_dtb.sh build/dts/zynq_antminer_s9.dtb
+          sh scripts/verify_dtb.sh build/dts/zynq_antminer_s9.dtb
 
       - name: 2.6 prepare armv7 emulation
         run: |
@@ -238,9 +238,9 @@ jobs:
           qemu_bin="${QEMU_BIN:-$(command -v qemu-arm-static || command -v qemu-arm)}"
           test -x "$qemu_bin"
           if [ "${PROOT_NO_SECCOMP:-0}" = "1" ]; then
-            sudo env PROOT=1 PROOT_NO_SECCOMP=1 QEMU="$qemu_bin" sh scripts/06_build_rootfs.sh .
+            sudo env PROOT=1 PROOT_NO_SECCOMP=1 QEMU="$qemu_bin" sh scripts/build_rootfs.sh .
           else
-            sudo env PROOT=1 QEMU="$qemu_bin" sh scripts/06_build_rootfs.sh .
+            sudo env PROOT=1 QEMU="$qemu_bin" sh scripts/build_rootfs.sh .
           fi
           # BL-021: files created under sudo are chowned for host steps.
           sudo chown -R "$(id -u):$(id -g)" build/rootfs
@@ -251,20 +251,20 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sudo apt-get update -qq
           sudo apt-get install -y -qq u-boot-tools
-          sh scripts/07_build_fit.sh .
+          sh scripts/build_fit.sh .
 
       - name: 2.9 build sd image
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sudo apt-get install -y -qq dosfstools mtools e2fsprogs fdisk
-          sh scripts/08_build_sd_image.sh .
+          sh scripts/build_sd_image.sh .
 
       - name: 2.10 verify sd image
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          sh scripts/09_verify_sd_image.sh .
+          sh scripts/verify_sd_image.sh .
 
       - name: 2.11 qemu smoke
         run: |
@@ -272,7 +272,7 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           sudo apt-get install -y -qq qemu-user
           # BL-018: success marker — "RESULT: PASS" in build/qemu/board-diag-qemu.log.
-          timeout 300 sh scripts/05_qemu_smoke.sh .
+          timeout 300 sh scripts/qemu_smoke.sh .
 
       - name: 2.12 pack image
         run: |

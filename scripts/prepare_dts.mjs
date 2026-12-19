@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 02_prepare_dts.mjs — build the board DTS for the clean Alpine project.
+ * prepare_dts.mjs — build the board DTS for the clean Alpine project.
  *
  * Input:  sources_ro/dts/zynq-s9.dts (reference, read-only)
  * Output: build/dts/zynq_antminer_s9.dts

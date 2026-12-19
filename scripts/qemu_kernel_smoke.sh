@@ -1,7 +1,7 @@
 #!/bin/sh
-# 21_qemu_kernel_smoke.sh — launch the built kernel in qemu-system-arm (BL-018).
+# qemu_kernel_smoke.sh — launch the built kernel in qemu-system-arm (BL-018).
 #
-# Usage: scripts/21_qemu_kernel_smoke.sh <kernel-dir> [log]
+# Usage: scripts/qemu_kernel_smoke.sh <kernel-dir> [log]
 #   <kernel-dir> holds zImage and zynq_antminer_s9.dtb.
 #   [log] defaults to tmp/qemu-kernel.log.
 #
@@ -15,7 +15,7 @@
 
 set -eu
 
-DIR="${1:?usage: 21_qemu_kernel_smoke.sh <kernel-dir> [log]}"
+DIR="${1:?usage: qemu_kernel_smoke.sh <kernel-dir> [log]}"
 LOG="${2:-tmp/qemu-kernel.log}"
 
 [ -f "$DIR/zImage" ] || { echo "ERROR: $DIR/zImage is missing" >&2; exit 1; }

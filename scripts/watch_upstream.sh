@@ -1,18 +1,18 @@
 #!/bin/sh
-# 25_watch_upstream.sh — сверяет закреплённые исходники ядра с upstream.
+# watch_upstream.sh — сверяет закреплённые исходники ядра с upstream.
 #
-# Usage: scripts/25_watch_upstream.sh [project_root]
-# Inputs: scripts/01_sources.env и scripts/03_kernel.env через 00_env.sh.
+# Usage: scripts/watch_upstream.sh [project_root]
+# Inputs: scripts/sources.env и scripts/kernel.env через env.sh.
 # Checks: пакет linux-lts в aports ветки Alpine <ветка>-stable и патчи
-#         Linux <major>.<minor>.y на kernel.org против пинов 03_kernel.env.
+#         Linux <major>.<minor>.y на kernel.org против пинов kernel.env.
 # Exit codes: 0 — пины актуальны, 10 — есть новая версия, 1 — ошибка.
 # Messages are printed in English (WC-006); comments stay in the project language.
 
 set -eu
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-# shellcheck source=00_env.sh
-. "$SCRIPT_DIR/00_env.sh"
+# shellcheck source=env.sh
+. "$SCRIPT_DIR/env.sh"
 
 ROOT="${1:-.}"
 ROOT="$(CDPATH='' cd -- "$ROOT" && pwd)"
@@ -24,10 +24,10 @@ die() {
   exit 1
 }
 
-# 03_kernel.env подключает 00_env.sh (BL-016).
+# kernel.env подключает env.sh (BL-016).
 alpine_pinned="$KERNEL_PACKAGE_VERSION"
 
-# Ветка aports того же выпуска Alpine задана в 01_sources.env.
+# Ветка aports того же выпуска Alpine задана в sources.env.
 apkbuild_url="https://raw.githubusercontent.com/alpinelinux/aports/${ALPINE_APORTS_BRANCH}/main/${KERNEL_PACKAGE}/APKBUILD"
 curl -fsSL --retry 3 -o "$WORK/APKBUILD" "$apkbuild_url" || die "cannot fetch $apkbuild_url"
 pkgver="$(sed -n 's/^pkgver=//p' "$WORK/APKBUILD" | head -n 1)"

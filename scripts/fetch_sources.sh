@@ -1,17 +1,17 @@
 #!/bin/sh
-# 01_fetch_sources.sh — download pinned Alpine inputs and verify checksums.
+# fetch_sources.sh — download pinned Alpine inputs and verify checksums.
 #
-# Usage: scripts/01_fetch_sources.sh [output_dir]
+# Usage: scripts/fetch_sources.sh [output_dir]
 # Default output: sources_ro/alpine/
 #
-# Versions, URLs and checksums live in 01_sources.env (BL-014).
+# Versions, URLs and checksums live in sources.env (BL-014).
 # Messages are printed in English (WC-006); comments stay in the project language.
 
 set -eu
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-# shellcheck source=00_env.sh
-. "$SCRIPT_DIR/00_env.sh"
+# shellcheck source=env.sh
+. "$SCRIPT_DIR/env.sh"
 
 OUT_DIR="${1:-${SCRIPT_DIR}/../sources_ro/alpine}"
 

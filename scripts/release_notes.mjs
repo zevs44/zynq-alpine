@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * 24_release_notes.mjs — тело заметок к выпуску для конвейера 051 release.
+ * release_notes.mjs — тело заметок к выпуску для конвейера 051 release.
  *
  * Вход:  CHANGELOG.md (раздел версии), файл образа и его контрольная сумма.
  * Выход: тело релиза в stdout — раздел заметок, где маркер
  *        `<!-- release-artifacts -->` заменён данными артефакта, и строка
  *        `Source-Run` до публикации (RN-004, RL-003, RT-012).
  *
- *   node scripts/24_release_notes.mjs . v1.0.0 <номер прогона> <файл образа>
+ *   node scripts/release_notes.mjs . v1.0.0 <номер прогона> <файл образа>
  *
  * Проверка контрольной суммы: значение пересчитывается по файлу и сверяется
  * с файлом `.sha256` (RL-003). Сообщения об ошибках печатаются на английском
@@ -61,7 +61,7 @@ function versionBody(lines, tag) {
 
 const [rootArg, tag, runId, imageArg] = process.argv.slice(2);
 if (!rootArg || !tag || !runId || !imageArg) {
-  fail("usage: node scripts/24_release_notes.mjs <root> <tag> <run-id> <image>");
+  fail("usage: node scripts/release_notes.mjs <root> <tag> <run-id> <image>");
 }
 const root = path.resolve(rootArg);
 const image = path.resolve(imageArg);

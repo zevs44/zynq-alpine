@@ -1,7 +1,7 @@
 #!/bin/sh
-# 20_build_kernel.sh — cross-build a reduced Alpine linux-lts kernel for the board.
+# build_kernel.sh — cross-build a reduced Alpine linux-lts kernel for the board.
 #
-# Usage: scripts/20_build_kernel.sh [project_root]
+# Usage: scripts/build_kernel.sh [project_root]
 # Inputs: pinned kernel source/config, build/dts/zynq_antminer_s9.dtb.
 # Outputs: build/kernel-custom/.
 #
@@ -13,8 +13,8 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-# shellcheck source=00_env.sh
-. "$SCRIPT_DIR/00_env.sh"
+# shellcheck source=env.sh
+. "$SCRIPT_DIR/env.sh"
 
 ROOT="${1:-.}"
 ROOT="$(CDPATH='' cd -- "$ROOT" && pwd)"

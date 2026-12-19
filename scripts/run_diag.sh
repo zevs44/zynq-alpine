@@ -1,6 +1,6 @@
 #!/bin/sh
-# 10_run_diag.sh — диагностика платы от передачи управления U-Boot до служб Alpine.
-# Исходник копируется в образ как /myscripts/run_diag_boot.sh (06_build_rootfs.sh).
+# run_diag.sh — диагностика платы от передачи управления U-Boot до служб Alpine.
+# Исходник копируется в образ как /myscripts/run_diag_boot.sh (build_rootfs.sh).
 # Запуск на плате: sh /myscripts/run_diag_boot.sh [--no-network] [--quick]
 # Вывод: консоль UART и /var/log/board-diag-<ГГГГММДД>-<ЧЧММСС>.log.
 # Сообщения печатаются по-английски (WC-006); комментарии — на языке проекта.
@@ -10,6 +10,9 @@ set -u
 NETWORK=1
 QUICK=0
 QEMU=0
+BOOT_SRC=unknown
+ROOT_LINE=""
+DT_DIR=""
 
 usage() {
   printf '%s\n' "Usage: run_diag_boot.sh [--no-network] [--quick] [--qemu]"
@@ -158,6 +161,13 @@ say "started: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 say "log: $LOG"
 if [ "$QEMU" -eq 1 ]; then
   say "mode: qemu image check; board checks are skipped"
+else
+  ROOT_LINE=$(awk '$2 == "/" { print; exit }' /proc/mounts)
+  case "$ROOT_LINE" in
+    *mmcblk0p2*) BOOT_SRC=sd ;;
+    *ubi0:rootfs*|*ubifs*) BOOT_SRC=nand ;;
+  esac
+  say "boot source: $BOOT_SRC"
 fi
 if [ "$(id -u)" -ne 0 ]; then
   warn "not running as root; privileged checks are skipped"
@@ -168,6 +178,18 @@ show "uname" uname -a
 show "os-release" cat /etc/os-release
 show "hostname" hostname
 show "uptime" cat /proc/uptime
+if [ "$QEMU" -eq 0 ]; then
+  if grep -qs " /sys " /proc/mounts; then
+    pass "/sys is mounted"
+  else
+    fail "/sys is not mounted"
+  fi
+  if grep -qs " /dev/pts " /proc/mounts; then
+    pass "/dev/pts is mounted"
+  else
+    warn "/dev/pts is not mounted (SSH pty may fail)"
+  fi
+fi
 if [ "$QEMU" -eq 1 ]; then
   if have apk; then
     pass "apk is present"
@@ -191,20 +213,39 @@ if grep -q "console=ttyPS0" /proc/cmdline; then
 else
   warn "console=ttyPS0 is not in the kernel command line"
 fi
-if grep -q "root=/dev/mmcblk0p2" /proc/cmdline; then
-  pass "kernel command line points to the SD root"
-else
-  warn "kernel command line does not point to /dev/mmcblk0p2"
-fi
+case "$BOOT_SRC" in
+  sd)
+    if grep -q "root=/dev/mmcblk0p2" /proc/cmdline; then
+      pass "kernel command line points to the SD root"
+    else
+      warn "kernel command line does not point to /dev/mmcblk0p2"
+    fi
+    ;;
+  nand)
+    if grep -q "ubi.mtd=5" /proc/cmdline && grep -q "root=ubi0:rootfs" /proc/cmdline; then
+      pass "kernel command line points to the NAND root (ubi0:rootfs)"
+    else
+      warn "kernel command line does not point to the NAND root (ubi.mtd=5 root=ubi0:rootfs)"
+    fi
+    ;;
+  *)
+    warn "root medium is unknown; kernel command line is not checked"
+    ;;
+esac
 
 if [ -f /proc/device-tree/model ]; then
-  say "device-tree model: $(dt_value /proc/device-tree/model)"
+  DT_DIR=/proc/device-tree
+elif [ -f /sys/firmware/devicetree/base/model ]; then
+  DT_DIR=/sys/firmware/devicetree/base
+fi
+if [ -n "$DT_DIR" ]; then
+  say "device-tree model: $(dt_value "$DT_DIR/model")"
   pass "device tree is loaded"
 else
-  fail "device tree model is missing"
+  fail "device tree model is missing (/proc/device-tree and /sys/firmware/devicetree/base)"
 fi
-if [ -f /proc/device-tree/compatible ]; then
-  compat=$(dt_value /proc/device-tree/compatible | tr '\000' ' ')
+if [ -n "$DT_DIR" ] && [ -f "$DT_DIR/compatible" ]; then
+  compat=$(dt_value "$DT_DIR/compatible" | tr '\000' ' ')
   say "device-tree compatible: $compat"
   if printf '%s' "$compat" | grep -q "xlnx,zynq-7000"; then
     pass "SoC compatible string is present"
@@ -214,8 +255,8 @@ if [ -f /proc/device-tree/compatible ]; then
 else
   warn "device-tree compatible is missing"
 fi
-if [ -f /proc/device-tree/chosen/bootargs ]; then
-  say "chosen bootargs: $(dt_value /proc/device-tree/chosen/bootargs)"
+if [ -n "$DT_DIR" ] && [ -f "$DT_DIR/chosen/bootargs" ]; then
+  say "chosen bootargs: $(dt_value "$DT_DIR/chosen/bootargs")"
 fi
 fi
 
@@ -230,13 +271,19 @@ if [ -r /proc/config.gz ]; then
 else
   skip "/proc/config.gz is not available"
 fi
-if have lsmod; then
-  show "loaded modules" lsmod
-  if lsmod | grep -qE "pl35x|nand"; then
-    pass "NAND driver module is loaded"
-  else
-    warn "NAND driver module is not loaded (expected for the stock kernel)"
+if [ -d /sys/module ]; then
+  if have lsmod; then
+    show "loaded modules" lsmod
+    if lsmod | grep -qE "pl35x|nand"; then
+      pass "NAND driver module is loaded"
+    elif [ -r /proc/mtd ]; then
+      pass "NAND driver is built into the kernel"
+    else
+      warn "NAND driver is not available"
+    fi
   fi
+else
+  skip "/sys is not mounted; loaded modules are unavailable"
 fi
 fi
 
@@ -317,37 +364,67 @@ if have blkid; then
     warn "root label ALPINE_S9 is missing"
   fi
 fi
-root_line=$(awk '$2 == "/" { print; exit }' /proc/mounts)
-say "root mount: $root_line"
-case "$root_line" in
+say "root mount: $ROOT_LINE"
+case "$ROOT_LINE" in
   *mmcblk0p2*) pass "root is mounted from the SD card" ;;
-  *) warn "root is not mounted from /dev/mmcblk0p2" ;;
+  *ubi0:rootfs*|*ubifs*) pass "root is mounted from NAND (ubi0:rootfs)" ;;
+  *) fail "root mount source is not recognized: $ROOT_LINE" ;;
 esac
 
+SD_PRESENT=0
 if [ -d /sys/block/mmcblk0 ]; then
+  SD_PRESENT=1
   pass "SD card is detected as mmcblk0"
+elif [ "$BOOT_SRC" = "nand" ]; then
+  skip "SD card is not inserted (booting from NAND)"
 else
   fail "SD card is not detected: /sys/block/mmcblk0 is missing"
 fi
-if [ -r /sys/block/mmcblk0/ro ]; then
-  ro=$(cat /sys/block/mmcblk0/ro)
-  if [ "$ro" = "0" ]; then
-    pass "SD card is writable: write protection is not connected (ro=0)"
+
+if have blkid; then
+  show "filesystem labels" blkid
+  if blkid | grep -q 'LABEL="ALPINE_BOOT"'; then
+    pass "FAT label ALPINE_BOOT is present"
+  elif [ "$SD_PRESENT" -eq 1 ]; then
+    warn "FAT label ALPINE_BOOT is missing"
   else
-    warn "SD card reports read-only: ro=$ro"
+    skip "FAT label ALPINE_BOOT is missing (no SD card)"
+  fi
+  if blkid | grep -q 'LABEL="ALPINE_S9"'; then
+    pass "root label ALPINE_S9 is present"
+  elif [ "$SD_PRESENT" -eq 1 ]; then
+    warn "root label ALPINE_S9 is missing"
+  else
+    skip "root label ALPINE_S9 is missing (no SD card)"
   fi
 fi
-if dmesg_has "Got CD GPIO"; then
-  pass "card detect GPIO is reported by the kernel"
+
+if [ "$SD_PRESENT" -eq 1 ]; then
+  if [ -r /sys/block/mmcblk0/ro ]; then
+    ro=$(cat /sys/block/mmcblk0/ro)
+    if [ "$ro" = "0" ]; then
+      pass "SD card is writable: write protection is not connected (ro=0)"
+    else
+      warn "SD card reports read-only: ro=$ro"
+    fi
+  fi
+  if dmesg_has "Got CD GPIO"; then
+    pass "card detect GPIO is reported by the kernel"
+  else
+    warn "card detect message is missing from dmesg"
+  fi
+  if dmesg_has "mmc0:.*SD"; then
+    pass "SD card is registered on mmc0"
+  else
+    warn "mmc0 registration message is missing from dmesg"
+  fi
 else
-  warn "card detect message is missing from dmesg"
+  skip "SD card interface checks are skipped: no SD card"
 fi
-if dmesg_has "mmc0:.*SD"; then
-  pass "SD card is registered on mmc0"
-else
-  warn "mmc0 registration message is missing from dmesg"
+sdhci=""
+if [ -n "$DT_DIR" ]; then
+  sdhci=$(find "$DT_DIR" -type d -name 'sdhci@e0100000' 2>/dev/null | head -n 1)
 fi
-sdhci=$(find /proc/device-tree -type d -name 'sdhci@e0100000' 2>/dev/null | head -n 1)
 if [ -n "$sdhci" ]; then
   if [ -f "$sdhci/xlnx,has-cd" ]; then
     cd_val=$(od -An -tu1 -N4 "$sdhci/xlnx,has-cd" 2>/dev/null | awk '{ print $4 }')
@@ -369,7 +446,9 @@ else
   skip "sdhci@e0100000 node is not found in the device tree"
 fi
 
-if [ "$QUICK" -eq 1 ]; then
+if [ "$SD_PRESENT" -eq 0 ]; then
+  skip "boot partition check is skipped: no SD card"
+elif [ "$QUICK" -eq 1 ]; then
   skip "boot partition check is disabled by --quick"
 elif [ ! -b /dev/mmcblk0p1 ]; then
   skip "/dev/mmcblk0p1 is missing"
@@ -432,6 +511,8 @@ elif [ -r /proc/mtd ]; then
   if have ubinfo; then
     if ubinfo -a >/dev/null 2>&1; then
       pass "UBI is attached"
+    elif [ "$BOOT_SRC" = "nand" ]; then
+      warn "ubinfo cannot read UBI although the root is UBIFS"
     else
       skip "UBI is not attached"
     fi
@@ -483,7 +564,16 @@ else
   if apk update --no-progress > "$apk_log" 2>&1; then
     pass "apk update succeeded"
   else
-    fail "apk update failed"
+    # Временный сбой зеркала или сети не должен прятать результат: одна
+    # повторная попытка, вывод при отказе печатается в консоль.
+    sleep 3
+    if apk update --no-progress >> "$apk_log" 2>&1; then
+      pass "apk update succeeded after retry"
+    else
+      fail "apk update failed"
+      say "-- apk update output (last 15 lines)"
+      say "$(tail -n 15 "$apk_log")"
+    fi
   fi
   say "apk update log: $apk_log"
   log_only "apk update output:"
@@ -536,6 +626,25 @@ if [ "$key_found" -eq 1 ]; then
   pass "dropbear host keys exist"
 else
   warn "dropbear host keys are missing"
+fi
+if rc-service antminer-mac status >/dev/null 2>&1; then
+  pass "antminer-mac is running"
+else
+  warn "antminer-mac is not running"
+fi
+if [ -s /etc/antminer-mac ]; then
+  want_mac=$(cat /etc/antminer-mac)
+  cur_mac=""
+  if [ -r /sys/class/net/eth0/address ]; then
+    cur_mac=$(cat /sys/class/net/eth0/address)
+  fi
+  if [ "$cur_mac" = "$want_mac" ]; then
+    pass "eth0 MAC is the persistent address $want_mac"
+  else
+    warn "eth0 MAC $cur_mac differs from /etc/antminer-mac $want_mac"
+  fi
+else
+  warn "/etc/antminer-mac is missing"
 fi
 if [ -r /etc/shadow ]; then
   root_hash=$(awk -F: '$1 == "root" { print $2; exit }' /etc/shadow)

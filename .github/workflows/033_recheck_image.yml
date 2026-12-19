@@ -77,7 +77,7 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          . scripts/08_image.env
+          . scripts/image.env
           dd if=build/sd.img of=tmp/fat.img bs=512 \
             skip="$FAT_START_SECTOR" count="$FAT_SECTORS" status=none
           mcopy -i tmp/fat.img ::fit.itb build/fit.itb
@@ -87,13 +87,13 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          sh scripts/09_verify_sd_image.sh .
+          sh scripts/verify_sd_image.sh .
 
       - name: 1.7 extract root filesystem
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          . scripts/08_image.env
+          . scripts/image.env
           dd if=build/sd.img of=tmp/root.img bs=512 \
             skip="$EXT4_START_SECTOR" status=none
           sudo mkdir -p tmp/mnt build/rootfs
@@ -108,7 +108,7 @@ jobs:
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           # BL-018: success marker — "RESULT: PASS" in build/qemu/board-diag-qemu.log.
-          timeout 300 sh scripts/05_qemu_smoke.sh .
+          timeout 300 sh scripts/qemu_smoke.sh .
 
       - name: 1.9 upload report
         if: always()

@@ -1,7 +1,7 @@
 #!/bin/sh
-# 06_build_rootfs.sh — build the Alpine armv7 root filesystem (runs in armv7 Alpine).
+# build_rootfs.sh — build the Alpine armv7 root filesystem (runs in armv7 Alpine).
 #
-# Usage (inside the armv7 container): scripts/06_build_rootfs.sh [project_root]
+# Usage (inside the armv7 container): scripts/build_rootfs.sh [project_root]
 # Inputs: sources_ro/alpine minirootfs and build/kernel modules.
 # Output: build/rootfs with packages, services and initramfs.
 #
@@ -10,8 +10,8 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-# shellcheck source=00_env.sh
-. "$SCRIPT_DIR/00_env.sh"
+# shellcheck source=env.sh
+. "$SCRIPT_DIR/env.sh"
 
 ROOT="${1:-.}"
 MINIROOTFS="$ROOT/sources_ro/alpine/${ALPINE_MINIROOTFS}"
@@ -51,7 +51,7 @@ tar -xzf "$MINIROOTFS" -C "$ROOTFS"
 ROOTFS_ABS="$(cd "$ROOTFS" && pwd)"
 
 # AL-002/AL-003: repositories come from the project file, same branch.
-cp "$SCRIPT_DIR/06_apk_repositories.txt" "$ROOTFS/etc/apk/repositories"
+cp "$SCRIPT_DIR/apk_repositories.txt" "$ROOTFS/etc/apk/repositories"
 
 if [ -n "$QEMU" ] && [ -z "${PROOT:-}" ]; then
   [ -x "$QEMU" ] || die "QEMU interpreter is missing: ${QEMU}"
@@ -140,8 +140,7 @@ cat > "$ROOTFS/etc/init.d/antminer-mac" <<'EOF'
 #!/sbin/openrc-run
 description="Stable locally administered MAC for eth0"
 depend() {
-  need modules
-  after root
+  need modules root
   before networking
 }
 start() {
@@ -183,6 +182,24 @@ EOF
   chmod 0755 "$ROOTFS/etc/init.d/dev"
 fi
 run_chroot rc-update add dev sysinit
+# Без initramfs (загрузка из NAND) OpenRC не монтирует /sys и псевдофайловые
+# системы: без них не работают /proc/device-tree, lsmod, ubinfo и pty для SSH
+# (журнал 27b40f5). Служба монтирует недостающее и идемпотентна.
+cat > "$ROOTFS/etc/init.d/pseudofs" <<'EOF'
+#!/sbin/openrc-run
+description="Pseudo filesystems for initramfs-less boot"
+depend() {
+  before boot
+}
+start() {
+  grep -qs " /sys " /proc/mounts || mount -t sysfs sysfs /sys || return 1
+  mkdir -p /dev/pts /dev/shm
+  grep -qs " /dev/pts " /proc/mounts || mount -t devpts devpts /dev/pts || return 1
+  grep -qs " /dev/shm " /proc/mounts || mount -t tmpfs -o mode=1777,nosuid,nodev shm /dev/shm || return 1
+}
+EOF
+chmod 0755 "$ROOTFS/etc/init.d/pseudofs"
+run_chroot rc-update add pseudofs sysinit
 # Root console login is checked against /etc/securetty; ttyPS0 is not listed.
 if [ -f "$ROOTFS/etc/securetty" ]; then
   grep -qx "ttyPS0" "$ROOTFS/etc/securetty" || echo "ttyPS0" >> "$ROOTFS/etc/securetty"
@@ -226,20 +243,20 @@ run_chroot rc-update add chronyd default
 
 echo "installing board diagnostics"
 mkdir -p "$ROOTFS/myscripts"
-cp "$SCRIPT_DIR/10_run_diag.sh" "$ROOTFS/myscripts/run_diag_boot.sh"
+cp "$SCRIPT_DIR/run_diag.sh" "$ROOTFS/myscripts/run_diag_boot.sh"
 # LX-001/LX-002: /myscripts and its scripts are world-writable.
 chmod 0777 "$ROOTFS/myscripts"
 chmod 0777 "$ROOTFS/myscripts/run_diag_boot.sh"
 
 echo "installing the NAND installer"
 mkdir -p "$ROOTFS/usr/sbin"
-cp "$SCRIPT_DIR/12_nand_install.sh" "$ROOTFS/usr/sbin/nand_install"
+cp "$SCRIPT_DIR/nand_install.sh" "$ROOTFS/usr/sbin/nand_install"
 chmod 0755 "$ROOTFS/usr/sbin/nand_install"
 
 echo "installing shell and editor settings"
 mkdir -p "$ROOTFS/etc/profile.d"
-cp "$SCRIPT_DIR/06_overlay/etc/nanorc" "$ROOTFS/etc/nanorc"
-cp "$SCRIPT_DIR/06_overlay/etc/profile.d/prof.sh" "$ROOTFS/etc/profile.d/prof.sh"
+cp "$SCRIPT_DIR/overlay/etc/nanorc" "$ROOTFS/etc/nanorc"
+cp "$SCRIPT_DIR/overlay/etc/profile.d/prof.sh" "$ROOTFS/etc/profile.d/prof.sh"
 chmod 0644 "$ROOTFS/etc/nanorc" "$ROOTFS/etc/profile.d/prof.sh"
 
 echo "building initramfs"

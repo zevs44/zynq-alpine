@@ -155,7 +155,7 @@ jobs:
         run: |
           set -euo pipefail
           img="$(find tmp/image -name '*.img.gz' -print -quit)"
-          node scripts/24_release_notes.mjs . "$TAG" "$SOURCE_RUN" "$img" > tmp/release-notes.md
+          node scripts/release_notes.mjs . "$TAG" "$SOURCE_RUN" "$img" > tmp/release-notes.md
           # RT-012: the release body carries the Source-Run line before publication.
           grep -q "^Source-Run: ${SOURCE_RUN}$" tmp/release-notes.md
           grep -c '' tmp/release-notes.md

@@ -1,7 +1,7 @@
 #!/bin/sh
-# 08_build_sd_image.sh — build the SD card image (FAT boot + ext4 root).
+# build_sd_image.sh — build the SD card image (FAT boot + ext4 root).
 #
-# Usage: scripts/08_build_sd_image.sh [project_root]
+# Usage: scripts/build_sd_image.sh [project_root]
 # Inputs: bootloader files, build/fit.itb, build/rootfs.
 # Output: build/sd.img.
 #
@@ -10,8 +10,8 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-# shellcheck source=00_env.sh
-. "$SCRIPT_DIR/00_env.sh"
+# shellcheck source=env.sh
+. "$SCRIPT_DIR/env.sh"
 
 ROOT="${1:-.}"
 BOOT="$ROOT/sources_ro/bootloader/${BOOTLOADER_VARIANT:-mainline}"
@@ -45,7 +45,7 @@ FAT_BYTES=$((FAT_SECTORS * 512))
 ROOT_BYTES=$(( (IMAGE_SIZE_MB - EXT4_START_SECTOR / 2048) * 1024 * 1024 ))
 FIT_BYTES=$(wc -c < "$FIT")
 FIT_NAND_BYTES=$(wc -c < "$FIT_NAND")
-BOOT_BYTES=$((FIT_BYTES + FIT_NAND_BYTES + $(wc -c < "$BOOT/boot.bin") + $(wc -c < "$BOOT/u-boot.img") + $(wc -c < "$BOOT/uboot.bin") + $(wc -c < "$SCRIPT_DIR/08_uenv.txt")))
+BOOT_BYTES=$((FIT_BYTES + FIT_NAND_BYTES + $(wc -c < "$BOOT/boot.bin") + $(wc -c < "$BOOT/u-boot.img") + $(wc -c < "$BOOT/uboot.bin") + $(wc -c < "$SCRIPT_DIR/uenv.txt")))
 echo "FAT partition: ${FAT_BYTES} bytes, boot files: ${BOOT_BYTES} bytes, FIT: ${FIT_BYTES} bytes, NAND FIT: ${FIT_NAND_BYTES} bytes"
 if [ "$FIT_BYTES" -ge "$FAT_BYTES" ] || [ "$BOOT_BYTES" -ge "$FAT_BYTES" ]; then
   echo "ERROR: boot files do not fit the FAT partition" >&2
@@ -66,9 +66,9 @@ dd if=/dev/zero of="$FAT_IMG" bs=512 count="$FAT_SECTORS" status=none
 mkfs.vfat -n "$FAT_LABEL" "$FAT_IMG" >/dev/null
 mcopy -i "$FAT_IMG" "$BOOT/boot.bin" ::boot.bin
 mcopy -i "$FAT_IMG" "$BOOT/u-boot.img" ::u-boot.img
-mcopy -i "$FAT_IMG" "$SCRIPT_DIR/08_uenv.txt" ::uEnv.txt
+mcopy -i "$FAT_IMG" "$SCRIPT_DIR/uenv.txt" ::uEnv.txt
 mcopy -i "$FAT_IMG" "$FIT" ::fit.itb
-# NAND install files (12_nand_install.sh): the same mainline U-Boot image for
+# NAND install files (nand_install.sh): the same mainline U-Boot image for
 # the NAND partition and the NAND FIT without ramdisk.
 mcopy -i "$FAT_IMG" "$BOOT/uboot.bin" ::uboot.bin
 mcopy -i "$FAT_IMG" "$FIT_NAND" ::fit.nand.itb

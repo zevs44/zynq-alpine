@@ -1,7 +1,7 @@
 #!/bin/sh
-# 04_verify_kernel.sh — verify the extracted kernel artifacts (BL-001, BL-015).
+# verify_kernel.sh — verify the extracted kernel artifacts (BL-001, BL-015).
 #
-# Usage: scripts/04_verify_kernel.sh [project_root]
+# Usage: scripts/verify_kernel.sh [project_root]
 # One input, one exit code: 0 — artifacts are valid, 1 — finding.
 #
 # The stock kernel is used for SD boot: the 16 MiB FAT partition is the limit.
@@ -13,8 +13,8 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-# shellcheck source=00_env.sh
-. "$SCRIPT_DIR/00_env.sh"
+# shellcheck source=env.sh
+. "$SCRIPT_DIR/env.sh"
 
 ROOT="${1:-.}"
 DIR="$ROOT/build/kernel"

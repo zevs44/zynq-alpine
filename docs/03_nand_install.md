@@ -1,6 +1,6 @@
 # Установка Alpine в NAND с SD-карты
 
-> Дата: 19.12.2026. Канон: `.standards.version`.
+> Дата: 19.12.2026. Канон: v5.17.0 (`.standards.version`).
 
 **Содержание**
 
@@ -17,14 +17,14 @@
 
 `/usr/sbin/nand_install` записывает Alpine из SD-карты во внутреннюю
 NAND платы, чтобы плата загружалась без карты. Исходник —
-`00_repo/scripts/12_nand_install.sh`; сборка кладёт его в образ.
+`00_repo/scripts/nand_install.sh`; сборка кладёт его в образ.
 
 ## 2. Схема загрузки из NAND
 
 - Корень — UBIFS-том `rootfs` на разделе `rootfs` (mtd5). UBI и UBIFS
   встроены в собственное ядро (`=y`), initramfs для NAND не нужен.
 - Ядро — `fit.nand.itb` (ядро и DTB без initramfs) в разделе `kernel`
-  (10 Мб): `07_build_fit.sh` собирает его рядом с `fit.itb`.
+  (10 Мб): `build_fit.sh` собирает его рядом с `fit.itb`.
 - Загрузчик — mainline U-Boot 2026.10 (`uboot.bin`, копия `u-boot.img`).
   Он собран с `CONFIG_ENV_IS_NOWHERE`: окружение в NAND не хранится,
   `bootcmd` и `bootargs` встроены в образ. Пара собрана и проверена на плате
@@ -50,13 +50,18 @@ NAND платы, чтобы плата загружалась без карты.
 - Раздел `uboot_env` не используется и не пишется: окружение загрузчика
   не хранится.
 - Битстрим FPGA не пишется: PL для Alpine не используется (решение Q3).
-  Встроенный `bootcmd` mainline читает раздел `fpga`; при пустом разделе
-  команда не загружает PL, и загрузка продолжается с `fit.nand.itb`.
+  Встроенный `bootcmd` mainline читает раздел `fpga`; установщик этот
+  раздел не стирает и не пишет. На проверенной плате в `fpga` остался
+  заводской битстрим (`design_1_wrapper`, Version 2023.2.2, 2 083 740
+  байт): `unzip` и `fpga loadb` отработали, загрузка продолжилась
+  с `fit.nand.itb`. Если раздел `fpga` пуст, ошибка `unzip` или
+  `fpga loadb` не останавливает следующие за ней `nand read` и `bootm`
+  (команды разделены `;`); на плате с пустым `fpga` это не проверялось.
 
 ## 3. Файлы на SD-карте
 
 На FAT-разделе `ALPINE_BOOT` рядом с файлами SD-загрузки лежат
-(их кладёт `08_build_sd_image.sh`):
+(их кладёт `build_sd_image.sh`):
 
 | Файл | Назначение | Раздел NAND |
 |---|---|---|
@@ -89,7 +94,7 @@ nand_install             # запись после ввода слова INSTALL
 
 Для записи нужны пакеты `mtd-utils`, `mtd-utils-flash`, `mtd-utils-nand`,
 `mtd-utils-ubi` (`flash_erase`, `nandwrite`, `nanddump`, `ubiformat`,
-`ubiattach`, `ubimkvol`), они в `06_packages.env`.
+`ubiattach`, `ubimkvol`), они в `packages.env`.
 
 ## 5. Порядок установки
 
@@ -114,22 +119,33 @@ nand_install             # запись после ввода слова INSTALL
 |---|---|---|
 | `cannot mount /dev/mmcblk0p1` | FAT-раздел не распознан | проверить `blkid`, `modprobe vfat` |
 | `missing file ... on the SD card` | образ старой сборки | собрать образ с новыми файлами FAT |
-| `fit.nand.itb is larger than partition` | в FIT попал initramfs | пересобрать `07_build_fit.sh` |
+| `fit.nand.itb is larger than partition` | в FIT попал initramfs | пересобрать `build_fit.sh` |
 | `boot.bin has no NAND driver` | на карте старый SPL | перезаписать карту образом с mainline U-Boot |
 | `verify ... content differs` | плохой блок NAND | повторить установку, проверить `dmesg` |
 | после NAND нет консоли | не записан `uboot.bin` или не тот файл в `boot` | загрузиться с SD, переустановить |
 | после NAND пуст UART, красный светодиод | запись без on-die ECC или без дополнения до блока стирания: BootROM не читает `boot.bin` | загрузиться с SD (перемычки `0 1 0 1`), проверить `dmesg` по `nand`/`ecc`, повторить установку образом с исправленным `nand_install` |
 | SPL печатает `Micron 2c:da on-die ECC ready` и останавливается | основная и резервная копии U-Boot нечитаемы или потеряны | загрузиться с SD, повторить установку; проверить обе копии `nanddump` + `cmp` |
+| с NAND загрузились, но `/sys` не смонтирован, дерево устройства не видно | загрузка без initramfs: OpenRC не монтирует `/sys` | образ с `pseudofs` в `sysinit` (`build_rootfs.sh`); временно `mount -t sysfs sysfs /sys` |
+| с NAND загрузились, `eth0` получил случайный MAC | `antminer-mac` стартовала до перемонтирования корня (`after root`) | образ с `need modules root` в `antminer-mac`; временно `ip link set eth0 address` вручную |
 
 ## 8. Граница проверки
 
 Проверено: скрипт собран в образ, синтаксис проверен, статические
 проверки проекта проходят; `fit.nand.itb` собирается и проверяется
-`09_verify_sd_image.sh`; пара mainline U-Boot проверена в проекте-источнике
+`verify_sd_image.sh`; пара mainline U-Boot проверена в проекте-источнике
 на плате 05.12.2026 (загрузка с SD и из NAND) с записью через `mtd write`,
-обе копии U-Boot сверены `nanddump` + `cmp` (06.12.2026). Не проверено:
-запись в NAND и загрузка без карты из этого проекта на реальной плате.
+обе копии U-Boot сверены `nanddump` + `cmp` (06.12.2026).
 Первый прогон 19.12.2026 (`76a2535`) записал NAND через `flash_erase` +
 `nandwrite -p` без дополнения до блока стирания и без резервной копии
-U-Boot; плата не стартовала, UART пуст. Исправленный установщик
-(дополнение `0xFF` до блока, обе копии U-Boot) проверяется прогоном на плате.
+U-Boot; плата не стартовала, UART пуст. Второй прогон 19.12.2026
+(`27b40f5`, журнал `logs/20261219_27b40f5_sd_nand_boot.log`): установщик
+дополнил образы `0xFF` до 128 Кб, записал обе копии `uboot.bin` и
+`fit.nand.itb`, проверил разделы `nanddump` + `cmp`; плата загрузилась
+с NAND без карты — SPL NAND on-die ECC, U-Boot, ветка `fpga`, FIT, ядро
+`7.3.7-1-lts`, корень `ubi0:rootfs` в записи. Диагностика с NAND дала
+`TOTAL pass=14 fail=3 skip=12`; причины — отсутствие `/sys` без
+initramfs, проверка SD-карты и отказ `apk update` (разбор —
+`01_docs/24_nand_boot_log.md`, инженерные заметки —
+`docs/04_engineering_notes.md`). Не проверено: повторная установка и
+загрузка с NAND после исправлений `pseudofs`, `need modules root`
+и обновлённого `run_diag.sh` — нужна пересборка `010`.

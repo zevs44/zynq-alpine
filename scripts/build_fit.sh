@@ -1,7 +1,7 @@
 #!/bin/sh
-# 07_build_fit.sh — build the FIT image with kernel, DTB and initramfs.
+# build_fit.sh — build the FIT image with kernel, DTB and initramfs.
 #
-# Usage: scripts/07_build_fit.sh [project_root]
+# Usage: scripts/build_fit.sh [project_root]
 # Inputs: build/kernel, build/dts, build/rootfs/boot/initramfs-lts.
 # Output: build/fit.itb, build/fit.nand.itb.
 #
@@ -10,8 +10,8 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-# shellcheck source=00_env.sh
-. "$SCRIPT_DIR/00_env.sh"
+# shellcheck source=env.sh
+. "$SCRIPT_DIR/env.sh"
 
 ROOT="${1:-.}"
 ROOT="$(CDPATH='' cd -- "$ROOT" && pwd)"

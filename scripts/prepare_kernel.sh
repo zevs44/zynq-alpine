@@ -1,11 +1,11 @@
 #!/bin/sh
-# 03_prepare_kernel.sh — extract the pinned Alpine kernel package.
+# prepare_kernel.sh — extract the pinned Alpine kernel package.
 #
-# Usage: scripts/03_prepare_kernel.sh [project_root]
+# Usage: scripts/prepare_kernel.sh [project_root]
 #
 # The official armv7 linux-lts package is used as is; the board DTB is built
-# separately by 02_prepare_dts.mjs, so no kernel compilation is needed.
-# Pinned values live in 01_sources.env and 03_kernel.env (BL-014).
+# separately by prepare_dts.mjs, so no kernel compilation is needed.
+# Pinned values live in sources.env and kernel.env (BL-014).
 # Outputs: build/kernel/.
 #
 # Messages are printed in English (WC-006); comments stay in the project language.
@@ -13,8 +13,8 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-# shellcheck source=00_env.sh
-. "$SCRIPT_DIR/00_env.sh"
+# shellcheck source=env.sh
+. "$SCRIPT_DIR/env.sh"
 
 ROOT="${1:-.}"
 WORK="$ROOT/tmp/build/stock-kernel"

@@ -51,7 +51,7 @@ jobs:
           set -euo pipefail
           mkdir -p tmp
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          . scripts/01_tooling.env
+          . scripts/tooling.env
           archive="shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
           curl -fsSL --retry 3 -o "/tmp/${archive}" \
             "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/${archive}"
@@ -62,7 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          . scripts/01_tooling.env
+          . scripts/tooling.env
           archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
           curl -fsSL --retry 3 -o "/tmp/${archive}" \
             "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
@@ -135,32 +135,67 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq \
             gcc-arm-linux-gnueabihf bc bison flex libssl-dev libelf-dev \
-            device-tree-compiler xz-utils zstd cpio rsync kmod file qemu-system-arm ccache
+            device-tree-compiler xz-utils zstd cpio rsync kmod file ccache
 
-      - name: 2.4 restore ccache
+      - name: 2.4 prepare test environment
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$BUILD_LOG") 2>&1
+          . scripts/tooling.env
+          # BL-030: the emulator version is pinned exactly; the probe runs
+          # before the kernel build and names the tool and version on failure.
+          version="${QEMU_SYSTEM_ARM_VERSION}"
+          if ! sudo apt-get install -y -qq "qemu-system-arm=${version}"; then
+            echo "ERROR: qemu-system-arm ${version} is not available" >&2
+            apt-cache madison qemu-system-arm >&2 || true
+            exit 1
+          fi
+          if ! out="$(qemu-system-arm --version 2>&1)"; then
+            echo "ERROR: qemu-system-arm ${version} probe failed: ${out}" >&2
+            exit 1
+          fi
+          printf '%s\n' "${out}"
+          case "${out}" in
+            *"version 10.2.1"*) ;;
+            *)
+              echo "ERROR: qemu-system-arm ${version} probe failed: unexpected version: ${out}" >&2
+              exit 1
+              ;;
+          esac
+          if [ ! -f scripts/tooling.env ]; then
+            echo "ERROR: qemu-system-arm ${version} probe failed: host file is not visible" >&2
+            exit 1
+          fi
+          if ! qemu-system-arm -M help 2>/dev/null | grep -q 'xilinx-zynq-a9'; then
+            echo "ERROR: qemu-system-arm ${version} probe failed: xilinx-zynq-a9 machine is missing" >&2
+            exit 1
+          fi
+          echo "OK: qemu-system-arm ${version} probe passed"
+
+      - name: 2.5 restore ccache
         uses: actions/cache@v6
         with:
           path: ~/.ccache
-          key: ccache-${{ runner.os }}-kernel-${{ hashFiles('scripts/03_kernel.env', 'scripts/20_build_kernel.sh', 'scripts/06_rootfs.env') }}
+          key: ccache-${{ runner.os }}-kernel-${{ hashFiles('scripts/kernel.env', 'scripts/build_kernel.sh', 'scripts/rootfs.env') }}
           restore-keys: |
             ccache-${{ runner.os }}-kernel-
 
-      - name: 2.5 build dtb
+      - name: 2.6 build dtb
         run: |
           set -euo pipefail
           mkdir -p tmp build/dts
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          node scripts/02_prepare_dts.mjs .
+          node scripts/prepare_dts.mjs .
           dtc -I dts -O dtb -o build/dts/zynq_antminer_s9.dtb \
             build/dts/zynq_antminer_s9.dts
 
-      - name: 2.6 build kernel
+      - name: 2.7 build kernel
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          sh scripts/20_build_kernel.sh .
+          sh scripts/build_kernel.sh .
 
-      - name: 2.7 qemu smoke
+      - name: 2.8 qemu smoke
         # BL-002: qemu не проверяет FPGA, NAND, Ethernet и реальную плату;
         # эти проверки остаются за платой.
         # BL-018: success marker — "Linux version <release>"; a root-mount
@@ -168,10 +203,10 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          timeout 180 sh scripts/21_qemu_kernel_smoke.sh \
+          timeout 180 sh scripts/qemu_kernel_smoke.sh \
             "build/kernel-${COMPONENT_VARIANT}" tmp/qemu-kernel.log
 
-      - name: 2.8 pack component
+      - name: 2.9 pack component
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
@@ -191,14 +226,14 @@ jobs:
           } > build/component-ref.txt
           echo "OK: component version ${sum} ($(cat build/SIZE.txt) bytes)"
 
-      - name: 2.9 publish component
+      - name: 2.10 publish component
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          . scripts/01_sources.env
-          . scripts/03_kernel.env
+          . scripts/sources.env
+          . scripts/kernel.env
           tag="kernel-${COMPONENT_VARIANT}-${sha}"
           notes="tmp/kernel-notes.txt"
           sum="$(sha256sum "build/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz" | cut -d' ' -f1)"
@@ -228,7 +263,7 @@ jobs:
           gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
           echo "OK: published $tag"
 
-      - name: 2.10 upload artifacts
+      - name: 2.11 upload artifacts
         if: always()
         uses: actions/upload-artifact@v7
         with:

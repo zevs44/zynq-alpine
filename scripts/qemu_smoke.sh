@@ -1,7 +1,7 @@
 #!/bin/sh
-# 05_qemu_smoke.sh — run the Alpine armv7 userspace under qemu-user (BL-001, BL-002).
+# qemu_smoke.sh — run the Alpine armv7 userspace under qemu-user (BL-001, BL-002).
 #
-# Usage: scripts/05_qemu_smoke.sh [project_root]
+# Usage: scripts/qemu_smoke.sh [project_root]
 # One input, one exit code: 0 — userspace starts, 1 — finding.
 #
 # The check unpacks the pinned Alpine minirootfs and runs shell, busybox and apk
@@ -13,8 +13,8 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-# shellcheck source=00_env.sh
-. "$SCRIPT_DIR/00_env.sh"
+# shellcheck source=env.sh
+. "$SCRIPT_DIR/env.sh"
 
 ROOT="${1:-.}"
 WORK="$ROOT/tmp/qemu"
@@ -32,7 +32,7 @@ die() {
 # Нужен статический бинарь из пакета qemu-user-static.
 # Без binfmt_misc на хосте qemu-user перезапускает себя через /proc/self/exe
 # внутри chroot и не находит его; тогда используется proot с примонтированными
-# /dev, /proc и /sys (см. 06_build_rootfs.sh).
+# /dev, /proc и /sys (см. build_rootfs.sh).
 QEMU_BIN=$(command -v qemu-arm-static 2>/dev/null || command -v qemu-arm 2>/dev/null || true)
 [ -n "$QEMU_BIN" ] || die "qemu-arm-static is missing (install qemu-user-static)"
 PROOT_BIN=$(command -v proot 2>/dev/null || true)
@@ -46,7 +46,7 @@ if [ -d "$BUILT_ROOTFS" ]; then
     || die "missing sdhci-of-arasan module in ${ROOTFS}"
 else
   if [ ! -f "$MINIROOTFS" ]; then
-    sh "$SCRIPT_DIR/01_fetch_sources.sh" "$ROOT/sources_ro/alpine"
+    sh "$SCRIPT_DIR/fetch_sources.sh" "$ROOT/sources_ro/alpine"
   fi
   rm -rf "$ROOTFS"
   mkdir -p "$ROOTFS"

@@ -1,6 +1,6 @@
 # Диагностика загрузки Antminer S9
 
-> Дата: 19.12.2026. Канон: v5.15.4 (`.standards.version`).
+> Дата: 19.12.2026. Канон: v5.17.0 (`.standards.version`).
 
 **Содержание**
 
@@ -26,9 +26,10 @@
 
 Скрипт `/myscripts/run_diag_boot.sh` собирает состояние платы в один
 журнал: от аргументов загрузчика до служб Alpine. Журнал виден на консоли
-UART и сохраняется в файл. Скрипт входит в образ SD-карты.
+UART и сохраняется в файл. Скрипт входит в образ для загрузки с SD-карты
+и из NAND; режим проверок определяется источником корня.
 
-Исходник — `00_repo/scripts/10_run_diag.sh`. Сборка копирует его в образ как
+Исходник — `00_repo/scripts/run_diag.sh`. Сборка копирует его в образ как
 `/myscripts/run_diag_boot.sh` и ставит права `0777` (LX-001,
 LX-002).
 
@@ -38,14 +39,21 @@ LX-002).
 `SKIP`; итог — `TOTAL pass=N fail=N skip=N` и `RESULT: PASS|FAIL`.
 Предупреждение печатается как `SKIP` с пометкой `warning` (BG-001).
 
-- система: ядро, Alpine, имя узла, время работы;
-- передача от U-Boot: `/proc/cmdline`, дерево устройства;
-- ядро: конфигурация, модули, ошибки в `dmesg`;
+- система: ядро, Alpine, имя узла, время работы, монтирование `/sys`
+  и `/dev/pts`;
+- источник корня (`sd` — `/dev/mmcblk0p2`, `nand` — `ubi0:rootfs`):
+  от него зависит, какие проверки носителя обязательны, а какие дают
+  `SKIP` (например, отсутствие SD-карты при загрузке из NAND);
+- передача от U-Boot: `/proc/cmdline` (корень SD или NAND), дерево
+  устройства (`/proc/device-tree` или `/sys/firmware/devicetree/base`);
+- ядро: конфигурация, модули, встроенный драйвер NAND, ошибки в `dmesg`;
 - память и процессор: не меньше 400 Мб, два ядра Cortex-A9;
 - носители: разделы, монтирование, файлы загрузки на FAT, карта и её режим;
 - NAND и MTD: `/proc/mtd`, `mtdinfo`, `ubinfo`;
-- сеть: адрес, маршрут, DNS, `apk update`;
-- службы и доступ: `getty`, `dropbear`, пароль `root`, сокеты;
+- сеть: адрес, маршрут, DNS, `apk update` (одна повторная попытка при
+  отказе; вывод последних строк печатается в консоль);
+- службы и доступ: `getty`, `dropbear`, `antminer-mac` и MAC `eth0`,
+  пароль `root`, сокеты;
 - время: `date` (местное и UTC), `/etc/timezone`, правдоподобность года,
   `chronyc tracking`, `hwclock`.
 
@@ -55,7 +63,7 @@ LX-002).
 ## 3. Пользователи и пароли по умолчанию
 
 В образе две учётные записи с временным паролем `alpine` (хеш SHA-512
-задаёт `00_repo/scripts/06_build_rootfs.sh`):
+задаёт `00_repo/scripts/build_rootfs.sh`):
 
 | Пользователь | Пароль | Назначение |
 |---|---|---|
@@ -194,7 +202,7 @@ tail -n 20 /var/log/board-diag-latest.log
 ## 7. Проверка перед выпуском
 
 Сборка проверяет образ до публикации. Шаг `03 qemu smoke` запускает
-`00_repo/scripts/05_qemu_smoke.sh`, а тот — скрипт в режиме `--qemu` внутри
+`00_repo/scripts/qemu_smoke.sh`, а тот — скрипт в режиме `--qemu` внутри
 собранного корня. Проверяются файлы образа, а не плата: `apk`, `busybox`,
 initramfs, модуль `sdhci-of-arasan`, права
 `/myscripts`, `getty` на `ttyPS0`, служба `dropbear`, пароль `root`.
@@ -203,7 +211,7 @@ initramfs, модуль `sdhci-of-arasan`, права
 Ручной запуск:
 
 ```bash
-sh 00_repo/scripts/05_qemu_smoke.sh .
+sh 00_repo/scripts/qemu_smoke.sh .
 ```
 
 Нужны `qemu-user` и `proot` (в конвейере ставится статический proot v5.5.0);
@@ -212,7 +220,7 @@ sh 00_repo/scripts/05_qemu_smoke.sh .
 `build-reports-<sha7>`. Проверка подтверждает состав образа,
 но не заменяет загрузку на плате.
 
-Состав пакетов образа — `00_repo/scripts/06_packages.env`; сборка проверяет
+Состав пакетов образа — `00_repo/scripts/packages.env`; сборка проверяет
 доступность каждого пакета в индексе `apk` до установки.
 
 ## 8. NAND
@@ -221,7 +229,11 @@ sh 00_repo/scripts/05_qemu_smoke.sh .
 Копии разделов и выбор файловой системы — отдельные шаги. На штатном ядре
 `linux-lts` драйверов NAND и UBI/UBIFS нет, поэтому `/proc/mtd` может
 отсутствовать: проверка даёт `SKIP`. Собственное ядро содержит этот стек
-(`00_repo/scripts/20_build_kernel.sh`).
+(`00_repo/scripts/build_kernel.sh`).
+
+При загрузке из NAND (`root=ubi0:rootfs`) проверки SD-карты и меток
+`ALPINE_BOOT`/`ALPINE_S9` без карты получают `SKIP`; корень и разделы NAND
+проверяются как основные.
 
 ### 8.1. Резервная копия
 
@@ -260,7 +272,7 @@ scp root@192.168.1.50:/root/nand-mtd5.bin .
 Рекомендуется UBIFS-том: `ubi.mtd=5 root=ubi0:rootfs rootfstype=ubifs`.
 Эту схему применяет `nand_install` (образец — `sdr_fm_receiver_zynq_7010`);
 установщик Alpine — `/usr/sbin/nand_install`, исходник
-`00_repo/scripts/12_nand_install.sh`, порядок — `docs/03_nand_install.md`.
+`00_repo/scripts/nand_install.sh`, порядок — `docs/03_nand_install.md`.
 Вариант `ubiblock` остаётся запасным.
 
 Для раздела `kernel` 10 Мб собран пакет ядра с `zImage` 5,87 Мб.
@@ -311,8 +323,11 @@ rc-update add local default
 | `eth0` link up, DHCP не получает лиз | случайный MAC U-Boot, MAC-фильтр порта или VLAN | сверить MAC в логах DHCP; в образе служба `antminer-mac` ставит постоянный `02:…` |
 | `apk update`: `TLS: server certificate not trusted` | на плате нет RTC/NTP, часы на 1970 — сертификаты не вступили в силу | дождаться `chronyd` (время ставится после сети: `Europe/Moscow`, NTP `0.ru.pool.ntp.org`, `1.ru.pool.ntp.org`, `0.europe.pool.ntp.org`); проверить `date` |
 | `chronyc tracking`: `Segmentation fault`, `Could not open /dev/urandom` | инструмент `chronyc` не работает на плате | диагностика считает это предупреждением; синхронизацию подтверждает `date` и проверка года |
-| `antminer-mac`: `Read-only file system` | служба стартовала до перемонтирования корня | служба перенесена в runlevel `default` (после `boot`), до `networking` |
-| Нет `mc`, `nano`, `less` | пакеты не входили в образ | добавлены в `06_packages.env` |
+| `antminer-mac`: `Read-only file system`, случайный MAC | служба стартовала до перемонтирования корня: `after root` не упорядочивает службы разных runlevel | в `depend()` стоит `need modules root`; проверка — `постоянный MAC eth0 равен /etc/antminer-mac` |
+| `/sys is not mounted`, `device tree model is missing` | загрузка без initramfs: OpenRC не монтирует `/sys` | служба `pseudofs` в `sysinit` (`build_rootfs.sh`); `/proc/device-tree` — ссылка на `/sys/firmware/devicetree/base` |
+| `SD card is not detected` при `boot source: nand` | в старом скрипте проверка карты всегда давала `FAIL` | обновлённый скрипт определяет `boot source` и даёт `SKIP` без карты |
+| `apk update failed` | в журнал писалась только строка отказа | обновлённый скрипт повторяет попытку и печатает последние 15 строк вывода `apk update` |
+| Нет `mc`, `nano`, `less` | пакеты не входили в образ | добавлены в `packages.env` |
 | `Login incorrect` для `root` | пароль не совпадает с временным `alpine`, пустой пароль `login` не принимает | пересобрать с явным SHA-512 хешем |
 
 ## 12. Ограничения
@@ -329,14 +344,14 @@ Mainline U-Boot 2026.10 собран с `CONFIG_ENV_IS_NOWHERE`: окружен�
 
 ## 13. Источники
 
-- `00_repo/scripts/10_run_diag.sh` — скрипт проверки.
-- `00_repo/scripts/06_build_rootfs.sh` — установка скрипта,
+- `00_repo/scripts/run_diag.sh` — скрипт проверки.
+- `00_repo/scripts/build_rootfs.sh` — установка скрипта,
   времени/NTP, `/etc/nanorc` и `/etc/profile.d/prof.sh`.
-- `00_repo/scripts/06_packages.env` — состав пакетов образа.
-- `00_repo/scripts/06_apk_repositories.txt` — `/etc/apk/repositories` образа.
-- `00_repo/scripts/12_nand_install.sh` — установщик NAND (`docs/03_nand_install.md`).
-- `00_repo/scripts/05_qemu_smoke.sh` — проверка образа перед выпуском.
-- `00_repo/scripts/08_uenv.txt` — аргументы загрузки `fit.itb` и корня.
+- `00_repo/scripts/packages.env` — состав пакетов образа.
+- `00_repo/scripts/apk_repositories.txt` — `/etc/apk/repositories` образа.
+- `00_repo/scripts/nand_install.sh` — установщик NAND (`docs/03_nand_install.md`).
+- `00_repo/scripts/qemu_smoke.sh` — проверка образа перед выпуском.
+- `00_repo/scripts/uenv.txt` — аргументы загрузки `fit.itb` и корня.
 - `00_repo/sources_ro/dts/zynq-s9.dts` — разделы NAND.
 - `00_repo/sources_ro/bootloader/mainline/` — mainline U-Boot 2026.10
   (SPL, U-Boot для SD и NAND) из `zevs44/sdr_fm_receiver_zynq_7010`.
@@ -354,11 +369,20 @@ Mainline U-Boot 2026.10 собран с `CONFIG_ENV_IS_NOWHERE`: окружен�
 На реальной плате 19.12.2026 подтверждены загрузка с SD, консоль, корень
 в запись, разделы NAND, вход `root`, сеть (`ping`, `apk update` после
 синхронизации времени), `Europe/Moscow`, `nano`/`mc`, зеркала из
-`06_apk_repositories.txt`; журналы — `logs/20261219_e02220b_sd_boot.log`
-и `logs/20261219_34430a3_sd_boot.log`, разбор — `01_docs/21_sd_boot_log.md`.
+`apk_repositories.txt`; журналы — `logs/20261219_e02220b_sd_boot.log`,
+`logs/20261219_34430a3_sd_boot.log`, разбор — `01_docs/21_sd_boot_log.md`.
 Подтверждено: до синхронизации времени `apk update` даёт `TLS: server
 certificate not trusted`, после `chronyd` — проходит без предупреждений;
 DHCP-лиз получен в фоне (`192.168.10.75/24`, шлюз/DNS `192.168.10.1`).
-Не проверено: `chronyc tracking` (завершается ошибкой на плате), служба
-`antminer-mac` после переноса в `default`, установка в NAND и загрузка
-без SD-карты.
+Образ `27b40f5` загрузился с NAND без карты (журнал
+`logs/20261219_27b40f5_sd_nand_boot.log`, разбор —
+`01_docs/24_nand_boot_log.md`): SPL NAND on-die ECC, U-Boot, ветка `fpga`,
+FIT, корень `ubi0:rootfs` в записи, DHCP `192.168.10.25/24`, `chronyc`
+сработал. Диагностика с NAND дала `TOTAL pass=14 fail=3 skip=12`:
+причины — без initramfs не смонтирован `/sys` (дерево устройства,
+`lsmod`, `ubinfo`), чужая проверка SD-карты и отказ `apk update`,
+вывод которого ушёл в файл на плате; `antminer-mac` снова до
+перемонтирования корня.
+Не проверено: исправления `pseudofs`, `need modules root` и обновлённого
+`run_diag.sh` — нужна пересборка `010` и повторный запуск на плате;
+причина отказа `apk update` на NAND-загрузке.
