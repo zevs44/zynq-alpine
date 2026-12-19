@@ -92,6 +92,9 @@ SHA-512 закреплены в `00_repo/scripts/kernel.env`. Конфигура
 `080 component kernel` публикует Компонент `kernel-custom` Release-ассетом
 с `component-ref.txt` (RT-019, RT-020). Сборка занимает около 2 часов;
 ускоряет повтор `ccache` (кэш `~/.ccache` по ключу хеша файлов ядра).
+Шаг `2.3 install tools` ставит хост-компилятор и `make` (`build-essential`):
+на self-hosted раннере их нет, первый прогон `080` #50534389008 упал
+на `make: not found`.
 Эмулятор `qemu-system-arm` ставится по точной версии пакета из
 `00_repo/scripts/tooling.env` (`1:8.2.2+ds-0ubuntu1.20`, Ubuntu 24.04
 раннера); шаг `2.4 prepare test environment` до сборки
