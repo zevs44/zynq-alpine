@@ -2,9 +2,9 @@ name: 272 watch upstream
 run-name: 272 watch upstream · daily
 
 # Фоновая задача (WF-005, RT-013, RT-014): слежение за исходниками ядра.
-# Сверяет закреплённые версии с upstream: пакет linux-lts в aports ветки
-# Alpine 3.25-stable (03_kernel.env) и патчи Linux 7.3.y на kernel.org
-# (20_build_kernel.sh). Расписание — раз в сутки; ручной запуск —
+# Сверяет закреплённые в scripts/03_kernel.env версии с upstream: пакет
+# linux-lts в aports ветки Alpine из 01_sources.env и патчи ветки Linux
+# из 03_kernel.env на kernel.org. Расписание — раз в сутки; ручной запуск —
 # workflow_dispatch. Найденное обновление — Issue и сводка прогона;
 # падение и пропуск запуска по расписанию сообщаются (RT-014).
 
@@ -14,6 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   issues: write
 
