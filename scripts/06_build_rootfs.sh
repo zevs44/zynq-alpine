@@ -33,6 +33,9 @@ mkdir -p "$ROOTFS"
 tar -xzf "$MINIROOTFS" -C "$ROOTFS"
 ROOTFS_ABS="$(cd "$ROOTFS" && pwd)"
 
+# AL-002/AL-003: repositories come from the project file, same branch.
+cp "$SCRIPT_DIR/06_apk_repositories.txt" "$ROOTFS/etc/apk/repositories"
+
 if [ -n "$QEMU" ] && [ -z "${PROOT:-}" ]; then
   [ -x "$QEMU" ] || die "QEMU interpreter is missing: ${QEMU}"
   QEMU_IN_ROOT="/usr/bin/$(basename "$QEMU")"

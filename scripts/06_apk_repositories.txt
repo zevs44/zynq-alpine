@@ -1,0 +1,10 @@
+# yandex
+https://mirror.yandex.ru/mirrors/alpine/latest-stable/main
+https://mirror.yandex.ru/mirrors/alpine/latest-stable/community
+# latest-stable
+https://dl-cdn.alpinelinux.org/alpine/latest-stable/main
+https://dl-cdn.alpinelinux.org/alpine/latest-stable/community
+# edge
+#https://dl-cdn.alpinelinux.org/alpine/edge/main
+#https://dl-cdn.alpinelinux.org/alpine/edge/community
+#https://dl-cdn.alpinelinux.org/alpine/edge/testing

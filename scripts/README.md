@@ -14,6 +14,7 @@
 | `05_qemu_smoke.sh` | запускает Alpine `armv7` под qemu-user и проверяет пользовательское пространство и `/myscripts/run_diag_boot.sh --qemu` |
 | `06_build_rootfs.sh` | собирает корень: пакеты, OpenRC, модули, initramfs, диагностику `/myscripts` |
 | `06_packages.env` | список пакетов корня (BL-024); перед установкой проверяется доступность каждого в apk |
+| `06_apk_repositories.txt` | `/etc/apk/repositories` образа: зеркала main/community ветки latest-stable (AL-002, AL-003) |
 | `06_rootfs.env` | список модулей, которые остаются в корне (BL-024) |
 | `07_build_fit.sh` | собирает FIT: ядро, DTB, initramfs; вариант `none` или `gzip` |
 | `08_build_sd_image.sh` | собирает SD-образ: FAT `ALPINE_BOOT` и ext4 `ALPINE_S9`; загрузчик — вариант из `08_image.env` |
