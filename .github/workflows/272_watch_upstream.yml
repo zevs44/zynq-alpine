@@ -1,0 +1,181 @@
+name: 272 watch upstream
+run-name: 272 watch upstream · daily
+
+# Фоновая задача (WF-005, RT-013, RT-014): слежение за исходниками ядра.
+# Сверяет закреплённые версии с upstream: пакет linux-lts в aports ветки
+# Alpine 3.25-stable (03_kernel.env) и патчи Linux 7.3.y на kernel.org
+# (20_build_kernel.sh). Расписание — раз в сутки; ручной запуск —
+# workflow_dispatch. Найденное обновление — Issue и сводка прогона;
+# падение и пропуск запуска по расписанию сообщаются (RT-014).
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: watch-upstream
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - name: 1.1 checkout
+        uses: actions/checkout@v7
+
+      - name: 2.1 watch upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p tmp
+          code=0
+          sh scripts/25_watch_upstream.sh . > tmp/watch-upstream.txt || code=$?
+          {
+            echo "### Проверка исходников ядра"
+            echo
+            echo '```'
+            cat tmp/watch-upstream.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in
+            0)
+              exit 0
+              ;;
+            10)
+              title="Доступно обновление исходников ядра"
+              existing="$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty' || true)"
+              if [ -n "$existing" ]; then
+                echo "Обновление уже отмечено в Issue #${existing}." >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              body="$(cat tmp/watch-upstream.txt)"
+              body="${body}"$'\n\n'"Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+              publish() {
+                echo "### $title" >> "$GITHUB_STEP_SUMMARY"
+                echo "$body" >> "$GITHUB_STEP_SUMMARY"
+              }
+              gh issue create --title "$title" --body "$body" || publish
+              ;;
+            *)
+              exit "$code"
+              ;;
+          esac
+
+      - name: 9.1 report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          title="Kernel upstream watch failed"
+          existing="$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty' || true)"
+          body="Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          publish() {
+            echo "### $title" >> "$GITHUB_STEP_SUMMARY"
+            echo "$body" >> "$GITHUB_STEP_SUMMARY"
+          }
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body" || publish
+          else
+            gh issue create --title "$title" --body "$body" || publish
+          fi
+
+      - name: 9.2 schedule gap
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SCHEDULE_WORKFLOW: 272_watch_upstream.yml
+          SCHEDULE_HOURS: "24"
+          SCHEDULE_TOLERANCE_HOURS: "6"
+        run: |
+          set -euo pipefail
+          last="$(gh api \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/$SCHEDULE_WORKFLOW/runs?event=schedule&per_page=1" \
+            --jq '.workflow_runs[0].created_at // empty')"
+          limit_hours="$(( SCHEDULE_HOURS + SCHEDULE_TOLERANCE_HOURS ))"
+          if [ -z "$last" ]; then
+            created="$(gh api \
+              "repos/$GITHUB_REPOSITORY/actions/workflows/$SCHEDULE_WORKFLOW" \
+              --jq '.created_at // empty')"
+            if [ -n "$created" ]; then
+              created_epoch="$(date -u -d "$created" +%s)"
+              now_epoch="$(date -u +%s)"
+              age_hours="$(( (now_epoch - created_epoch) / 3600 ))"
+              if [ "$age_hours" -le "$limit_hours" ]; then
+                echo "schedule gap: workflow ${age_hours}h old, ok"
+                exit 0
+              fi
+              message="no schedule runs found, workflow ${age_hours}h old"
+            else
+              message="no schedule runs found"
+            fi
+          else
+            last_epoch="$(date -u -d "$last" +%s)"
+            now_epoch="$(date -u +%s)"
+            gap_hours="$(( (now_epoch - last_epoch) / 3600 ))"
+            if [ "$gap_hours" -le "$limit_hours" ]; then
+              echo "schedule gap: ${gap_hours}h, ok"
+              exit 0
+            fi
+            message="last schedule run ${gap_hours}h ago, limit ${limit_hours}h"
+          fi
+          title="Kernel upstream watch schedule gap"
+          existing="$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty' || true)"
+          body="Workflow: $SCHEDULE_WORKFLOW; $message; run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          publish() {
+            echo "### $title" >> "$GITHUB_STEP_SUMMARY"
+            echo "$body" >> "$GITHUB_STEP_SUMMARY"
+          }
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body" || publish
+          else
+            gh issue create --title "$title" --body "$body" || publish
+          fi
+
+  summary:
+    name: 99 summary
+    if: always()
+    needs: [check]
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - name: 9.9 summary
+        env:
+          SUMMARY_INPUTS: ${{ toJSON(inputs) }}
+          SUMMARY_NEEDS: ${{ toJSON(needs) }}
+        run: |
+          {
+            echo "## $GITHUB_WORKFLOW"
+            echo
+            echo "| Поле | Значение |"
+            echo "|---|---|"
+            echo "| Событие | $GITHUB_EVENT_NAME |"
+            echo "| Ref | $GITHUB_REF_NAME |"
+            echo "| Коммит | ${GITHUB_SHA::7} |"
+            echo "| Автор | $GITHUB_ACTOR |"
+            echo "| Прогон | $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID |"
+            echo
+            echo "### Задания"
+            echo
+            echo "| Задание | Итог |"
+            echo "|---|---|"
+            echo "$SUMMARY_NEEDS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
+            if [ "$SUMMARY_INPUTS" != "{}" ] && [ "$SUMMARY_INPUTS" != "null" ] && [ -n "$SUMMARY_INPUTS" ]; then
+              echo
+              echo "### Параметры запуска"
+              echo
+              echo "| Параметр | Значение |"
+              echo "|---|---|"
+              echo "$SUMMARY_INPUTS" | jq -r 'to_entries[] | "| \(.key) | \(.value) |"'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

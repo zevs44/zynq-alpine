@@ -28,6 +28,8 @@
 | `20_build_kernel.sh` | кросс-сборка уменьшенного `linux-lts`: NAND/UBI/UBIFS, XZ, пакет `.apk` |
 | `21_qemu_kernel_smoke.sh` | запускает собранное ядро в qemu-system-arm и проверяет запуск (BL-018) |
 | `23_storage_report.sh` | показывает суммарный объём артефактов Actions по репозиториям владельца: чем занята общая квота аккаунта (RT-004, RT-028, Q108) |
+| `24_release_notes.mjs` | тело заметок к выпуску: подставляет артефакты и `Source-Run` в `CHANGELOG.md` (RN-004, RL-003, RT-012); вызывает `051 release` |
+| `25_watch_upstream.sh` | сверяет пины исходников ядра (`03_kernel.env`, `20_build_kernel.sh`) с upstream: Alpine aports `linux-lts` и kernel.org; вызывает `272 watch_upstream` |
 
 Номер `22` снят: прежний `22_prune_artifacts.sh` дублировал `cleanup.js`
 Канона и удалён (AU-005). Чистка артефактов — конвейер
