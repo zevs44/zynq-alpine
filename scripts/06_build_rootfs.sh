@@ -141,6 +141,7 @@ cat > "$ROOTFS/etc/init.d/antminer-mac" <<'EOF'
 description="Stable locally administered MAC for eth0"
 depend() {
   need modules
+  after root
   before networking
 }
 start() {
