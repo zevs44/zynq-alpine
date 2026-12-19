@@ -51,19 +51,55 @@ jobs:
               exit 0
               ;;
             10)
-              title="Доступно обновление исходников ядра"
-              existing="$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty' || true)"
-              if [ -n "$existing" ]; then
-                echo "Обновление уже отмечено в Issue #${existing}." >> "$GITHUB_STEP_SUMMARY"
-                exit 0
+              created=0
+              while IFS='|' read -r kind name pinned available url; do
+                [ -n "$name" ] || continue
+                key="[update] [${kind}]: ${name}"
+                title="${key} ${available}"
+                existing="$(gh issue list --state open --limit 100 --json number,title \
+                  --jq '.[] | "\(.number)\t\(.title)"' \
+                  | awk -F '\t' -v k="$key" 'index($2, k) == 1 { print $1; exit }' || true)"
+                row="| \`${name}\` | \`${pinned}\` | \`${available}\` | ${url} |"
+                run_line="Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+                if [ -n "$existing" ]; then
+                  body=$(printf '%s\n' \
+                    'Новая доступная версия:' '' \
+                    '| Объект | Закреплённая версия | Доступная версия | Источник |' \
+                    '|---|---|---|---|' \
+                    "$row" '' "$run_line")
+                  {
+                    echo "### ${title} — уже отмечено в Issue #${existing}"
+                    echo "$body"
+                  } >> "$GITHUB_STEP_SUMMARY"
+                  gh issue comment "$existing" --body "$body" \
+                    || echo "WARN: comment failed; see summary for Issue #${existing}" >&2
+                else
+                  body=$(printf '%s\n' \
+                    '## Что обновилось' '' \
+                    '| Объект | Закреплённая версия | Доступная версия | Источник |' \
+                    '|---|---|---|---|' \
+                    "$row" '' \
+                    '## Порядок обновления' '' \
+                    '1. Обновить пины в `scripts/kernel.env` и `scripts/sources.env`.' \
+                    '2. Пересобрать Компонент ядра (`080 component kernel`).' \
+                    '3. Пересобрать Продукт (`010 build`) на новом Компоненте.' \
+                    '4. Проверить образ на плате или приёмкой и закрыть Issue ссылкой на коммит.' '' \
+                    '## Повторная проверка' '' \
+                    "Поиск открытой Issue по ключу \`${key}\` без версии; новая версия дополняет Issue комментарием и строкой таблицы, вторая Issue не заводится." '' \
+                    "$run_line")
+                  {
+                    echo "### ${title}"
+                    echo "$body"
+                  } >> "$GITHUB_STEP_SUMMARY"
+                  gh issue create --title "$title" --body "$body" \
+                    || echo "WARN: issue create failed; see summary for ${title}" >&2
+                fi
+                created=$((created + 1))
+              done < <(grep '^UPDATE_OBJECT: ' tmp/watch-upstream.txt | sed 's/^UPDATE_OBJECT: //')
+              if [ "$created" -eq 0 ]; then
+                echo "ERROR: update detected but no UPDATE_OBJECT lines found" >&2
+                exit 1
               fi
-              body="$(cat tmp/watch-upstream.txt)"
-              body="${body}"$'\n\n'"Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-              publish() {
-                echo "### $title" >> "$GITHUB_STEP_SUMMARY"
-                echo "$body" >> "$GITHUB_STEP_SUMMARY"
-              }
-              gh issue create --title "$title" --body "$body" || publish
               ;;
             *)
               exit "$code"

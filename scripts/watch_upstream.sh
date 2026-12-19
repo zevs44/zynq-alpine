@@ -51,11 +51,13 @@ status=0
 echo "Alpine ${KERNEL_PACKAGE}: pinned ${alpine_pinned}, upstream ${alpine_latest} (${ALPINE_APORTS_BRANCH})"
 if [ "$alpine_pinned" != "$alpine_latest" ]; then
   echo "UPDATE: Alpine ${KERNEL_PACKAGE} ${alpine_latest} is available (pinned ${alpine_pinned})"
+  echo "UPDATE_OBJECT: upstream|${KERNEL_PACKAGE}|${alpine_pinned}|${alpine_latest}|${apkbuild_url}"
   status=10
 fi
 echo "Linux kernel: pinned ${kernel_pinned}, upstream ${kernel_latest} (${series}.y)"
 if [ "$kernel_pinned" != "$kernel_latest" ]; then
   echo "UPDATE: Linux ${kernel_latest} is available (pinned ${kernel_pinned})"
+  echo "UPDATE_OBJECT: upstream|linux-${series}.y|${kernel_pinned}|${kernel_latest}|${index_url}"
   status=10
 fi
 if [ "$status" -eq 0 ]; then
