@@ -22,6 +22,11 @@ PARTS="boot uboot fpga uboot_env kernel rootfs"
 PART_BOOT=524288
 PART_UBOOT=2621440
 PART_KERNEL=10485760
+# Блок стирания NAND (128 Кб) и смещение второй копии U-Boot в разделе uboot.
+# SPL ищет U-Boot в NAND по смещениям 0x80000 (начало раздела) и 0x1C0000
+# (резерв), поэтому в разделе вторая копия лежит по смещению 0x140000 (1310720).
+ERASE_BLOCK=131072
+UBOOT_REDUND_OFFSET=1310720
 
 # md5 первых байт файлов: BusyBox умеет md5sum, но не od.
 MD5_FSBL=cd91ce4084b5a93c1399a772c9774a99     # fe ff ff ea — начало FSBL
@@ -191,28 +196,72 @@ ubidetach -m "$rootfs_mtd" || die "ubidetach failed"
 log "root filesystem written"
 
 # --- 10. Загрузчик и ядро (второй этап) --------------------------------------
-write_mtd() {
-	part="$1"; file="$2"; idx="$(mtd_idx "$part")"
-	log "writing $file to $part (mtd$idx)"
+# Образ дополняется 0xFF до целого блока стирания: блок пишется целиком
+# через on-die ECC, как это делает проверенный mtd write; хвостовые страницы
+# блока не остаются стёртыми.
+pad_to_eraseblock() {
+	src="$1"; dst="$2"
+	size="$(wc -c < "$src")"
+	rem=$((size % ERASE_BLOCK))
+	cp "$src" "$dst"
+	if [ "$rem" -ne 0 ]; then
+		need=$((ERASE_BLOCK - rem))
+		dd if=/dev/zero bs="$need" count=1 2>/dev/null | tr '\000' '\377' >> "$dst"
+	fi
+}
+
+erase_part() {
+	part="$1"; idx="$(mtd_idx "$part")"
 	flash_erase "/dev/mtd$idx" 0 0 >/dev/null || die "flash_erase $part failed"
-	nandwrite -p "/dev/mtd$idx" "$MNT/$file" || die "nandwrite $part failed"
+}
+
+write_part() {
+	part="$1"; file="$2"; offs="${3:-0}"
+	idx="$(mtd_idx "$part")"
+	padded="/tmp/nand_pad_$part.bin"
+	pad_to_eraseblock "$MNT/$file" "$padded"
+	log "writing $file to $part (mtd$idx) at offset 0x$(printf '%x' "$offs")"
+	if [ "$offs" -eq 0 ]; then
+		nandwrite -p "/dev/mtd$idx" "$padded" || die "nandwrite $part failed"
+	else
+		nandwrite -p -s "$offs" "/dev/mtd$idx" "$padded" || die "nandwrite $part failed"
+	fi
+	rm -f "$padded"
 }
 
 verify_mtd() {
-	part="$1"; file="$2"; idx="$(mtd_idx "$part")"
+	part="$1"; file="$2"; offs="${3:-0}"; idx="$(mtd_idx "$part")"
 	size="$(file_size "$file")"
-	nanddump -l "$size" -f "/tmp/verify_$part.bin" "/dev/mtd$idx" || die "nanddump $part failed"
+	if [ "$offs" -eq 0 ]; then
+		nanddump -l "$size" -f "/tmp/verify_$part.bin" "/dev/mtd$idx" || die "nanddump $part failed"
+	else
+		nanddump -s "$offs" -l "$size" -f "/tmp/verify_$part.bin" "/dev/mtd$idx" || die "nanddump $part failed"
+	fi
 	cmp -s "$MNT/$file" "/tmp/verify_$part.bin" || die "verify $part failed: content differs"
 	rm -f "/tmp/verify_$part.bin"
 }
 
 if [ "$MODE" = full ]; then
-	write_mtd boot boot.bin
-	write_mtd uboot uboot.bin
-	write_mtd kernel fit.nand.itb
+	uboot_idx="$(mtd_idx uboot)"
+	uboot_pad="/tmp/nand_pad_uboot.bin"
+	pad_to_eraseblock "$MNT/uboot.bin" "$uboot_pad"
+	uboot_pad_size="$(wc -c < "$uboot_pad")"
+	uboot_part="$(part_size uboot)"
+	[ $((UBOOT_REDUND_OFFSET + uboot_pad_size)) -le "$uboot_part" ] ||
+		die "uboot.bin does not fit into the redundant slot"
+	erase_part boot
+	write_part boot boot.bin
+	erase_part uboot
+	log "writing uboot.bin to uboot (mtd$uboot_idx), primary and redundant copies"
+	nandwrite -p "/dev/mtd$uboot_idx" "$uboot_pad" || die "nandwrite uboot failed"
+	nandwrite -p -s "$UBOOT_REDUND_OFFSET" "/dev/mtd$uboot_idx" "$uboot_pad" || die "nandwrite uboot redundant failed"
+	rm -f "$uboot_pad"
+	erase_part kernel
+	write_part kernel fit.nand.itb
 	sync
 	verify_mtd boot boot.bin
 	verify_mtd uboot uboot.bin
+	verify_mtd uboot uboot.bin "$UBOOT_REDUND_OFFSET"
 	verify_mtd kernel fit.nand.itb
 	log "bootloader and kernel written and verified"
 fi
