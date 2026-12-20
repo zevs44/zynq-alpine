@@ -60,7 +60,15 @@ jobs:
           curl -fsSL --retry 3 -o "/tmp/${archive}" \
             "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
           tar -xzf "/tmp/${archive}" -C /tmp actionlint
-          /tmp/actionlint -color
+          # BL-008: the same pinned shellcheck as step 1.3, not the system one.
+          shellcheck_bin="/tmp/shellcheck-v${SHELLCHECK_VERSION}/shellcheck"
+          if [ ! -x "$shellcheck_bin" ]; then
+            sc_archive="shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+            curl -fsSL --retry 3 -o "/tmp/${sc_archive}" \
+              "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/${sc_archive}"
+            tar -xJf "/tmp/${sc_archive}" -C /tmp
+          fi
+          /tmp/actionlint -shellcheck "$shellcheck_bin" -color
 
       - name: 1.5 check project
         env:
