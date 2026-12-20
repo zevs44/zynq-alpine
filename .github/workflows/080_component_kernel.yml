@@ -157,7 +157,7 @@ jobs:
           fi
           printf '%s\n' "${out}"
           case "${out}" in
-            *"version 8.2.2"*) ;;
+            *"version 10.2.1"*) ;;
             *)
               echo "ERROR: qemu-system-arm ${version} probe failed: unexpected version: ${out}" >&2
               exit 1
