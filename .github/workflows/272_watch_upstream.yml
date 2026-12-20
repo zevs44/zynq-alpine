@@ -91,7 +91,7 @@ jobs:
                     echo "### ${title}"
                     echo "$body"
                   } >> "$GITHUB_STEP_SUMMARY"
-                  gh issue create --title "$title" --body "$body" \
+                  gh issue create --title "$title" --body "$body" --label "kind:task" --label update --type Task \
                     || echo "WARN: issue create failed; see summary for ${title}" >&2
                 fi
                 created=$((created + 1))
