@@ -237,25 +237,25 @@ jobs:
           . scripts/kernel.env
           tag="kernel-${COMPONENT_VARIANT}-${sha}"
           notes="tmp/kernel-notes.txt"
+          today="$(date +%d.%m.%Y)"
           sum="$(sha256sum "build/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz" | cut -d' ' -f1)"
           size="$(cat build/SIZE.txt)"
           {
-            echo "## kernel ${COMPONENT_VARIANT}, ${tag} (Русский)"
+            echo "## kernel ${COMPONENT_VARIANT}, ${today} (Русский)"
             echo
-            echo "- Компонент: \`kernel\` (variant: \`${COMPONENT_VARIANT}\`)"
+            echo "- Тег: \`${tag}\`"
             echo "- Источник: \`github.com/${GITHUB_REPOSITORY}\`, commit \`${GITHUB_SHA}\`"
-            echo "- База ядра: \`${KERNEL_PACKAGE} ${KERNEL_PACKAGE_VERSION}\` (\`${TARGET_ARCH}\`), исходники Linux ${KERNEL_SOURCE_VERSION} (\`${KERNEL_RELEASE}\`)"
+            echo "- База: Alpine \`${KERNEL_PACKAGE}\` ${KERNEL_PACKAGE_VERSION} (\`${TARGET_ARCH}\`), Linux ${KERNEL_SOURCE_VERSION} (\`${KERNEL_RELEASE}\`)"
             echo "- Версия: \`sha256:${sum}\`"
             echo "- Размер: \`${size}\` байт"
-            echo "- Дата публикации: \`$(date +%d.%m.%Y)\`"
-            echo "- Ассеты: \`kernel-${COMPONENT_VARIANT}-${sha}.tar.gz\`, \`kernel-${COMPONENT_VARIANT}-${sha}.tar.gz.sha256\`, \`SIZE.txt\`, \`component-ref.txt\`"
+            echo "- Дата публикации: \`${today}\`"
           } > "$notes"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "ERROR: component $tag is already published; the source commit must change" >&2
             exit 1
           fi
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft \
-            --title "kernel ${COMPONENT_VARIANT} ${sha}" --notes-file "$notes"
+            --title "kernel ${COMPONENT_VARIANT}, ${today}" --notes-file "$notes"
           gh release upload "$tag" --repo "$GITHUB_REPOSITORY" \
             "build/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz" \
             "build/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz.sha256" \
