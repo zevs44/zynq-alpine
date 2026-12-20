@@ -144,6 +144,7 @@ U-Boot; плата не стартовала, UART пуст. Второй про
 с NAND без карты — SPL NAND on-die ECC, U-Boot, ветка `fpga`, FIT, ядро
 `7.3.7-1-lts`, корень `ubi0:rootfs` в записи. Диагностика с NAND дала
 `TOTAL pass=14 fail=3 skip=12`; причины — отсутствие `/sys` без
-initramfs, проверка SD-карты и отказ `apk update` (инженерные заметки — `docs/04_engineering_notes.md`). Не проверено: повторная установка и
+initramfs, проверка SD-карты и отказ `apk update` (инженерные заметки —
+`docs/technical_notes/`). Не проверено: повторная установка и
 загрузка с NAND после исправлений `pseudofs`, `need modules root`
 и обновлённого `run_diag.sh` — нужна пересборка `010`.

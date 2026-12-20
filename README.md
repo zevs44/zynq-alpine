@@ -19,8 +19,12 @@
 - `docs/01_diagnostics.md` — диагностика платы и проверка после загрузки;
 - `docs/02_kernel_choice.md` — почему штатное ядро Alpine не подходит;
 - `docs/03_nand_install.md` — установка Alpine в NAND с SD-карты;
-- `docs/04_engineering_notes.md` — инженерные заметки: сборка ядра и образа,
-  запись в NAND и особенности загрузки.
+- `docs/technical_notes/README.md` — индекс инженерных заметок сборки и
+  пересборки:
+  - `docs/technical_notes/01_kernel_build.md` — сборка ядра;
+  - `docs/technical_notes/02_image_build.md` — сборка корня и SD-образа;
+  - `docs/technical_notes/03_nand_layout.md` — раскладка NAND и запись
+    установщиком.
 
 ## Выпуски
 

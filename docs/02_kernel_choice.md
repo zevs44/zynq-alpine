@@ -121,7 +121,7 @@ U-Boot 2026.10 из проекта `sdr_fm_receiver_zynq_7010`, проверен
 SD смонтирован в запись, вход `root` работает. Установка в NAND —
 `docs/03_nand_install.md`; образ `27b40f5` загружается с NAND без
 карты. Инженерные подробности сборки ядра, корня и записи в NAND —
-`docs/04_engineering_notes.md`.
+`docs/technical_notes/README.md`.
 
 ## 8. Релизы ядра
 
@@ -137,7 +137,7 @@ SD смонтирован в запись, вход `root` работает. У�
 ## 9. Источники
 
 - `scripts/build_kernel.sh` — сборка собственного ядра.
-- `docs/04_engineering_notes.md` — сборка ядра, корня и NAND.
+- `docs/technical_notes/README.md` — сборка ядра, корня и NAND.
 - `sources_ro/bootloader/mainline/` — загрузчик, который передаёт
   управление ядру.
 - [bootloader/mainline](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/tree/main/bootloader/mainline) —

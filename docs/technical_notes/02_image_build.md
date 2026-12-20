@@ -1,0 +1,159 @@
+# Сборка корня и SD-образа
+
+> Дата: 20.12.2026.
+
+**Содержание**
+
+- [1. Итог](#1-итог)
+- [2. Пакеты и репозитории](#2-пакеты-и-репозитории)
+- [3. Службы и загрузка без initramfs](#3-службы-и-загрузка-без-initramfs)
+- [4. Время, сеть и `apk`](#4-время-сеть-и-apk)
+- [5. Сборка FIT и SD-образа](#5-сборка-fit-и-sd-образа)
+- [6. Найденные особенности и исправления](#6-найденные-особенности-и-исправления)
+- [7. Источники](#7-источники)
+- [8. Граница проверки](#8-граница-проверки)
+
+## 1. Итог
+
+Корень собирается из официального minirootfs Alpine 3.25.0 (`armv7`)
+скриптом `scripts/build_rootfs.sh`; пакеты, модули и службы задаются
+файлами данных в `scripts/`. Из корня собираются два FIT-контейнера
+(`fit.itb` с initramfs для SD и `fit.nand.itb` без initramfs для NAND)
+и SD-образ из двух разделов: FAT `ALPINE_BOOT` и ext4 `ALPINE_S9`.
+
+## 2. Пакеты и репозитории
+
+Состав пакетов задан в `scripts/packages.env`: `openrc`, `dropbear`,
+`openssh-client`, `ifupdown-ng`, `e2fsprogs`, `mtd-utils`,
+`mtd-utils-flash`, `mtd-utils-nand`, `mtd-utils-ubi`, `mkinitfs`,
+`u-boot-tools`, `mc`, `nano`, `less`, `chrony`, `tzdata`. Пакет
+`nand-utils` в Alpine 3.25 отсутствует: установщику нужны `mtd-utils`,
+`mtd-utils-flash`, `mtd-utils-nand`, `mtd-utils-ubi`.
+
+`scripts/apk_repositories.txt` копируется в `/etc/apk/repositories`
+образа: зеркала `main` и `community` ветки `latest-stable` (AL-002,
+AL-003). Сборка после `apk update` проверяет доступность каждого пакета
+в индексе `apk` до установки (AL-007, BL-024) и повторяет сетевые
+операции до трёх раз.
+
+Модули ядра копируются из артефакта Компонента, лишние каталоги
+удаляются по `scripts/rootfs.env`; после `depmod` проверяется наличие
+обязательных модулей. В корень копируются `/myscripts/run_diag_boot.sh`
+(права `0777`, LX-001, LX-002) и `/usr/sbin/nand_install` (`0755`), а также
+`overlay/etc/nanorc` и `overlay/etc/profile.d/prof.sh`.
+
+## 3. Службы и загрузка без initramfs
+
+SD-загрузка идёт через `fit.itb` с initramfs: его init монтирует `/sys`,
+`/dev/pts` и `/dev/shm`. Загрузка из NAND использует `fit.nand.itb`
+без initramfs, поэтому после перехода в корень их монтирует OpenRC.
+В образе `27b40f5` этих монтирований не было: OpenRC 0.64.3 записал
+только «Mounting /proc» и «Mounting /run». Последствия:
+
+- `/proc/device-tree` — ссылка на `/sys/firmware/devicetree/base`;
+  без `/sys` диагностика не видела модель дерева устройства;
+- `lsmod` не открывал `/sys/module/*/holders`, размеры модулей
+  печатались как `-2 -2`;
+- `ubinfo -a` не читал UBI, хотя корень смонтирован с `ubi0:rootfs`;
+- SSH без `/dev/pts` не получил бы псевдотерминал.
+
+Исправление в `scripts/build_rootfs.sh`: служба OpenRC `pseudofs`
+в runlevel `sysinit` (зависимость `before *`) монтирует недостающие
+`/sys`, `/dev/pts` и `/dev/shm` (проверка по `/proc/mounts`, повторное
+монтирование не выполняется). На SD-загрузке служба находит файловые
+системы уже смонтированными и ничего не меняет.
+
+Служба `antminer-mac` создаёт `/etc/antminer-mac` со стабильным
+локально администрируемым MAC `02:…` и назначает его `eth0` до
+`networking`. В `76a2535` служба стояла в runlevel `boot` и падала на
+чтении `/etc/antminer-mac`: корень ещё смонтирован только для чтения.
+Перенос в `default` и `after root` (`d76b200`) результата не дали:
+в OpenRC 0.64 зависимости `after` действуют в пределах одного runlevel,
+а `root` — служба загрузки. В журнале `27b40f5` обе загрузки снова
+показывают `can't create /etc/antminer-mac: Read-only file system`
+и случайный MAC от U-Boot.
+
+Исправление: `depend()` службы требует `need modules root` вместо
+`after root`; `need` гарантирует, что служба `root` (перемонтирование
+в запись) завершится раньше `antminer-mac` (AL-009). Проверка результата
+в диагностике: служба запущена, `/etc/antminer-mac` существует, MAC
+`eth0` равен сохранённому.
+
+В образе также включены службы `dev` (совместимость с `hwdrivers`
+в OpenRC 0.64, где службы `dev` нет), `modules` в runlevel `boot`,
+`networking`, `dropbear`, `chronyd` в `default`; `getty` добавлен
+на `ttyPS0`. Initramfs собирается `mkinitfs` с функциями `base mmc ext4`;
+функция `ubi` добавляется, если в модулях есть UBI.
+
+## 4. Время, сеть и `apk`
+
+На плате нет RTC: до синхронизации `chronyd` часы стоят на 1970,
+и `apk update` печатает `TLS: server certificate not trusted`.
+После сети `chronyd` переводит часы на текущую дату (`Europe/Moscow`,
+NTP `0.ru.pool.ntp.org`, `1.ru.pool.ntp.org`,
+`0.europe.pool.ntp.org`). Пакет `chronyd` не создаёт права на
+`/dev/urandom` в момент старта до `devtmpfs` — это отдельная
+особенность платы, в образе не исправляется.
+
+`udhcpc` в `ifupdown-ng` запускается с `-b`: первая попытка часто
+не получает лиз, клиент уходит в фон и получает адрес позже. На NAND
+адрес получился `192.168.10.25/24`, шлюз и DNS — `192.168.10.1`.
+`chronyc tracking` на плате в SD-загрузке завершался ошибкой, в NAND
+сработал штатно (`Reference ID`, `Leap status: Normal`).
+
+## 5. Сборка FIT и SD-образа
+
+- `scripts/build_fit.sh` собирает `build/fit.itb` (ядро, DTB и initramfs)
+  и `build/fit.nand.itb` (ядро и DTB без initramfs) через `mkimage`.
+- `scripts/build_sd_image.sh` сверяет суммы загрузчика, проверяет размеры
+  файлов против разделов до записи (BL-022) и собирает образ 256 Мб:
+  FAT `ALPINE_BOOT` 32 Мб (`boot.bin`, `u-boot.img`, `uboot.bin`,
+  `uEnv.txt`, `fit.itb`, `fit.nand.itb`) и ext4 `ALPINE_S9` с корнем.
+- `scripts/verify_sd_image.sh` проверяет структуру и метки SD-образа.
+- `scripts/qemu_smoke.sh` запускает `/myscripts/run_diag_boot.sh --qemu
+  --no-network` под proot+qemu-user (armv7) и требует `RESULT: PASS`
+  (BL-018, BL-025).
+
+Последовательность шагов конвейера `010 build`: получение Компонента
+ядра по тегу и сверка `sha256` (RT-020), загрузка minirootfs, сборка
+DTB из DTS, подготовка proot+qemu-user, сборка корня, FIT, SD-образа,
+проверка образа и qemu smoke, упаковка `.img.gz` с `.sha256`.
+
+## 6. Найденные особенности и исправления
+
+| Наблюдение | Причина | Исправление |
+|---|---|---|
+| `/proc/device-tree/model` не найден, `lsmod` с ошибками, `ubinfo` не читает UBI | без initramfs OpenRC не монтирует `/sys` | служба `pseudofs` в `sysinit`: `/sys`, `/dev/pts`, `/dev/shm` (`build_rootfs.sh`) |
+| `antminer-mac`: `Read-only file system`, случайный MAC | `after root` не упорядочивает службы из разных runlevel | `need modules root` в `depend()` (`build_rootfs.sh`) |
+| диагностика считала отсутствие SD-карты отказом | проверки написаны для SD-загрузки | скрипт определяет источник корня (`sd`/`nand`), проверки карты и меток на NAND дают `SKIP` |
+| `sdhci@e0100000 node is not found` даже при смонтированном `/sys` | `find /proc/device-tree` не заходит в ссылку | поиск идёт по `/sys/firmware/devicetree/base` (резерв — `/proc/device-tree`) |
+| `NAND driver module is not loaded` на NAND-загрузке | драйвер встроен в ядро, а не модуль | при наличии `/proc/mtd` печатается `PASS: NAND driver is built into the kernel` |
+| `apk update failed` на NAND-загрузке при рабочем DNS и верном времени | причина не установлена: в журнал писалась только строка `apk update failed`, вывод ушёл в файл на плате | одна повторная попытка; при отказе в консоль печатаются последние 15 строк вывода |
+| `chronyc tracking` в SD-загрузке — ошибка | особенности платы (`/dev/urandom`) | остаётся предупреждением; на NAND `chronyc` сработал |
+| PuTTY SSH: `server refused to start shell/command` | на NAND без initramfs `/dev/pts` не смонтирован: dropbear не может открыть псевдотерминал | `pseudofs` монтирует `/dev/pts`; клиенту нужен режим с PTY (по умолчанию) |
+| на плате нет команды `ssh` | `openssh-client` не входил в `packages.env` | пакет добавлен в `packages.env` (`ssh`, `scp`, `sftp`) |
+
+## 7. Источники
+
+- `scripts/build_rootfs.sh`, `scripts/packages.env`,
+  `scripts/apk_repositories.txt`, `scripts/rootfs.env` — сборка корня
+  и наборов пакетов.
+- `scripts/build_fit.sh`, `scripts/build_sd_image.sh`,
+  `scripts/verify_sd_image.sh`, `scripts/image.env`, `scripts/uenv.txt` —
+  FIT и SD-образ.
+- `scripts/qemu_smoke.sh`, `scripts/qemu_kernel_smoke.sh` — проверка
+  запуском.
+- `scripts/run_diag.sh`, `docs/01_diagnostics.md` — диагностика платы.
+- `.github/workflows/010_build.yml` — конвейер Продукта.
+
+## 8. Граница проверки
+
+Проверено: сборка образа `27b40f5` с SD и с NAND без карты на плате
+(журнал загрузки), установка в NAND исправленным установщиком, запись
+NAND, FIT без initramfs, корень UBIFS в записи, сеть DHCP; прогон `010`
+#50645960969 на GitHub-раннере 20.12.2026 успешен — артефакт
+`sdcard-alpine-3.25.0-5575674-mainline-custom`. Не проверено: образ
+`5575674` (с `pseudofs`, `need modules root`, `openssh-client` и
+обновлённой диагностикой) на плате; причина отказа `apk update` на
+NAND-загрузке — вывод будет виден в консоли при следующем запуске
+диагностики; поведение при пустом разделе `fpga`.
