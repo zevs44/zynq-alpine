@@ -1,6 +1,6 @@
 # Почему штатное ядро Alpine не подходит
 
-> Дата: 19.12.2026. Канон: v5.17.0 (`.standards.version`).
+> Дата: 19.12.2026.
 
 **Содержание**
 
@@ -42,8 +42,7 @@ U-Boot 2026.10 из проекта `sdr_fm_receiver_zynq_7010`, проверен
 ## 3. Чего не хватает в linux-lts
 
 Конфигурация `linux-lts` для `armv7` (версия — `scripts/kernel.env`) не
-содержит нужных символов. Проверка — `00_repo/scripts/build_kernel.sh`
-и разбор `01_docs/21_sd_boot_log.md`.
+содержит нужных символов. Проверка — `scripts/build_kernel.sh`.
 
 | Символ | Что даёт | Что происходит без него |
 |---|---|---|
@@ -73,10 +72,10 @@ U-Boot 2026.10 из проекта `sdr_fm_receiver_zynq_7010`, проверен
 
 ## 5. Что сделано в проекте
 
-- `00_repo/scripts/build_kernel.sh` собирает ядро из исходников
+- `scripts/build_kernel.sh` собирает ядро из исходников
   kernel.org с конфигурацией Alpine `linux-lts` для `armv7`, деревом
   устройства платы и фрагментом конфигурации; версии исходника Linux,
-  пакета `linux-lts` и release заданы в `00_repo/scripts/kernel.env`.
+  пакета `linux-lts` и release заданы в `scripts/kernel.env`.
 - В ядро добавлены UART, `ARM_AMBA`, `PL353_SMC`, NAND, UBI, UBIFS и XZ.
   NAND-стек встроен (`=y`), поэтому initramfs не содержит `ubi`
   и остаётся меньше.
@@ -109,12 +108,12 @@ U-Boot 2026.10 из проекта `sdr_fm_receiver_zynq_7010`, проверен
 `bootargs` для UBIFS и грузит FIT из раздела NAND `kernel`.
 
 Проект использует эту пару как единственный загрузчик: файлы лежат в
-`00_repo/sources_ro/bootloader/mainline/`, контрольные суммы —
+`sources_ro/bootloader/mainline/`, контрольные суммы —
 `sha256sums`, установка в NAND — `docs/03_nand_install.md`.
 
 ## 7. Технические документы
 
-Причины и выводы по загрузке — `01_docs/21_sd_boot_log.md`. Проверка
+Проверка
 платы и запуск диагностики — `docs/01_diagnostics.md`. Собственное
 ядро проверено в qemu-system и на плате (образ `e02220b`, 19.12.2026):
 консоль `ttyPS0` работает, NAND и все шесть разделов видны, корень
@@ -130,15 +129,13 @@ SD смонтирован в запись, вход `root` работает. У�
 - [kernel-custom-792594b](https://github.com/zevs44/zynq-alpine/releases/tag/kernel-custom-792594b) —
   текущая версия Компонента `kernel-custom` (ассеты ядра и
   `component-ref.txt`).
-- `00_repo/release_notes.md` — карточка Компонента по RT-027.
+- `release_notes.md` — карточка Компонента по RT-027.
 
 ## 9. Источники
 
-- `00_repo/scripts/build_kernel.sh` — сборка собственного ядра.
-- `00_repo/docs/04_engineering_notes.md` — сборка ядра, корня и NAND.
-- `01_docs/21_sd_boot_log.md` — разбор журналов загрузки.
-- `01_docs/03_task.md` §5.1 — требования к ядру.
-- `00_repo/sources_ro/bootloader/mainline/` — загрузчик, который передаёт
+- `scripts/build_kernel.sh` — сборка собственного ядра.
+- `docs/04_engineering_notes.md` — сборка ядра, корня и NAND.
+- `sources_ro/bootloader/mainline/` — загрузчик, который передаёт
   управление ядру.
 - [bootloader/mainline](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/tree/main/bootloader/mainline) —
   mainline U-Boot 2026.10 для платы.
@@ -155,8 +152,7 @@ SD смонтирован в запись, вход `root` работает. У�
 вход `root` проходит. Пара mainline U-Boot проверена на плате в
 проекте-источнике 05.12.2026 (SD и NAND). Образ `27b40f5` загружается
 с NAND без карты: SPL NAND on-die ECC, ядро `7.3.7-1-lts`, корень
-`ubi0:rootfs` в записи (журнал `logs/20261219_27b40f5_sd_nand_boot.log`,
-разбор — `01_docs/24_nand_boot_log.md`). Не проверено: закрепление
+`ubi0:rootfs` в записи (журнал загрузки `27b40f5`). Не проверено: закрепление
 версии `qemu-system-arm` и проба в `080` — проверяются прогоном
 конвейера; пересборка с исправлениями загрузки без initramfs
 (`pseudofs`, `need modules root`).

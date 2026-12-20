@@ -1,6 +1,6 @@
 # Диагностика загрузки Antminer S9
 
-> Дата: 19.12.2026. Канон: v5.17.0 (`.standards.version`).
+> Дата: 19.12.2026.
 
 **Содержание**
 
@@ -29,7 +29,7 @@
 UART и сохраняется в файл. Скрипт входит в образ для загрузки с SD-карты
 и из NAND; режим проверок определяется источником корня.
 
-Исходник — `00_repo/scripts/run_diag.sh`. Сборка копирует его в образ как
+Исходник — `scripts/run_diag.sh`. Сборка копирует его в образ как
 `/myscripts/run_diag_boot.sh` и ставит права `0777` (LX-001,
 LX-002).
 
@@ -63,7 +63,7 @@ LX-002).
 ## 3. Пользователи и пароли по умолчанию
 
 В образе две учётные записи с временным паролем `alpine` (хеш SHA-512
-задаёт `00_repo/scripts/build_rootfs.sh`):
+задаёт `scripts/build_rootfs.sh`):
 
 | Пользователь | Пароль | Назначение |
 |---|---|---|
@@ -95,7 +95,7 @@ Rufus использует режим DD, Win32DiskImager — файл обра�
 
 Карта со старой системой очистки не требует: образ заменяет таблицу
 разделов. Перемычки для загрузки с SD — `0 1 0 1`, для NAND — `0 1 0 0`
-(`01_docs/03_task.md` §3).
+.
 
 Консоль UART в Windows открывается в PuTTY: COM-порт платы, скорость
 115200, 8 бит, без чётности, один стоповый бит. Питание подаётся после
@@ -202,7 +202,7 @@ tail -n 20 /var/log/board-diag-latest.log
 ## 7. Проверка перед выпуском
 
 Сборка проверяет образ до публикации. Шаг `03 qemu smoke` запускает
-`00_repo/scripts/qemu_smoke.sh`, а тот — скрипт в режиме `--qemu` внутри
+`scripts/qemu_smoke.sh`, а тот — скрипт в режиме `--qemu` внутри
 собранного корня. Проверяются файлы образа, а не плата: `apk`, `busybox`,
 initramfs, модуль `sdhci-of-arasan`, права
 `/myscripts`, `getty` на `ttyPS0`, служба `dropbear`, пароль `root`.
@@ -211,16 +211,16 @@ initramfs, модуль `sdhci-of-arasan`, права
 Ручной запуск:
 
 ```bash
-sh 00_repo/scripts/qemu_smoke.sh .
+sh scripts/qemu_smoke.sh .
 ```
 
 Нужны `qemu-user` и `proot` (в конвейере ставится статический proot v5.5.0);
 права `sudo` не требуются, когда используется proot. Результат сохраняется
-в `00_repo/build/qemu/board-diag-qemu.log` и входит в артефакт
+в `build/qemu/board-diag-qemu.log` и входит в артефакт
 `build-reports-<sha7>`. Проверка подтверждает состав образа,
 но не заменяет загрузку на плате.
 
-Состав пакетов образа — `00_repo/scripts/packages.env`; сборка проверяет
+Состав пакетов образа — `scripts/packages.env`; сборка проверяет
 доступность каждого пакета в индексе `apk` до установки.
 
 ## 8. NAND
@@ -229,7 +229,7 @@ sh 00_repo/scripts/qemu_smoke.sh .
 Копии разделов и выбор файловой системы — отдельные шаги. На штатном ядре
 `linux-lts` драйверов NAND и UBI/UBIFS нет, поэтому `/proc/mtd` может
 отсутствовать: проверка даёт `SKIP`. Собственное ядро содержит этот стек
-(`00_repo/scripts/build_kernel.sh`).
+(`scripts/build_kernel.sh`).
 
 При загрузке из NAND (`root=ubi0:rootfs`) проверки SD-карты и меток
 `ALPINE_BOOT`/`ALPINE_S9` без карты получают `SKIP`; корень и разделы NAND
@@ -272,7 +272,7 @@ scp root@192.168.1.50:/root/nand-mtd5.bin .
 Рекомендуется UBIFS-том: `ubi.mtd=5 root=ubi0:rootfs rootfstype=ubifs`.
 Эту схему применяет `nand_install` (образец — `sdr_fm_receiver_zynq_7010`);
 установщик Alpine — `/usr/sbin/nand_install`, исходник
-`00_repo/scripts/nand_install.sh`, порядок — `docs/03_nand_install.md`.
+`scripts/nand_install.sh`, порядок — `docs/03_nand_install.md`.
 Вариант `ubiblock` остаётся запасным.
 
 Для раздела `kernel` 10 Мб собран пакет ядра с `zImage` 5,87 Мб.
@@ -346,16 +346,16 @@ Mainline U-Boot 2026.10 собран с `CONFIG_ENV_IS_NOWHERE`: окружен�
 
 ## 13. Источники
 
-- `00_repo/scripts/run_diag.sh` — скрипт проверки.
-- `00_repo/scripts/build_rootfs.sh` — установка скрипта,
+- `scripts/run_diag.sh` — скрипт проверки.
+- `scripts/build_rootfs.sh` — установка скрипта,
   времени/NTP, `/etc/nanorc` и `/etc/profile.d/prof.sh`.
-- `00_repo/scripts/packages.env` — состав пакетов образа.
-- `00_repo/scripts/apk_repositories.txt` — `/etc/apk/repositories` образа.
-- `00_repo/scripts/nand_install.sh` — установщик NAND (`docs/03_nand_install.md`).
-- `00_repo/scripts/qemu_smoke.sh` — проверка образа перед выпуском.
-- `00_repo/scripts/uenv.txt` — аргументы загрузки `fit.itb` и корня.
-- `00_repo/sources_ro/dts/zynq-s9.dts` — разделы NAND.
-- `00_repo/sources_ro/bootloader/mainline/` — mainline U-Boot 2026.10
+- `scripts/packages.env` — состав пакетов образа.
+- `scripts/apk_repositories.txt` — `/etc/apk/repositories` образа.
+- `scripts/nand_install.sh` — установщик NAND (`docs/03_nand_install.md`).
+- `scripts/qemu_smoke.sh` — проверка образа перед выпуском.
+- `scripts/uenv.txt` — аргументы загрузки `fit.itb` и корня.
+- `sources_ro/dts/zynq-s9.dts` — разделы NAND.
+- `sources_ro/bootloader/mainline/` — mainline U-Boot 2026.10
   (SPL, U-Boot для SD и NAND) из `zevs44/sdr_fm_receiver_zynq_7010`.
 - [05_board_peripherals_ru.md, раздел «Определение карты и защита от записи»](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/blob/main/docs/05_board_peripherals_ru.md#%D0%BE%D0%BF%D1%80%D0%B5%D0%B4%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA%D0%B0%D1%80%D1%82%D1%8B-%D0%B8-%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D0%B0-%D0%BE%D1%82-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B8)
   — MIO46, MIO50, `ro = 0` на исправной плате.
@@ -371,14 +371,11 @@ Mainline U-Boot 2026.10 собран с `CONFIG_ENV_IS_NOWHERE`: окружен�
 На реальной плате 19.12.2026 подтверждены загрузка с SD, консоль, корень
 в запись, разделы NAND, вход `root`, сеть (`ping`, `apk update` после
 синхронизации времени), `Europe/Moscow`, `nano`/`mc`, зеркала из
-`apk_repositories.txt`; журналы — `logs/20261219_e02220b_sd_boot.log`,
-`logs/20261219_34430a3_sd_boot.log`, разбор — `01_docs/21_sd_boot_log.md`.
+`apk_repositories.txt`; журналы загрузки образов `e02220b` и `34430a3`.
 Подтверждено: до синхронизации времени `apk update` даёт `TLS: server
 certificate not trusted`, после `chronyd` — проходит без предупреждений;
 DHCP-лиз получен в фоне (`192.168.10.75/24`, шлюз/DNS `192.168.10.1`).
-Образ `27b40f5` загрузился с NAND без карты (журнал
-`logs/20261219_27b40f5_sd_nand_boot.log`, разбор —
-`01_docs/24_nand_boot_log.md`): SPL NAND on-die ECC, U-Boot, ветка `fpga`,
+Образ `27b40f5` загрузился с NAND без карты (журнал загрузки): SPL NAND on-die ECC, U-Boot, ветка `fpga`,
 FIT, корень `ubi0:rootfs` в записи, DHCP `192.168.10.25/24`, `chronyc`
 сработал. Диагностика с NAND дала `TOTAL pass=14 fail=3 skip=12`:
 причины — без initramfs не смонтирован `/sys` (дерево устройства,

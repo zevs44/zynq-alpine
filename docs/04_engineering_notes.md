@@ -1,6 +1,6 @@
 # Инженерные заметки: сборка ядра, образа и запись в NAND
 
-> Дата: 19.12.2026. Канон: `.standards.version`.
+> Дата: 19.12.2026.
 
 **Содержание**
 
@@ -31,8 +31,7 @@
 с внутрикристальным ECC, U-Boot поднимается, встроенный `bootcmd`
 проходит ветку без карты, ядро стартует и монтирует корень
 `ubi0:rootfs` в запись. Загрузка подтверждена журналом
-`logs/20261219_27b40f5_sd_nand_boot.log` (разбор —
-`01_docs/24_nand_boot_log.md`).
+журнал загрузки `27b40f5`.
 
 Диагностика на NAND-загрузке дала `TOTAL pass=14 fail=3 skip=12` и
 `RESULT: FAIL`. Три отказа относятся к настройкам сборки и проверкам,
@@ -45,10 +44,10 @@
 
 ### 2.1. Исходники и дельта конфигурации
 
-Ядро собирает `00_repo/scripts/build_kernel.sh` из исходников kernel.org
+Ядро собирает `scripts/build_kernel.sh` из исходников kernel.org
 (`linux-7.3.7.tar.xz` и патч `patch-7.3.7.xz`) с конфигурацией Alpine
 `linux-lts` для `armv7` (`lts.armv7.config`). Адреса, версии и суммы
-SHA-512 закреплены в `00_repo/scripts/kernel.env`. Конфигурация берётся
+SHA-512 закреплены в `scripts/kernel.env`. Конфигурация берётся
 по неизменяемому коммиту aports (`KERNEL_CONFIG_URL`): ветка `3.25-stable`
 15.12.2026 перешла на 7.3.9, сумма конфигурации 7.3.7 перестала совпадать,
 и прогон `080` #50533093248 упал на `checksum mismatch: lts.armv7.config`.
@@ -77,7 +76,7 @@ SHA-512 закреплены в `00_repo/scripts/kernel.env`. Конфигура
 - `zImage` в образе `e02220b` — 6 095 360 байт: меньше раздела `kernel`
   NAND (10 485 760 байт). Скрипт отказывает при размере 10 Мб и более.
 - Модули устанавливаются с `INSTALL_MOD_STRIP=1`; сборка корня
-  отбирает только нужные каталоги (`00_repo/scripts/rootfs.env`),
+  отбирает только нужные каталоги (`scripts/rootfs.env`),
   запускает `depmod` и проверяет обязательные модули (`sdhci-of-arasan`,
   `ext4`, `jbd2`, `mbcache`, `macb`, `af_packet`, `leds-gpio`,
   `gpio_keys_polled`, `spi-cadence`).
@@ -96,7 +95,7 @@ SHA-512 закреплены в `00_repo/scripts/kernel.env`. Конфигура
 на self-hosted раннере их нет, первый прогон `080` #50534389008 упал
 на `make: not found`.
 Эмулятор `qemu-system-arm` ставится по точной версии пакета из
-`00_repo/scripts/tooling.env` (`1:8.2.2+ds-0ubuntu1.20`, Ubuntu 24.04
+`scripts/tooling.env` (`1:8.2.2+ds-0ubuntu1.20`, Ubuntu 24.04
 раннера); шаг `2.4 prepare test environment` до сборки
 ядра печатает версию эмулятора, проверяет машину `xilinx-zynq-a9` и
 видимость файла хоста (BL-030). Если версия недоступна в репозитории
@@ -107,10 +106,10 @@ SHA-512 закреплены в `00_repo/scripts/kernel.env`. Конфигура
 ### 3.1. Пакеты и репозитории
 
 Корень собирается из официального minirootfs Alpine 3.25.0 (`armv7`).
-Состав пакетов задан в `00_repo/scripts/packages.env`; сборка после
+Состав пакетов задан в `scripts/packages.env`; сборка после
 `apk update` проверяет доступность каждого пакета в индексе `apk` до
 установки (AL-007, BL-024) и повторяет сетевые операции до трёх раз.
-Зеркала и ветка — `00_repo/scripts/apk_repositories.txt` (`main` и
+Зеркала и ветка — `scripts/apk_repositories.txt` (`main` и
 `community` одной ветки, AL-002, AL-003). Пакет `nand-utils` в Alpine 3.25
 отсутствует: установщику нужны `mtd-utils`, `mtd-utils-flash`,
 `mtd-utils-nand`, `mtd-utils-ubi`.
@@ -134,7 +133,7 @@ SD-загрузка идёт через `fit.itb` с initramfs: его init мо
 - `ubinfo -a` не читал UBI, хотя корень смонтирован с `ubi0:rootfs`;
 - SSH без `/dev/pts` не получил бы псевдотерминал.
 
-Исправление в `00_repo/scripts/build_rootfs.sh`: служба OpenRC `pseudofs`
+Исправление в `scripts/build_rootfs.sh`: служба OpenRC `pseudofs`
 в runlevel `sysinit` монтирует недостающие `/sys`, `/dev/pts` и `/dev/shm`
 (проверка по `/proc/mounts`, повторное монтирование не выполняется).
 На SD-загрузке служба находит файловые системы уже смонтированными
@@ -188,7 +187,7 @@ NTP `0.ru.pool.ntp.org`, `1.ru.pool.ntp.org`,
 | `rootfs` | mtd5 | `0x1180000` | 238 Мб | `ubiformat`, том `rootfs`, образ UBIFS |
 
 Размеры разделов и их порядок задаёт DTS платы
-(`00_repo/sources_ro/dts/zynq-s9.dts`); установщик берёт имена из
+(`sources_ro/dts/zynq-s9.dts`); установщик берёт имена из
 `/proc/mtd` и отказывается работать, если какого-то раздела нет.
 
 ### 4.2. On-die ECC и запись блока целиком
@@ -200,7 +199,7 @@ UART пуст. Причина по заметкам проекта `zynq-pcm5102
 образа до целого блока стирания не воспроизводит раскладку, которую
 ожидает BootROM.
 
-В `27b40f5` установщик `00_repo/scripts/nand_install.sh`:
+В `27b40f5` установщик `scripts/nand_install.sh`:
 
 - дополняет каждый образ байтами `0xFF` до целого блока стирания
   (128 Кб) и отказывает, если образ больше раздела;
@@ -232,7 +231,7 @@ clk_ignore_unused` — UBI и UBIFS встроены в ядро (`=y`), initram
 для NAND не нужен. Первый запуск монтирует UBIFS в режиме R/O,
 OpenRC перемонтирует корень в запись через службу `root`.
 
-FIT для NAND собирает `00_repo/scripts/build_fit.sh` рядом с `fit.itb`
+FIT для NAND собирает `scripts/build_fit.sh` рядом с `fit.itb`
 (ядро и DTB, без initramfs); `verify_sd_image.sh` проверяет его структуру
 и размер против раздела `kernel`.
 
@@ -259,7 +258,7 @@ nand read 0x2000000 0x780000 0xa00000; bootm 0x2000000
 
 ## 5. Что показал журнал `27b40f5`
 
-Журнал `logs/20261219_27b40f5_sd_nand_boot.log` содержит два запуска
+Журнал загрузки `27b40f5` содержит два запуска
 в одном сеансе PuTTY:
 
 - SD-загрузка (`Trying to boot from MMC1`): FIT `fit.itb`, диагностика
@@ -301,26 +300,22 @@ nand read 0x2000000 0x780000 0xa00000; bootm 0x2000000
 
 ## 7. Источники
 
-- `logs/20261219_27b40f5_sd_nand_boot.log` — журнал SD и NAND загрузок
-  `27b40f5`.
-- `01_docs/24_nand_boot_log.md` — разбор журнала.
-- `00_repo/scripts/build_kernel.sh`, `00_repo/scripts/kernel.env` —
+- `scripts/build_kernel.sh`, `scripts/kernel.env` —
   сборка ядра и закреплённые версии.
-- `00_repo/scripts/build_rootfs.sh`, `00_repo/scripts/packages.env`,
-  `00_repo/scripts/apk_repositories.txt` — сборка корня и образ.
-- `00_repo/scripts/nand_install.sh`, `00_repo/docs/03_nand_install.md` —
+- `scripts/build_rootfs.sh`, `scripts/packages.env`,
+  `scripts/apk_repositories.txt` — сборка корня и образ.
+- `scripts/nand_install.sh`, `docs/03_nand_install.md` —
   запись в NAND.
-- `00_repo/scripts/run_diag.sh`, `00_repo/docs/01_diagnostics.md` —
+- `scripts/run_diag.sh`, `docs/01_diagnostics.md` —
   диагностика платы.
-- `00_repo/docs/02_kernel_choice.md` — почему штатное ядро не подходит.
-- Заметки проекта `zynq-pcm5102`: `01_docs/43_mainline_nand_install_failure.md`,
-  `01_docs/23_nand_boot_failure.md`, `01_docs/45_mainline_nand_success.md`
-  — причина незагрузки `76a2535`.
+- `docs/02_kernel_choice.md` — почему штатное ядро не подходит.
+- Заметки проекта `zynq-pcm5102` о неудачной установке в NAND — причина
+  незагрузки `76a2535`.
 
 ## 8. Граница проверки
 
 Проверено: загрузка образа `27b40f5` с SD и с NAND без карты на плате
-(вид из журнала — раздел 5), запись NAND исправленным установщиком,
+(вид из журнала загрузки — раздел 5), запись NAND исправленным установщиком,
 SPL NAND on-die ECC, ветка `fpga` `bootcmd`, `fit.nand.itb`, ядро,
 корень UBIFS в записи, сеть DHCP. Не проверено: сборка после
 исправлений `pseudofs`, `need modules root` и `run_diag.sh` — нужна
