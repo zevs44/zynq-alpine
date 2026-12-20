@@ -86,7 +86,8 @@ U-Boot 2026.10 из проекта `sdr_fm_receiver_zynq_7010`, проверен
 - Результат — Компонент `kernel-custom`: конвейер `080 component kernel`
   (RT-019, RT-020) публикует его релизом с тегом `kernel-custom-<sha7>`
   в разделе Releases репозитория (ссылки — раздел «Релизы ядра»).
-  Текущая версия — `kernel-custom-792594b`, ассеты содержат ядро и
+  Текущая версия — `kernel-custom-3ea085f` (ядро 7.3.10); прежняя —
+  `kernel-custom-792594b`. Ассеты содержат ядро и
   `component-ref.txt` с контрольной суммой SHA256. Сборка `010 build` берёт
   Компонент по тегу и сверяет `sha256`.
 
@@ -126,9 +127,11 @@ SD смонтирован в запись, вход `root` работает. У�
 
 - [Releases zynq-alpine](https://github.com/zevs44/zynq-alpine/releases) —
   раздел Releases репозитория продукта.
-- [kernel-custom-792594b](https://github.com/zevs44/zynq-alpine/releases/tag/kernel-custom-792594b) —
-  текущая версия Компонента `kernel-custom` (ассеты ядра и
+- [kernel-custom-3ea085f](https://github.com/zevs44/zynq-alpine/releases/tag/kernel-custom-3ea085f) —
+  текущая версия Компонента `kernel-custom` (ядро 7.3.10, ассеты ядра и
   `component-ref.txt`).
+- [kernel-custom-792594b](https://github.com/zevs44/zynq-alpine/releases/tag/kernel-custom-792594b) —
+  предыдущая версия Компонента (ядро 7.3.7).
 - `release_notes.md` — карточка Компонента по RT-027.
 
 ## 9. Источники
