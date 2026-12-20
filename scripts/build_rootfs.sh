@@ -189,7 +189,7 @@ cat > "$ROOTFS/etc/init.d/pseudofs" <<'EOF'
 #!/sbin/openrc-run
 description="Pseudo filesystems for initramfs-less boot"
 depend() {
-  before boot
+  before *
 }
 start() {
   grep -qs " /sys " /proc/mounts || mount -t sysfs sysfs /sys || return 1
