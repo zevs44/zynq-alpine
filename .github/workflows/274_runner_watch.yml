@@ -23,7 +23,7 @@ on:
         description: "Token with organization runners read and variables write (admin:org)"
         required: false
       RUNNER_WATCH_TOKEN:
-        description: "Token with organization runners read and variables write (admin:org)"
+        description: "Token with repository and organization runners read and variables write (admin:org)"
         required: false
   workflow_dispatch:
     inputs:
@@ -53,23 +53,46 @@ jobs:
           ORG: ${{ inputs.organization || github.repository_owner }}
         run: |
           set -euo pipefail
-          # WF-021: раннеры self-hosted регистрируются на уровне организации.
-          if ! runners="$(gh api "orgs/$ORG/actions/runners" --paginate 2>/tmp/runners.err)"; then
-            echo "SKIP: cannot read organization runners: $(tr '\n' ' ' < /tmp/runners.err)" >> "$GITHUB_STEP_SUMMARY"
+          # WF-021: раннеры репозитория и организации (репозиторный раннер виден на личном аккаунте).
+          repo_runners="$(gh api "repos/$GITHUB_REPOSITORY/actions/runners" --paginate 2>/tmp/runners.err || true)"
+          org_runners=""
+          if [ -n "$ORG" ]; then
+            org_runners="$(gh api "orgs/$ORG/actions/runners" --paginate 2>/tmp/org_runners.err || true)"
+          fi
+          if [ -z "$repo_runners" ] && [ -z "$org_runners" ]; then
+            {
+              echo "### Выбор раннера: RUNNER_LABEL"
+              echo
+              echo "SKIP: cannot read runners: $(tr '\n' ' ' < /tmp/runners.err)"
+            } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          online="$(printf '%s' "$runners" | jq '[.runners[] | select(.status == "online") | select([.labels[].name] | index("self-hosted"))] | length')"
+          online="$(printf '%s\n%s\n' "$repo_runners" "$org_runners" | jq -s '[.[] | objects | .runners[]? | select(.status == "online") | select([.labels[].name] | index("self-hosted"))] | map(.id) | unique | length')"
           if [ "$online" -gt 0 ]; then label=self-hosted; else label=ubuntu-latest; fi
-          echo "runners online: $online, RUNNER_LABEL=$label"
-          echo "RUNNER_LABEL=$label (online self-hosted: $online)" >> "$GITHUB_STEP_SUMMARY"
+          old="$(gh variable get RUNNER_LABEL --json value --jq .value 2>/dev/null || true)"
+          [ -n "$old" ] || old="—"
+          status="без изменений"
           if [ "$DRY_RUN" = "true" ]; then
-            echo "DRY-RUN: variable not changed"
-            exit 0
+            status="dry-run: переменная не изменена"
+          elif [ "$old" = "$label" ]; then
+            status="без изменений"
+          elif gh variable set RUNNER_LABEL --body "$label"; then
+            status="изменено"
+          else
+            status="SKIP: процесс не может записать переменную"
           fi
-          if ! gh variable set RUNNER_LABEL --body "$label"; then
-            echo "SKIP: token cannot write repository variable; RUNNER_LABEL not changed" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
+          echo "runners online: $online, RUNNER_LABEL: $old → $label ($status)"
+          {
+            echo "### Выбор раннера: RUNNER_LABEL"
+            echo
+            echo "| Поле | Значение |"
+            echo "|---|---|"
+            echo "| Было | \`$old\` |"
+            echo "| Стало | \`$label\` |"
+            echo "| Изменение | $old → $label |"
+            echo "| Онлайн self-hosted | $online |"
+            echo "| Статус | $status |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: 9.1 report failure
         if: failure()

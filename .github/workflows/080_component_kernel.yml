@@ -1,12 +1,15 @@
 name: 080 component kernel
 run-name: 080 component kernel · kernel custom
 
-# Конвейер компонента (WF-018): уменьшенное ядро для платы.
+# Конвейер Компонента (WF-018): уменьшенное ядро для платы.
 # Официальный linux-lts не содержит NAND/UBI/UBIFS и не влезает в раздел
 # kernel 10 Мб; ядро публикуется как Компонент по RT-019 — ассетом Release
 # с контрольной суммой, размером и component-ref.txt. Потребитель — 010 build —
 # ссылается на неизменяемую версию (RT-020).
 # Запуск только вручную, чтобы не блокировать продуктовый 010 build.
+# BL-030: точная версия qemu-system-arm из tooling.env привязана к образу
+# Ubuntu 26.04, поэтому раннер зафиксирован, а не выбирается ubuntu-latest.
+# runner: hosted-only
 
 on:
   workflow_dispatch:
@@ -37,7 +40,7 @@ env:
 jobs:
   lint:
     name: 01 lint
-    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - name: 1.1 checkout
@@ -108,12 +111,7 @@ jobs:
           node .standards/scripts/check_all.js . || code=$?
           if [ "$code" -ne 0 ] && [ "$code" -ne 3 ]; then exit "$code"; fi
 
-      - name: 1.6 runner check
-        if: vars.RUNNER_LABEL == 'self-hosted'
-        timeout-minutes: 5
-        run: bash ./.standards/scripts/runner_diag.sh --check
-
-      - name: 1.7 upload report
+      - name: 1.6 upload report
         if: always()
         uses: actions/upload-artifact@v7
         continue-on-error: true
@@ -126,7 +124,7 @@ jobs:
   build:
     name: 02 build kernel
     needs: lint
-    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    runs-on: ubuntu-26.04
     # Full armv7 kernel with all modules took 1h59m on a standard runner;
     # leave room for the qemu smoke step and runner variance.
     timeout-minutes: 240
@@ -152,13 +150,17 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           . scripts/tooling.env
           # BL-030: the emulator version is pinned exactly; the probe runs
-          # before the kernel build and names the tool and version on failure.
+          # before the kernel build and prints the runner OS and package version.
           version="${QEMU_SYSTEM_ARM_VERSION}"
           if ! sudo apt-get install -y -qq "qemu-system-arm=${version}"; then
             echo "ERROR: qemu-system-arm ${version} is not available" >&2
             apt-cache madison qemu-system-arm >&2 || true
             exit 1
           fi
+          # shellcheck disable=SC1091
+          . /etc/os-release
+          installed="$(dpkg-query -W -f='${Version}' qemu-system-arm 2>/dev/null || true)"
+          echo "OK: runner ${PRETTY_NAME:-unknown}, qemu-system-arm package ${installed}"
           if ! out="$(qemu-system-arm --version 2>&1)"; then
             echo "ERROR: qemu-system-arm ${version} probe failed: ${out}" >&2
             exit 1
@@ -248,16 +250,18 @@ jobs:
           today="$(date +%d.%m.%Y)"
           sum="$(sha256sum "build/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz" | cut -d' ' -f1)"
           size="$(cat build/SIZE.txt)"
-          {
-            echo "## kernel ${COMPONENT_VARIANT}, ${today} (Русский)"
-            echo
-            echo "- Тег: \`${tag}\`"
-            echo "- Источник: \`github.com/${GITHUB_REPOSITORY}\`, commit \`${GITHUB_SHA}\`"
-            echo "- База: Alpine \`${KERNEL_PACKAGE}\` ${KERNEL_PACKAGE_VERSION} (\`${TARGET_ARCH}\`), Linux ${KERNEL_SOURCE_VERSION} (\`${KERNEL_RELEASE}\`)"
-            echo "- Версия: \`sha256:${sum}\`"
-            echo "- Размер: \`${size}\` байт"
-            echo "- Дата публикации: \`${today}\`"
-          } > "$notes"
+          base="Alpine \`${KERNEL_PACKAGE}\` ${KERNEL_PACKAGE_VERSION} (\`${TARGET_ARCH}\`), Linux ${KERNEL_SOURCE_VERSION} (\`${KERNEL_RELEASE}\`)"
+          # RT-027: card structure and wording come from release_notes.md
+          # (template templates/component_release.md); build values are filled in.
+          COMPONENT_VARIANT="$COMPONENT_VARIANT" \
+          RELEASE_TAG="$tag" \
+          SOURCE="github.com/${GITHUB_REPOSITORY}" \
+          COMMIT="$GITHUB_SHA" \
+          BASE="$base" \
+          SHA256="$sum" \
+          SIZE="$size" \
+          DATE="$today" \
+            node scripts/component_release.mjs . "$notes"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "ERROR: component $tag is already published; the source commit must change" >&2
             exit 1
@@ -292,7 +296,7 @@ jobs:
     name: 99 summary
     if: always()
     needs: [lint, build]
-    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: 9.9 summary

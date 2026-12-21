@@ -1,0 +1,5 @@
+# actionlint 1.7.12 не знает метку образа GitHub ubuntu-26.04 (BL-030).
+# Конвейер 080 закреплён на этом образе из-за точной версии qemu-system-arm.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
