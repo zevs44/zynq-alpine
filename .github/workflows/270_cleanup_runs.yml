@@ -1,15 +1,15 @@
 name: 270 cleanup runs
+# Числа в run-name — success_days / failed_days / noise_days (RT-005).
 run-name: 270 cleanup runs · 14/14/5
 
-# Reusable чистка прогонов (RT-004–RT-009, RT-010–RT-015). Проект вызывает файл по тегу
-# Канона из своего 270_cleanup_runs.yml или держит копию: контракт проверяется
-# по файлу, совпадение с шаблоном не требуется (RT-015, RT-016).
+# Reusable чистка прогонов (RT-004–RT-009, RT-015, RT-028). Проект вызывает файл
+# по тегу Канона из своего 270_cleanup_runs.yml или держит копию: контракт
+# проверяется по файлу, совпадение с шаблоном не требуется (RT-015, RT-016).
 # Сроки: успешные success_days (14), неуспешные и требующие разбора failed_days (14),
 # шум — cancelled, skipped, neutral, stale — noise_days (5). Очистка ежедневная.
-# По одному последнему прогону каждого итога на workflow сохраняется всегда.
-# Прогоны по тегам, прогоны с записью Source-Run в теле релиза (включая черновик)
-# и прогоны-источники релизов не удаляются. Без списка релизов очистка завершается
-# ошибкой. Прежние имена days и fail_days приняты как синонимы один выпуск.
+# Защита — общий резолвер `scripts/cleanup.js` Канона: теги, Source-Run из тел
+# релизов, последний прогон каждого итога, текущий прогон. Без списка релизов
+# очистка завершается ошибкой. Прежние имена days и fail_days — синонимы.
 
 on:
   workflow_call:
@@ -49,6 +49,10 @@ on:
         required: false
         default: ""
         type: string
+    secrets:
+      standards_token:
+        description: "Token to clone private Canon"
+        required: false
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
@@ -73,32 +77,24 @@ on:
         description: "true = show only, delete nothing"
         required: false
         default: "false"
-      days:
-        description: "Deprecated alias for success_days"
-        required: false
-        default: ""
-      fail_days:
-        description: "Deprecated alias for failed_days"
-        required: false
-        default: ""
 
 permissions:
   actions: write
-  contents: write
+  contents: read
   issues: write
 
 concurrency:
-  group: cleanup-runs
+  group: 270-cleanup-runs
   cancel-in-progress: false
 
 env:
-  TARGET_WORKFLOW: ${{ inputs.workflow || 'all' }}
   SUCCESS_DAYS: ${{ inputs.success_days || inputs.days || '14' }}
   FAILED_DAYS: ${{ inputs.failed_days || inputs.fail_days || '14' }}
   NOISE_DAYS: ${{ inputs.noise_days || '5' }}
   DRY_RUN: ${{ inputs.dry_run || 'false' }}
-  WINDOW_DAYS: "30"
-  MAX_REQUESTS: "200"
+  WORKFLOW: ${{ inputs.workflow || 'all' }}
+  STANDARDS_TOKEN: ${{ secrets.standards_token || github.token }}
+  STANDARDS_REPO: ${{ vars.STANDARDS_REPO }}
 
 jobs:
   cleanup:
@@ -130,140 +126,44 @@ jobs:
           esac
 
       - name: 1.2 checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
           fetch-tags: true
 
-      - name: 2.1 read releases
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: 1.3 canon scripts
         run: |
           set -euo pipefail
-          gh release list --limit 500 --json tagName --jq '.[].tagName' > "$RUNNER_TEMP/tags.txt"
-          if [ ! -s "$RUNNER_TEMP/tags.txt" ]; then
-            : > "$RUNNER_TEMP/tags.txt"
+          if [ -f standards.md ] && [ -f rules/00_registry.md ]; then
+            echo "SCRIPTS=scripts" >> "$GITHUB_ENV"
+            echo "canon checkout: scripts from repository"
+          else
+            if [ -z "$STANDARDS_REPO" ]; then
+              echo "ERROR: STANDARDS_REPO is not set (SS-025)" >&2
+              exit 1
+            fi
+            # WF-024, CP-026, SS-025: обслуживающий конвейер берёт последнюю
+            # версию Канона (main); .standards.version в репозитории каркаса
+            # workspace нет — он живёт в корне рабочего пространства.
+            git clone --depth 1 \
+              "https://x-access-token:${STANDARDS_TOKEN}@github.com/${STANDARDS_REPO}.git" .standards
+            echo "SCRIPTS=.standards/scripts" >> "$GITHUB_ENV"
           fi
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq '.[] | .body // ""' > "$RUNNER_TEMP/bodies.txt"
-          grep -oE 'Source-Run:[[:space:]]*[0-9]+' "$RUNNER_TEMP/bodies.txt" \
-            | grep -oE '[0-9]+' | sort -u > "$RUNNER_TEMP/keep_ids.txt" || true
-          : > "$RUNNER_TEMP/tag_shas.txt"
-          while IFS= read -r tag; do
-            [ -n "$tag" ] || continue
-            sha="$(git rev-list -n1 "$tag" 2>/dev/null || true)"
-            if [ -n "$sha" ]; then
-              printf '%s\n' "$sha" >> "$RUNNER_TEMP/tag_shas.txt"
-            fi
-          done < "$RUNNER_TEMP/tags.txt"
-          echo "release tags: $(wc -l < "$RUNNER_TEMP/tags.txt")"
-          echo "source runs: $(wc -l < "$RUNNER_TEMP/keep_ids.txt")"
 
-      - name: 3.1 collect runs
+      - name: 2.1 cleanup runs
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          : > "$RUNNER_TEMP/runs.tsv"
-          end="$(date -u +%s)"
-          requests=0
-          while [ "$requests" -lt "$MAX_REQUESTS" ]; do
-            requests=$((requests + 1))
-            before="$(wc -l < "$RUNNER_TEMP/runs.tsv")"
-            start=$((end - WINDOW_DAYS * 86400))
-            from="$(date -u -d "@$start" +%Y-%m-%dT%H:%M:%SZ)"
-            to="$(date -u -d "@$end" +%Y-%m-%dT%H:%M:%SZ)"
-            gh api --paginate \
-              "repos/$GITHUB_REPOSITORY/actions/runs?status=completed&per_page=100&created=${from}..${to}" \
-              --jq '.workflow_runs[] | [.id, .created_at, .name, .conclusion, .head_branch, .head_sha] | @tsv' \
-              >> "$RUNNER_TEMP/runs.tsv"
-            end="$start"
-            after="$(wc -l < "$RUNNER_TEMP/runs.tsv")"
-            if [ "$after" -eq "$before" ]; then
-              break
-            fi
-          done
-          sort -u "$RUNNER_TEMP/runs.tsv" -o "$RUNNER_TEMP/runs.tsv"
-          echo "completed runs collected: $(wc -l < "$RUNNER_TEMP/runs.tsv") (requests: $requests)"
-
-      - name: 3.2 last runs per conclusion
-        run: |
-          set -euo pipefail
-          awk -F '\t' '
-            { key = $3 FS $4; if (!(key in last) || $2 > last[key]) { last[key] = $2; id[key] = $1 } }
-            END { for (key in id) print id[key] }
-          ' "$RUNNER_TEMP/runs.tsv" | sort -u > "$RUNNER_TEMP/last_ids.txt"
-
-      - name: 4.1 delete completed
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          success_cutoff="$(date -u -d "-${SUCCESS_DAYS} days" +%Y-%m-%dT%H:%M:%SZ)"
-          failed_cutoff="$(date -u -d "-${FAILED_DAYS} days" +%Y-%m-%dT%H:%M:%SZ)"
-          noise_cutoff="$(date -u -d "-${NOISE_DAYS} days" +%Y-%m-%dT%H:%M:%SZ)"
-          to_delete="$RUNNER_TEMP/to_delete.tsv"
-          : > "$to_delete"
-          while IFS=$'\t' read -r id created wf conclusion branch sha; do
-            [ -n "$id" ] || continue
-            if [ "$TARGET_WORKFLOW" != "all" ] && [ "$wf" != "$TARGET_WORKFLOW" ]; then
-              continue
-            fi
-            case "$conclusion" in
-              success) cut="$success_cutoff" ;;
-              failure|timed_out|startup_failure|action_required) cut="$failed_cutoff" ;;
-              cancelled|skipped|neutral|stale) cut="$noise_cutoff" ;;
-              *) continue ;;
-            esac
-            if [[ "$created" > "$cut" || "$created" == "$cut" ]]; then
-              continue
-            fi
-            if grep -Fxq "$id" "$RUNNER_TEMP/last_ids.txt"; then
-              continue
-            fi
-            if grep -Fxq "$id" "$RUNNER_TEMP/keep_ids.txt"; then
-              continue
-            fi
-            if [[ "$branch" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              continue
-            fi
-            if grep -Fxq "$branch" "$RUNNER_TEMP/tags.txt"; then
-              continue
-            fi
-            if grep -Fxq "$sha" "$RUNNER_TEMP/tag_shas.txt"; then
-              continue
-            fi
-            if [ "$id" = "$GITHUB_RUN_ID" ]; then
-              continue
-            fi
-            printf '%s\t%s\t%s\t%s\t%s\n' "$id" "$created" "$wf" "$conclusion" "$branch" >> "$to_delete"
-          done < "$RUNNER_TEMP/runs.tsv"
-          count="$(wc -l < "$to_delete")"
-          echo "to delete: $count"
-          deleted=0
-          while IFS=$'\t' read -r id created wf conclusion branch; do
-            [ -n "$id" ] || continue
-            if [ "$DRY_RUN" = "true" ]; then
-              echo "DRY-RUN  $id  $created  [$wf] $conclusion $branch"
-              continue
-            fi
-            gh run delete "$id" --repo "$GITHUB_REPOSITORY"
-            echo "deleted  $id  $created  [$wf] $conclusion $branch"
-            deleted=$((deleted + 1))
-          done < "$to_delete"
+          args=(. --target runs --success-days "$SUCCESS_DAYS" --failed-days "$FAILED_DAYS" --noise-days "$NOISE_DAYS" --workflow "$WORKFLOW")
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          node "$SCRIPTS/cleanup.js" "${args[@]}" | tee cleanup-report.txt
           {
             echo "### Actions run cleanup"
             echo
-            echo "| Parameter | Value |"
-            echo "|---|---|"
-            echo "| workflow | \`$TARGET_WORKFLOW\` |"
-            echo "| successful older than | $SUCCESS_DAYS days |"
-            echo "| failed older than | $FAILED_DAYS days |"
-            echo "| noise older than | $NOISE_DAYS days |"
-            echo "| source runs kept | \`$RUNNER_TEMP/keep_ids.txt\` |"
-            echo "| to delete | $count |"
-            echo "| deleted | $deleted |"
-            echo "| dry run | $DRY_RUN |"
+            echo '```'
+            cat cleanup-report.txt
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: 9.1 report failure
@@ -294,13 +194,11 @@ jobs:
           SCHEDULE_TOLERANCE_HOURS: "6"
         run: |
           set -euo pipefail
-          limit_hours="$(( SCHEDULE_HOURS + SCHEDULE_TOLERANCE_HOURS ))"
           last="$(gh api \
             "repos/$GITHUB_REPOSITORY/actions/workflows/$SCHEDULE_WORKFLOW/runs?event=schedule&per_page=1" \
             --jq '.workflow_runs[0].created_at // empty')"
+          limit_hours="$(( SCHEDULE_HOURS + SCHEDULE_TOLERANCE_HOURS ))"
           if [ -z "$last" ]; then
-            # A renamed or newly added workflow has no schedule history yet
-            # (RT-001). Wait one interval before reporting a gap.
             created="$(gh api \
               "repos/$GITHUB_REPOSITORY/actions/workflows/$SCHEDULE_WORKFLOW" \
               --jq '.created_at // empty')"
@@ -309,11 +207,13 @@ jobs:
               now_epoch="$(date -u +%s)"
               age_hours="$(( (now_epoch - created_epoch) / 3600 ))"
               if [ "$age_hours" -le "$limit_hours" ]; then
-                echo "no schedule runs yet; workflow age ${age_hours}h, limit ${limit_hours}h; ok"
+                echo "schedule gap: workflow ${age_hours}h old, ok"
                 exit 0
               fi
+              message="no schedule runs found, workflow ${age_hours}h old"
+            else
+              message="no schedule runs found"
             fi
-            message="no schedule runs found"
           else
             last_epoch="$(date -u -d "$last" +%s)"
             now_epoch="$(date -u +%s)"
@@ -336,6 +236,7 @@ jobs:
           else
             gh issue create --title "$title" --body "$body" || publish
           fi
+
   summary:
     name: 99 summary
     if: always()

@@ -3,8 +3,8 @@ run-name: 271 retention check · weekly
 
 # Шаблон еженедельной проверки политики хранения (RT-004–RT-009, RT-010–RT-015).
 # Скопируйте в .github/workflows проекта. Проверка запускает check_retention.js
-# из самого проекта или из клона Канона и напоминает о настройке хранения
-# репозитория на платформе.
+# из самого проекта или из клона Канона (последняя версия main, WF-024) и напоминает
+# о настройке хранения репозитория на платформе.
 
 on:
   schedule:
@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: 1.1 checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v5
 
       - name: 1.2 prepare rules
         env:
@@ -47,7 +47,6 @@ jobs:
           else
             url="https://github.com/${STANDARDS_REPO}.git"
           fi
-          # WF-024: maintenance workflows take the latest Canon (main), no pin.
           git clone --depth 1 "$url" .standards
           echo "SCRIPT=.standards/scripts/check_retention.js" >> "$GITHUB_ENV"
 
@@ -60,7 +59,6 @@ jobs:
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           title="Retention check failed"
@@ -80,7 +78,6 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           SCHEDULE_WORKFLOW: 271_retention_check.yml
           SCHEDULE_HOURS: "168"
           SCHEDULE_TOLERANCE_HOURS: "24"
@@ -116,8 +113,8 @@ jobs:
             fi
             message="last schedule run ${gap_hours}h ago, limit ${limit_hours}h"
           fi
-          title="Retention check schedule gap"
-          existing="$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty' || true)"
+          title="271 retention check schedule gap"
+          existing="$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')"
           body="Workflow: $SCHEDULE_WORKFLOW; $message; run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           publish() {
             echo "### $title" >> "$GITHUB_STEP_SUMMARY"
@@ -128,6 +125,7 @@ jobs:
           else
             gh issue create --title "$title" --body "$body" || publish
           fi
+
   summary:
     name: 99 summary
     if: always()
