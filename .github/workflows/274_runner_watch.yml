@@ -4,6 +4,7 @@ run-name: 274 runner watch
 # Выбор раннера (WF-021). Запуск ручной: менять переменную вручную обычно
 # проще, а расписание на hosted тратит квоту. Только hosted (WF-022): watcher
 # обязан работать, когда self-hosted недоступен, иначе переключение невозможно.
+# Любой литерал ubuntu-* допустим только с маркером runner: hosted-only (WF-020).
 # runner: hosted-only
 on:
   workflow_call:
@@ -20,7 +21,7 @@ on:
         type: string
     secrets:
       runner_token:
-        description: "Token with organization runners read and variables write (admin:org)"
+        description: "Token with organization variables write (admin:org)"
         required: false
       RUNNER_WATCH_TOKEN:
         description: "Token with repository and organization runners read and variables write (admin:org)"
@@ -51,6 +52,7 @@ jobs:
           GH_TOKEN: ${{ secrets.RUNNER_WATCH_TOKEN || secrets.runner_token || github.token }}
           DRY_RUN: ${{ inputs.dry_run }}
           ORG: ${{ inputs.organization || github.repository_owner }}
+          OLD_LABEL: ${{ vars.RUNNER_LABEL }}
         run: |
           set -euo pipefail
           # WF-021: раннеры репозитория и организации (репозиторный раннер виден на личном аккаунте).
@@ -67,32 +69,39 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          online="$(printf '%s\n%s\n' "$repo_runners" "$org_runners" | jq -s '[.[] | objects | .runners[]? | select(.status == "online") | select([.labels[].name] | index("self-hosted"))] | map(.id) | unique | length')"
+          online="$(printf '%s\n%s\n' "$repo_runners" "$org_runners" | jq -s '[.[].runners[]? | select(.status == "online") | select([.labels[].name] | index("self-hosted"))] | map(.id) | unique | length')"
           if [ "$online" -gt 0 ]; then label=self-hosted; else label=ubuntu-latest; fi
-          old="$(gh variable get RUNNER_LABEL --json value --jq .value 2>/dev/null || true)"
-          [ -n "$old" ] || old="—"
+          old="${OLD_LABEL:-}"
+          if [ -n "$old" ]; then
+            old_display="$old"
+          else
+            old_display="SKIP: RUNNER_LABEL не задана (vars.RUNNER_LABEL пуст)"
+          fi
           status="без изменений"
           if [ "$DRY_RUN" = "true" ]; then
             status="dry-run: переменная не изменена"
-          elif [ "$old" = "$label" ]; then
+          elif [ -n "$old" ] && [ "$old" = "$label" ]; then
             status="без изменений"
           elif gh variable set RUNNER_LABEL --body "$label"; then
             status="изменено"
           else
             status="SKIP: процесс не может записать переменную"
           fi
-          echo "runners online: $online, RUNNER_LABEL: $old → $label ($status)"
+          echo "runners online: $online, RUNNER_LABEL: $old_display → $label ($status)"
           {
             echo "### Выбор раннера: RUNNER_LABEL"
             echo
             echo "| Поле | Значение |"
             echo "|---|---|"
-            echo "| Было | \`$old\` |"
+            echo "| Было | \`$old_display\` |"
             echo "| Стало | \`$label\` |"
-            echo "| Изменение | $old → $label |"
+            echo "| Изменение | $old_display → $label |"
             echo "| Онлайн self-hosted | $online |"
             echo "| Статус | $status |"
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" = "SKIP: процесс не может записать переменную" ]; then
+            exit 0
+          fi
 
       - name: 9.1 report failure
         if: failure()
@@ -128,15 +137,25 @@ jobs:
           {
             echo "## $GITHUB_WORKFLOW"
             echo
+            echo "| Поле | Значение |"
+            echo "|---|---|"
+            echo "| Событие | $GITHUB_EVENT_NAME |"
+            echo "| Ref | $GITHUB_REF_NAME |"
+            echo "| Коммит | ${GITHUB_SHA::7} |"
+            echo "| Автор | $GITHUB_ACTOR |"
+            echo "| Прогон | $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID |"
+            echo
             echo "### Задания"
             echo
             echo "| Задание | Итог |"
             echo "|---|---|"
             echo "$SUMMARY_NEEDS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
-            echo
-            echo "### Параметры запуска"
-            echo
-            echo "| Параметр | Значение |"
-            echo "|---|---|"
-            echo "$SUMMARY_INPUTS" | jq -r 'to_entries[] | "| \(.key) | \(.value) |"'
+            if [ "$SUMMARY_INPUTS" != "{}" ] && [ "$SUMMARY_INPUTS" != "null" ] && [ -n "$SUMMARY_INPUTS" ]; then
+              echo
+              echo "### Параметры запуска"
+              echo
+              echo "| Параметр | Значение |"
+              echo "|---|---|"
+              echo "$SUMMARY_INPUTS" | jq -r 'to_entries[] | "| \(.key) | \(.value) |"'
+            fi
           } >> "$GITHUB_STEP_SUMMARY"

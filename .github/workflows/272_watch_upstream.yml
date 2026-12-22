@@ -48,6 +48,18 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           case "$code" in
             0)
+              # RT-035: pinned versions are current — close outdated [update] Issues (Q567).
+              existing="$(gh issue list --state open --limit 100 --json number,title \
+                --jq '.[] | select(.title | startswith("[update] [")) | .number' || true)"
+              if [ -n "$existing" ]; then
+                while IFS= read -r num; do
+                  [ -n "$num" ] || continue
+                  gh issue close "$num" --reason completed \
+                    --comment "Закреплена актуальная версия — обновление не требуется (RT-035)." \
+                    || echo "WARN: close failed for Issue #${num}" >&2
+                  echo "closed: #${num}" >> "$GITHUB_STEP_SUMMARY"
+                done <<< "$existing"
+              fi
               exit 0
               ;;
             10)
@@ -94,7 +106,7 @@ jobs:
                     echo "### ${title}"
                     echo "$body"
                   } >> "$GITHUB_STEP_SUMMARY"
-                  gh issue create --title "$title" --body "$body" --label "kind:task" --label update --type Task \
+                  gh issue create --title "$title" --body "$body" --label "kind:task" --label "kind:update" --type Task \
                     || echo "WARN: issue create failed; see summary for ${title}" >&2
                 fi
                 created=$((created + 1))

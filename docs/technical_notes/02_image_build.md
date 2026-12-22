@@ -40,7 +40,7 @@ AL-003). Сборка после `apk update` проверяет доступн�
 удаляются по `scripts/rootfs.env`; после `depmod` проверяется наличие
 обязательных модулей. В корень копируются `/myscripts/run_diag_boot.sh`
 (права `0777`, LX-001, LX-002) и `/usr/sbin/nand_install` (`0755`), а также
-`overlay/etc/nanorc` и `overlay/etc/profile.d/prof.sh`.
+`scripts/overlay/etc/nanorc` и `scripts/overlay/etc/profile.d/prof.sh`.
 
 ## 3. Службы и загрузка без initramfs
 
@@ -103,8 +103,8 @@ NTP `0.ru.pool.ntp.org`, `1.ru.pool.ntp.org`,
 
 ## 5. Сборка FIT и SD-образа
 
-- `scripts/build_fit.sh` собирает `build/fit.itb` (ядро, DTB и initramfs)
-  и `build/fit.nand.itb` (ядро и DTB без initramfs) через `mkimage`.
+- `scripts/build_fit.sh` собирает `fit.itb` (ядро, DTB и initramfs)
+  и `fit.nand.itb` (ядро и DTB без initramfs) в `build/` через `mkimage`.
 - `scripts/build_sd_image.sh` сверяет суммы загрузчика, проверяет размеры
   файлов против разделов до записи (BL-022) и собирает образ 256 Мб:
   FAT `ALPINE_BOOT` 32 Мб (`boot.bin`, `u-boot.img`, `uboot.bin`,

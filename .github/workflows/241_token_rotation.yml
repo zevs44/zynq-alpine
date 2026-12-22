@@ -52,7 +52,7 @@ jobs:
             echo "issue is already open"
             exit 0
           fi
-          gh label create maintenance --color fbca04 --description "Обслуживание репозитория" --force || true
+          gh label create kind:maintenance --color fbca04 --description "Repository maintenance" --force || true
           body=$(cat <<EOF
           Срок пат-токена STANDARDS_TOKEN истекает $EXPIRES (осталось $days дн.).
           Порядок замены — docs/16_secrets_and_variables.md §6:
@@ -64,18 +64,17 @@ jobs:
           5. Обновить переменную STANDARDS_TOKEN_EXPIRES_ON.
           EOF
           )
-          gh issue create --title "$title" --label maintenance --assignee "$OWNER" --body "$body" \
-            || gh issue create --title "$title" --label maintenance --body "$body"
+          gh issue create --title "$title" --label kind:maintenance --assignee "$OWNER" --body "$body" \
+            || gh issue create --title "$title" --label kind:maintenance --body "$body"
 
       - name: 9.1 report failure
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          title="Token rotation reminder failed"
-          existing="$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty' || true)"
+          title="241 token rotation failed"
+          existing="$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')"
           body="Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           publish() {
             echo "### $title" >> "$GITHUB_STEP_SUMMARY"
@@ -91,7 +90,6 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           SCHEDULE_WORKFLOW: 241_token_rotation.yml
           SCHEDULE_HOURS: "24"
           SCHEDULE_TOLERANCE_HOURS: "6"
@@ -127,8 +125,8 @@ jobs:
             fi
             message="last schedule run ${gap_hours}h ago, limit ${limit_hours}h"
           fi
-          title="Token rotation reminder schedule gap"
-          existing="$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty' || true)"
+          title="241 token rotation schedule gap"
+          existing="$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')"
           body="Workflow: $SCHEDULE_WORKFLOW; $message; run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           publish() {
             echo "### $title" >> "$GITHUB_STEP_SUMMARY"
@@ -139,6 +137,7 @@ jobs:
           else
             gh issue create --title "$title" --body "$body" || publish
           fi
+
   summary:
     name: 99 summary
     if: always()

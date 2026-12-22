@@ -132,6 +132,8 @@ jobs:
           fetch-tags: true
 
       - name: 1.3 canon scripts
+        env:
+          TOKEN: ${{ secrets.standards_token }}
         run: |
           set -euo pipefail
           if [ -f standards.md ] && [ -f rules/00_registry.md ]; then
@@ -142,11 +144,12 @@ jobs:
               echo "ERROR: STANDARDS_REPO is not set (SS-025)" >&2
               exit 1
             fi
-            # WF-024, CP-026, SS-025: обслуживающий конвейер берёт последнюю
-            # версию Канона (main); .standards.version в репозитории каркаса
-            # workspace нет — он живёт в корне рабочего пространства.
-            git clone --depth 1 \
-              "https://x-access-token:${STANDARDS_TOKEN}@github.com/${STANDARDS_REPO}.git" .standards
+            if [ -n "$TOKEN" ]; then
+              url="https://x-access-token:${TOKEN}@github.com/${STANDARDS_REPO}.git"
+            else
+              url="https://github.com/${STANDARDS_REPO}.git"
+            fi
+            git clone --depth 1 "$url" .standards
             echo "SCRIPTS=.standards/scripts" >> "$GITHUB_ENV"
           fi
 

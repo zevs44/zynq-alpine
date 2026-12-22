@@ -174,7 +174,7 @@ jobs:
           gh issue create --repo "$GITHUB_REPOSITORY" \
             --title "$title" \
             --body "$body" \
-            --label maintenance || publish
+            --label kind:maintenance || publish
 
       - name: 9.2 schedule gap
         if: always()
@@ -225,7 +225,7 @@ jobs:
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --body "$body" || publish
           else
-            gh issue create --title "$title" --body "$body" --label maintenance || publish
+            gh issue create --title "$title" --body "$body" --label kind:maintenance || publish
           fi
 
   summary:

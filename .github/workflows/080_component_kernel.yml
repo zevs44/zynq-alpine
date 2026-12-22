@@ -240,6 +240,9 @@ jobs:
       - name: 2.10 publish component
         env:
           GH_TOKEN: ${{ github.token }}
+          TOKEN: ${{ secrets.STANDARDS_TOKEN }}
+          STANDARDS_REF: ${{ vars.STANDARDS_REF }}
+          STANDARDS_REPO: ${{ vars.STANDARDS_REPO }}
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
@@ -251,17 +254,27 @@ jobs:
           sum="$(sha256sum "build/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz" | cut -d' ' -f1)"
           size="$(cat build/SIZE.txt)"
           base="Alpine \`${KERNEL_PACKAGE}\` ${KERNEL_PACKAGE_VERSION} (\`${TARGET_ARCH}\`), Linux ${KERNEL_SOURCE_VERSION} (\`${KERNEL_RELEASE}\`)"
-          # RT-027: card structure and wording come from release_notes.md
-          # (template templates/component_release.md); build values are filled in.
-          COMPONENT_VARIANT="$COMPONENT_VARIANT" \
-          RELEASE_TAG="$tag" \
-          SOURCE="github.com/${GITHUB_REPOSITORY}" \
-          COMMIT="$GITHUB_SHA" \
-          BASE="$base" \
-          SHA256="$sum" \
-          SIZE="$size" \
-          DATE="$today" \
-            node scripts/component_release.mjs . "$notes"
+          # RT-027, NV-015: the card template is release_notes.md; the Canon helper
+          # fills placeholders from release_notes.json (component field).
+          if [ -z "$STANDARDS_REF" ] || [ -z "$STANDARDS_REPO" ]; then
+            echo "ERROR: repository variables STANDARDS_REPO and STANDARDS_REF are required" >&2
+            exit 1
+          fi
+          if [ -n "$TOKEN" ]; then
+            url="https://x-access-token:${TOKEN}@github.com/${STANDARDS_REPO}.git"
+          else
+            url="https://github.com/${STANDARDS_REPO}.git"
+          fi
+          rm -rf .standards
+          git clone --depth 1 --branch "$STANDARDS_REF" "$url" .standards
+          jq --arg kind kernel --arg variant "$COMPONENT_VARIANT" --arg date "$today" \
+            --arg tag "$tag" --arg source "github.com/${GITHUB_REPOSITORY}" \
+            --arg commit "$GITHUB_SHA" --arg sha256 "$sum" --arg size "$size" \
+            --arg published "$today" --arg base "$base" \
+            '.component = {kind: $kind, variant: $variant, date: $date, tag: $tag, source: $source, commit: $commit, sha256: $sha256, size: $size, published: $published, base: $base}' \
+            release_notes.json > tmp/release_notes.json
+          mv tmp/release_notes.json release_notes.json
+          node .standards/scripts/component_release.js . --output "$notes"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "ERROR: component $tag is already published; the source commit must change" >&2
             exit 1

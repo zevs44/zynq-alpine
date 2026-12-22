@@ -216,7 +216,7 @@ sh scripts/qemu_smoke.sh .
 
 Нужны `qemu-user` и `proot` (в конвейере ставится статический proot v5.5.0);
 права `sudo` не требуются, когда используется proot. Результат сохраняется
-в `build/qemu/board-diag-qemu.log` и входит в артефакт
+в журнал `board-diag-qemu.log` каталога `build/qemu` и входит в артефакт
 `build-reports-<sha7>`. Проверка подтверждает состав образа,
 но не заменяет загрузку на плате.
 
