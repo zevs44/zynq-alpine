@@ -31,15 +31,15 @@
 `mtd-utils-flash`, `mtd-utils-nand`, `mtd-utils-ubi`.
 
 `scripts/apk_repositories.txt` копируется в `/etc/apk/repositories`
-образа: зеркала `main` и `community` ветки `latest-stable` (AL-002,
-AL-003). Сборка после `apk update` проверяет доступность каждого пакета
-в индексе `apk` до установки (AL-007, BL-024) и повторяет сетевые
+образа: зеркала `main` и `community` ветки `latest-stable`. Сборка после
+`apk update` проверяет доступность каждого пакета
+в индексе `apk` до установки и повторяет сетевые
 операции до трёх раз.
 
 Модули ядра копируются из артефакта Компонента, лишние каталоги
 удаляются по `scripts/rootfs.env`; после `depmod` проверяется наличие
 обязательных модулей. В корень копируются `/myscripts/run_diag_boot.sh`
-(права `0777`, LX-001, LX-002) и `/usr/sbin/nand_install` (`0755`), а также
+(права `0777`) и `/usr/sbin/nand_install` (`0755`), а также
 `scripts/overlay/etc/nanorc` и `scripts/overlay/etc/profile.d/prof.sh`.
 
 ## 3. Службы и загрузка без initramfs
@@ -75,7 +75,7 @@ SD-загрузка идёт через `fit.itb` с initramfs: его init мо
 
 Исправление: `depend()` службы требует `need modules root` вместо
 `after root`; `need` гарантирует, что служба `root` (перемонтирование
-в запись) завершится раньше `antminer-mac` (AL-009). Проверка результата
+в запись) завершится раньше `antminer-mac`. Проверка результата
 в диагностике: служба запущена, `/etc/antminer-mac` существует, MAC
 `eth0` равен сохранённому.
 
@@ -106,18 +106,24 @@ NTP `0.ru.pool.ntp.org`, `1.ru.pool.ntp.org`,
 - `scripts/build_fit.sh` собирает `fit.itb` (ядро, DTB и initramfs)
   и `fit.nand.itb` (ядро и DTB без initramfs) в `build/` через `mkimage`.
 - `scripts/build_sd_image.sh` сверяет суммы загрузчика, проверяет размеры
-  файлов против разделов до записи (BL-022) и собирает образ 256 Мб:
+  файлов против разделов до записи и собирает образ 256 Мб:
   FAT `ALPINE_BOOT` 32 Мб (`boot.bin`, `u-boot.img`, `uboot.bin`,
   `uEnv.txt`, `fit.itb`, `fit.nand.itb`) и ext4 `ALPINE_S9` с корнем.
 - `scripts/verify_sd_image.sh` проверяет структуру и метки SD-образа.
 - `scripts/qemu_smoke.sh` запускает `/myscripts/run_diag_boot.sh --qemu
-  --no-network` под proot+qemu-user (armv7) и требует `RESULT: PASS`
-  (BL-018, BL-025).
+  --no-network` под proot+qemu-user (armv7) и требует `RESULT: PASS`.
 
 Последовательность шагов конвейера `010 build`: получение Компонента
-ядра по тегу и сверка `sha256` (RT-020), загрузка minirootfs, сборка
+ядра по тегу и сверка `sha256`, загрузка minirootfs, сборка
 DTB из DTS, подготовка proot+qemu-user, сборка корня, FIT, SD-образа,
 проверка образа и qemu smoke, упаковка `.img.gz` с `.sha256`.
+
+Эмулятор `qemu-user` ставится по точной версии пакета из
+`scripts/tooling.env` (`1:10.2.1+ds-1ubuntu3.4`); конвейеры `010` и `033`
+работают на hosted-раннере с фиксированным образом `ubuntu-26.04`. Шаг
+подготовки до сборки печатает версию эмулятора, операционную систему
+раннера и версию пакета. При недоступной версии шаг печатает список
+доступных и завершается ошибкой.
 
 ## 6. Найденные особенности и исправления
 
