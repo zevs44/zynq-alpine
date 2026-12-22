@@ -41,7 +41,7 @@ on:
         default: ""
         type: string
     secrets:
-      standards_token:
+      STANDARDS_TOKEN:
         description: "Token to clone private Canon"
         required: false
   schedule:
@@ -93,7 +93,7 @@ jobs:
       DRY_RUN: ${{ inputs.dry_run || 'false' }}
       FREE_SPACE: ${{ inputs.free_space || 'false' }}
       GH_TOKEN: ${{ github.token }}
-      STANDARDS_TOKEN: ${{ secrets.standards_token || github.token }}
+      STANDARDS_TOKEN: ${{ secrets.STANDARDS_TOKEN || github.token }}
       STANDARDS_REPO: ${{ vars.STANDARDS_REPO }}
     steps:
       - name: 1.1 validate inputs
