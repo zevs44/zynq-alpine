@@ -115,7 +115,9 @@ jobs:
           dd if=build/sd.img of=tmp/fat.img bs=512 \
             skip="$FAT_START_SECTOR" count="$FAT_SECTORS" status=none
           mcopy -i tmp/fat.img ::fit.itb build/fit.itb
+          mcopy -i tmp/fat.img ::fit.nand.itb build/fit.nand.itb
           echo "OK: fit.itb $(wc -c < build/fit.itb) bytes"
+          echo "OK: fit.nand.itb $(wc -c < build/fit.nand.itb) bytes"
 
       - name: 1.6 verify structure
         run: |
