@@ -4,6 +4,9 @@ run-name: 110 recheck component kernel
 # Повторная проверка Компонента без пересборки (BL-004).
 # Принимает тег опубликованного ядра (080 component kernel), скачивает ассет
 # из Release, сверяет версию и запускает текущую версию qemu smoke.
+# BL-030: точная версия qemu-system-arm из tooling.env привязана к образу
+# Ubuntu 26.04, поэтому раннер зафиксирован, а не выбирается ubuntu-latest.
+# runner: hosted-only
 
 on:
   workflow_dispatch:
@@ -28,7 +31,7 @@ env:
 jobs:
   recheck:
     name: 01 recheck
-    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - name: 1.1 checkout
@@ -56,8 +59,41 @@ jobs:
       - name: 1.3 install tools
         run: |
           set -euo pipefail
+          . scripts/tooling.env
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-system-arm
+          # BL-030: the emulator version is pinned exactly; the probe runs
+          # before the checks and prints the runner OS and package version.
+          version="${QEMU_SYSTEM_ARM_VERSION}"
+          if ! sudo apt-get install -y -qq "qemu-system-arm=${version}"; then
+            echo "ERROR: qemu-system-arm ${version} is not available" >&2
+            apt-cache madison qemu-system-arm >&2 || true
+            exit 1
+          fi
+          # shellcheck disable=SC1091
+          . /etc/os-release
+          installed="$(dpkg-query -W -f='${Version}' qemu-system-arm 2>/dev/null || true)"
+          echo "OK: runner ${PRETTY_NAME:-unknown}, qemu-system-arm package ${installed}"
+          if ! out="$(qemu-system-arm --version 2>&1)"; then
+            echo "ERROR: qemu-system-arm ${version} probe failed: ${out}" >&2
+            exit 1
+          fi
+          printf '%s\n' "${out}"
+          case "${out}" in
+            *"version 10.2.1"*) ;;
+            *)
+              echo "ERROR: qemu-system-arm ${version} probe failed: unexpected version: ${out}" >&2
+              exit 1
+              ;;
+          esac
+          if [ ! -f scripts/tooling.env ]; then
+            echo "ERROR: qemu-system-arm ${version} probe failed: host file is not visible" >&2
+            exit 1
+          fi
+          if ! qemu-system-arm -M help 2>/dev/null | grep -q 'xilinx-zynq-a9'; then
+            echo "ERROR: qemu-system-arm ${version} probe failed: xilinx-zynq-a9 machine is missing" >&2
+            exit 1
+          fi
+          echo "OK: qemu-system-arm ${version} probe passed"
 
       - name: 1.4 qemu smoke
         run: |
@@ -85,7 +121,7 @@ jobs:
     name: 99 summary
     if: always()
     needs: [recheck]
-    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: 9.9 summary

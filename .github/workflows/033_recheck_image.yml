@@ -4,6 +4,9 @@ run-name: 033 recheck image
 # Повторная проверка SD-образа без пересборки (BL-004).
 # Принимает номер завершённого прогона 010 build, скачивает образ,
 # сверяет разделы и FIT и повторяет запуск qemu-user на корне из образа.
+# BL-030: точная версия qemu-user из tooling.env привязана к образу
+# Ubuntu 26.04, поэтому раннер зафиксирован, а не выбирается ubuntu-latest.
+# runner: hosted-only
 
 on:
   workflow_dispatch:
@@ -36,7 +39,7 @@ env:
 jobs:
   recheck:
     name: 01 recheck
-    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - name: 1.1 checkout
@@ -67,11 +70,42 @@ jobs:
           [ -n "$sum" ] && cp "$sum" tmp/image.sha256
           echo "OK: sd.img $(wc -c < build/sd.img) bytes"
 
-      - name: 1.4 install tools
+      - name: 1.4 prepare emulation
         run: |
           set -euo pipefail
+          . scripts/tooling.env
           sudo apt-get update -qq
-          sudo apt-get install -y -qq dosfstools mtools e2fsprogs fdisk u-boot-tools qemu-user
+          # BL-030: the emulator version is pinned exactly; the probe runs
+          # before the checks and prints the runner OS and package version.
+          version="${QEMU_USER_VERSION}"
+          if ! sudo apt-get install -y -qq dosfstools mtools e2fsprogs fdisk u-boot-tools "qemu-user=${version}"; then
+            echo "ERROR: qemu-user ${version} is not available" >&2
+            apt-cache madison qemu-user >&2 || true
+            exit 1
+          fi
+          # shellcheck disable=SC1091
+          . /etc/os-release
+          installed="$(dpkg-query -W -f='${Version}' qemu-user 2>/dev/null || true)"
+          echo "OK: runner ${PRETTY_NAME:-unknown}, qemu-user package ${installed}"
+          qemu_bin="$(command -v qemu-arm-static || command -v qemu-arm)"
+          test -x "$qemu_bin"
+          if ! out="$("$qemu_bin" --version 2>&1)"; then
+            echo "ERROR: qemu-user ${version} probe failed: ${out}" >&2
+            exit 1
+          fi
+          printf '%s\n' "${out}"
+          case "${out}" in
+            *"version 10.2.1"*) ;;
+            *)
+              echo "ERROR: qemu-user ${version} probe failed: unexpected version: ${out}" >&2
+              exit 1
+              ;;
+          esac
+          if [ ! -f scripts/tooling.env ]; then
+            echo "ERROR: qemu-user ${version} probe failed: host file is not visible" >&2
+            exit 1
+          fi
+          echo "OK: qemu-user ${version} probe passed"
 
       - name: 1.5 extract boot container
         run: |
@@ -127,7 +161,7 @@ jobs:
     name: 99 summary
     if: always()
     needs: [recheck]
-    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: 9.9 summary

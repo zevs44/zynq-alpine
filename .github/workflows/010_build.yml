@@ -6,6 +6,9 @@ run-name: 010 build · custom
 # на неизменяемую версию (RT-019, RT-020) и вкладывает component-ref.txt
 # в артефакт. Вид ядра приходит из Записи источника, а не объявляется здесь.
 # BL-004: повторная проверка — 110 recheck component kernel и 033 recheck image.
+# BL-030: точная версия qemu-user из tooling.env привязана к образу
+# Ubuntu 26.04, поэтому раннер зафиксирован, а не выбирается ubuntu-latest.
+# runner: hosted-only
 
 on:
   workflow_dispatch:
@@ -30,7 +33,7 @@ env:
 jobs:
   lint:
     name: 01 lint
-    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - name: 1.1 checkout
@@ -103,12 +106,7 @@ jobs:
           node .standards/scripts/check_all.js . || code=$?
           if [ "$code" -ne 0 ] && [ "$code" -ne 3 ]; then exit "$code"; fi
 
-      - name: 1.6 runner check
-        if: vars.RUNNER_LABEL == 'self-hosted'
-        timeout-minutes: 5
-        run: bash ./.standards/scripts/runner_diag.sh --check
-
-      - name: 1.7 upload report
+      - name: 1.6 upload report
         if: always()
         uses: actions/upload-artifact@v7
         continue-on-error: true
@@ -121,7 +119,7 @@ jobs:
   build:
     name: 02 build image
     needs: lint
-    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
       - name: 2.1 checkout
@@ -195,10 +193,39 @@ jobs:
       - name: 2.6 prepare armv7 emulation
         run: |
           set -euo pipefail
+          . scripts/tooling.env
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-user openssl
+          # BL-030: the emulator version is pinned exactly; the probe runs
+          # before the build and prints the runner OS and package version.
+          version="${QEMU_USER_VERSION}"
+          if ! sudo apt-get install -y -qq "qemu-user=${version}" openssl; then
+            echo "ERROR: qemu-user ${version} is not available" >&2
+            apt-cache madison qemu-user >&2 || true
+            exit 1
+          fi
+          # shellcheck disable=SC1091
+          . /etc/os-release
+          installed="$(dpkg-query -W -f='${Version}' qemu-user 2>/dev/null || true)"
+          echo "OK: runner ${PRETTY_NAME:-unknown}, qemu-user package ${installed}"
           qemu_bin="$(command -v qemu-arm-static || command -v qemu-arm)"
           test -x "$qemu_bin"
+          if ! out="$("$qemu_bin" --version 2>&1)"; then
+            echo "ERROR: qemu-user ${version} probe failed: ${out}" >&2
+            exit 1
+          fi
+          printf '%s\n' "${out}"
+          case "${out}" in
+            *"version 10.2.1"*) ;;
+            *)
+              echo "ERROR: qemu-user ${version} probe failed: unexpected version: ${out}" >&2
+              exit 1
+              ;;
+          esac
+          if [ ! -f scripts/tooling.env ]; then
+            echo "ERROR: qemu-user ${version} probe failed: host file is not visible" >&2
+            exit 1
+          fi
+          echo "OK: qemu-user ${version} probe passed"
           # Ubuntu proot 5.1.0 does not translate statx(2), so depmod and
           # rc-update fail to see host files (run logs of 15.12.2026).
           # Use the static upstream release v5.5.0 with a pinned checksum.
@@ -278,7 +305,8 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          sudo apt-get install -y -qq qemu-user
+          . scripts/tooling.env
+          sudo apt-get install -y -qq "qemu-user=${QEMU_USER_VERSION}"
           # BL-018: success marker — "RESULT: PASS" in build/qemu/board-diag-qemu.log.
           timeout 300 sh scripts/qemu_smoke.sh .
 
@@ -317,7 +345,7 @@ jobs:
     name: 99 summary
     if: always()
     needs: [lint, build]
-    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: 9.9 summary
