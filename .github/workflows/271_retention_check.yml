@@ -8,6 +8,7 @@ run-name: 271 retention check · weekly
 
 on:
   schedule:
+    # 0 5 * * 1 — еженедельная проверка (по умолчанию "0 5 * * 1")
     - cron: "0 5 * * 1"
   workflow_dispatch:
 

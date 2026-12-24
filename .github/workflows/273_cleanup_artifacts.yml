@@ -45,6 +45,7 @@ on:
         description: "Token to clone private Canon"
         required: false
   schedule:
+    # 0 4 * * * — ежедневная чистка (по умолчанию "0 4 * * *")
     - cron: "0 4 * * *"
   workflow_dispatch:
     inputs:

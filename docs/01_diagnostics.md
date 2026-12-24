@@ -360,7 +360,7 @@ Mainline U-Boot 2026.10 собран с `CONFIG_ENV_IS_NOWHERE`: окружен�
   — MIO46, MIO50, `ro = 0` на исправной плате.
 - [04_board_check_ru.md](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/blob/main/docs/04_board_check_ru.md)
   — проверки U-Boot и подготовка носителя.
-- [docs/03_nand_install_ru.md](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/blob/main/docs/03_nand_install_ru.md)
+- [03_nand_install_ru.md](https://github.com/zevs44/sdr_fm_receiver_zynq_7010/blob/main/docs/03_nand_install_ru.md)
   — установка в NAND и UBIFS-том.
 
 ## 14. Граница проверки

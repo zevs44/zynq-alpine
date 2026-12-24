@@ -20,11 +20,11 @@ on:
         default: ""
         type: string
     secrets:
-      runner_token:
+      RUNNER_WATCH_TOKEN:
         description: "Token with organization variables write (admin:org)"
         required: false
-      RUNNER_WATCH_TOKEN:
-        description: "Token with repository and organization runners read and variables write (admin:org)"
+      runner_token:
+        description: "Fallback token with organization variables write (admin:org)"
         required: false
   workflow_dispatch:
     inputs:

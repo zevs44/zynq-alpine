@@ -8,6 +8,7 @@ run-name: 241 token rotation · daily
 
 on:
   schedule:
+    # 0 9 * * * — ежедневное время проверки (по умолчанию "0 9 * * *")
     - cron: "0 9 * * *"
   workflow_dispatch:
 
