@@ -30,6 +30,10 @@ jobs:
     steps:
       - name: 1.1 checkout
         uses: actions/checkout@v7
+        with:
+          # pull_request: коммит головы PR, а не служебный merge-коммит GitHub
+          # (его тема длиннее 72 знаков и не проходит check_git, GT-009).
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: 1.2 short sha
         run: echo "sha=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
