@@ -2,7 +2,10 @@
   "token": "STANDARDS_TOKEN",
   "token_expires_var": "STANDARDS_TOKEN_EXPIRES_ON",
   "token_cron": "0 9 * * *",
+  "check_cron": "0 6 * * 1",
+  "update_cron": "0 5 * * 1",
   "cleanup_cron": "0 3 * * *",
   "retention_cron": "0 5 * * 1",
+  "watch_cron": "0 6 * * *",
   "artifacts_cron": "0 4 * * *"
 }
