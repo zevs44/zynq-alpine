@@ -7,5 +7,8 @@
   "cleanup_cron": "0 3 * * *",
   "retention_cron": "0 5 * * 1",
   "watch_cron": "0 6 * * *",
-  "artifacts_cron": "0 4 * * *"
+  "artifacts_cron": "0 4 * * *",
+  "check_name": "01 lint",
+  "actionlint_version": "1.7.12",
+  "shellcheck_version": "0.10.0"
 }
