@@ -3,12 +3,15 @@
 | Файл | Назначение |
 |---|---|
 | `env.sh` | общий загрузчик данных сборки: подключает файлы `.env` в фиксированном порядке (BL-016) |
-| `sources.env` | закреплённые версия, адрес и сумма minirootfs Alpine |
-| `tooling.env` | версии shellcheck, actionlint и закреплённая версия `qemu-system-arm` (BL-030) |
+| `project.env` | идентификация продукта и платы: имя, владелец, адрес, название |
+| `sources.env` | закреплённые версия, адрес и сумма minirootfs Alpine, базовые адреса зеркала, aports и kernel.org |
+| `tooling.env` | версии shellcheck, actionlint, qemu и proot, машина qemu, ожидаемая версия qemu (BL-030) |
 | `fetch_sources.sh` | скачивает minirootfs в `sources_ro/alpine/` и проверяет sha256 |
-| `prepare_dts.mjs` | собирает DTS платы без узлов PL из эталона `sources_ro/dts/zynq-s9.dts` |
-| `verify_dtb.sh` | проверяет структуру DTB: узлы платы на месте, узлов PL нет |
-| `kernel.env` | закреплённые пакет `linux-lts`, исходники Linux, адреса и суммы |
+| `prepare_dts.mjs` | собирает DTS платы без узлов PL из эталона `sources_ro/dts/zynq-s9.dts`; параметры — `dts.env` |
+| `dts.env` | параметры DTS/DTB: источник, результат, удаляемые узлы и замены |
+| `verify_dtb.sh` | проверяет структуру DTB: узлы платы на месте, узлов PL нет; списки — `dts.env` |
+| `kernel.env` | закреплённые пакет `linux-lts`, исходники Linux, адреса, суммы, имена файлов ядра и символов |
+| `kernel_config.fragment` | фрагмент конфигурации ядра для `build_kernel.sh`: NAND, UBI, UBIFS, XZ |
 | `prepare_kernel.sh` | скачивает и распаковывает штатный пакет ядра, собирает артефакты |
 | `verify_kernel.sh` | проверяет ядро, модули, версию и размер |
 | `qemu_smoke.sh` | запускает Alpine `armv7` под qemu-user и проверяет пользовательское пространство и `/myscripts/run_diag_boot.sh --qemu` |
@@ -17,10 +20,11 @@
 | `apk_repositories.txt` | `/etc/apk/repositories` образа: зеркала main/community ветки latest-stable (AL-002, AL-003) |
 | `overlay/etc/nanorc` | настройки nano (`/etc/nanorc`) |
 | `overlay/etc/profile.d/prof.sh` | окружение оболочки (`/etc/profile.d/prof.sh`): `PATH=/myscripts:$PATH`, `EDITOR`, история, алиасы |
-| `rootfs.env` | список модулей, которые остаются в корне (BL-024) |
+| `rootfs.env` | состав модулей корня, параметры системы образа, службы OpenRC и mkinitfs (BL-024, BL-014) |
 | `build_fit.sh` | собирает FIT: ядро, DTB, initramfs; вариант NAND без initramfs |
 | `build_sd_image.sh` | собирает SD-образ: FAT `ALPINE_BOOT` и ext4 `ALPINE_S9`; загрузчик — вариант из `image.env` |
-| `image.env` | параметры SD-образа, метки томов (NM-007) и вариант загрузчика |
+| `image.env` | параметры SD-образа, метки томов (NM-007), состав FAT/FIT и вариант загрузчика |
+| `nand.env` | параметры NAND платы: блок стирания, смещения и размеры разделов (BL-014) |
 | `uenv.txt` | `uEnv.txt` для U-Boot: загрузка `fit.itb` и корень с SD |
 | `verify_sd_image.sh` | проверяет структуру и метки SD-образа |
 | `nand_install.sh` | установщик NAND: копируется в образ как `/usr/sbin/nand_install`, пишет UBIFS-корень, загрузчик и `fit.nand.itb` |
@@ -43,7 +47,16 @@
 
 Скрипты печатают сообщения по-английски (WC-006 — «Скрипт… печатает в консоль
 и журнал только английский текст»); комментарии остаются на языке проекта.
-Запуск — из корня проекта, пути передаются аргументами. Ядро не собирается:
-используется официальный пакет `linux-lts` для `armv7`, дерево устройства
-собирается отдельно через `dtc` (BL-017). Диагностика на плате описана
-в `docs/01_diagnostics.md`.
+Запуск — из корня проекта, пути передаются аргументами. Сборка ядра — двумя
+путями: штатный пакет `linux-lts` для `armv7` для SD (`prepare_kernel.sh`)
+и собственное уменьшенное ядро (`build_kernel.sh`) из исходников `linux-lts`
+с фрагментом конфигурации `kernel_config.fragment` (AL-004); дерево устройства
+собирается через `dtc` из DTS, подготовленного `prepare_dts.mjs` (BL-017).
+Диагностика на плате описана в `docs/01_diagnostics.md`.
+
+Значения, которые меняются при смене версии Alpine, ядра, загрузчика или
+параметров образа, собраны в файлах `.env` каталога `scripts/` (BL-014,
+BL-016) и подключаются одним загрузчиком `env.sh`. `run_diag.sh` и
+`nand_install.sh` устанавливаются в образ отдельными файлами и держат
+собственные константы в шапке; они дублируют значения `image.env`,
+`kernel.env` и `rootfs.env` и правятся вместе с ними.

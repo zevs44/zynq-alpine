@@ -19,9 +19,18 @@ SD_DEV=/dev/mmcblk0p1
 MNT=/mnt/sdboot
 UBI_MNT=/mnt/ubi
 PARTS="boot uboot fpga uboot_env kernel rootfs"
-PART_BOOT=524288
-PART_UBOOT=2621440
-PART_KERNEL=10485760
+# Имена разделов NAND; размеры читаются из /proc/mtd.
+PART_BOOT="boot"
+PART_UBOOT="uboot"
+PART_KERNEL="kernel"
+PART_ROOTFS="rootfs"
+# Имена файлов на SD-карте.
+FILE_SPL="boot.bin"
+FILE_UBOOT="uboot.bin"
+FILE_KERNEL="fit.nand.itb"
+# Том UBI для корня: ubi0:rootfs.
+UBI_DEV="ubi0"
+UBI_VOLUME="rootfs"
 # Блок стирания NAND (128 Кб) и смещение второй копии U-Boot в разделе uboot.
 # SPL ищет U-Boot в NAND по смещениям 0x80000 (начало раздела) и 0x1C0000
 # (резерв), поэтому в разделе вторая копия лежит по смещению 0x140000 (1310720).
@@ -111,38 +120,38 @@ check_size() {
 		die "$1 ($(file_size "$1") B) is larger than partition ($2 B)"
 }
 
-for f in boot.bin uboot.bin fit.nand.itb; do
+for f in "$FILE_SPL" "$FILE_UBOOT" "$FILE_KERNEL"; do
 	[ -f "$MNT/$f" ] || die "missing file $f on the SD card"
 done
 
 # SPL должен уметь читать NAND с on-die ECC: строка драйвера Micron.
-spl_has_string() { grep -q "$1" "$MNT/boot.bin"; }
+spl_has_string() { grep -q "$1" "$MNT/$FILE_SPL"; }
 if [ "$MODE" = full ] && [ "$FORCE" != 1 ]; then
 	if ! spl_has_string "Micron on-die ECC"; then
-		die "boot.bin has no NAND driver: NAND boot is impossible (use --force only for recovery)"
+		die "${FILE_SPL} has no NAND driver: NAND boot is impossible (use --force only for recovery)"
 	fi
 fi
 
 if [ "$MODE" = full ]; then
-	check_sig boot.bin 4 "$MD5_FSBL" "FSBL start"
-	check_sig uboot.bin 4 "$MD5_UIMAGE" "uImage header"
-	check_sig fit.nand.itb 4 "$MD5_FIT" "FIT"
-	check_size boot.bin "$PART_BOOT"
-	check_size uboot.bin "$PART_UBOOT"
-	check_size fit.nand.itb "$PART_KERNEL"
+	check_sig "$FILE_SPL" 4 "$MD5_FSBL" "FSBL start"
+	check_sig "$FILE_UBOOT" 4 "$MD5_UIMAGE" "uImage header"
+	check_sig "$FILE_KERNEL" 4 "$MD5_FIT" "FIT"
+	check_size "$FILE_SPL" "$(part_size "$PART_BOOT")"
+	check_size "$FILE_UBOOT" "$(part_size "$PART_UBOOT")"
+	check_size "$FILE_KERNEL" "$(part_size "$PART_KERNEL")"
 fi
 
 # Оценка размера корня: каталоги работающей системы без псевдо-ФС и временных.
 rootfs_size="$(du -sk /bin /sbin /usr /lib /etc /var /home /root /opt /srv /myscripts 2>/dev/null |
 	awk '{ s += $1 } END { printf "%d", s * 1024 }')"
-rootfs_part="$(part_size rootfs)"
+rootfs_part="$(part_size "$PART_ROOTFS")"
 [ "$rootfs_size" -le "$rootfs_part" ] ||
 	die "system ($rootfs_size B) does not fit into the rootfs partition ($rootfs_part B)"
 
 log "mode=$MODE dry-run=$DRY_RUN"
 log "partitions: $(for p in $PARTS; do printf '%s=mtd%s ' "$p" "$(mtd_idx "$p")"; done)"
 log "rootfs: $rootfs_size B, partition $rootfs_part B"
-log "kernel image: $(file_size fit.nand.itb) B, partition $PART_KERNEL B"
+log "kernel image: $(file_size "$FILE_KERNEL") B, partition $(part_size "$PART_KERNEL") B"
 
 # --- 5. Пробный запуск -------------------------------------------------------
 if [ "$DRY_RUN" = 1 ]; then
@@ -174,14 +183,14 @@ exec 9>"$LOCK"
 flock -n 9 || die "another nand_install is already running"
 
 # --- 9. Запись корневой ФС (первый этап) -------------------------------------
-rootfs_mtd="$(mtd_idx rootfs)"
+rootfs_mtd="$(mtd_idx "$PART_ROOTFS")"
 log "writing the root filesystem to UBI (mtd$rootfs_mtd)"
 ubidetach -m "$rootfs_mtd" 2>/dev/null || true
 ubiformat "/dev/mtd$rootfs_mtd" -y || die "ubiformat failed"
 ubiattach -m "$rootfs_mtd" -d 0 || die "ubiattach failed"
-ubimkvol /dev/ubi0 -N rootfs -m || die "ubimkvol failed"
+ubimkvol "/dev/${UBI_DEV}" -N "$UBI_VOLUME" -m || die "ubimkvol failed"
 mkdir -p "$UBI_MNT"
-mount -t ubifs ubi0:rootfs "$UBI_MNT" || die "cannot mount the new UBI volume"
+mount -t ubifs "${UBI_DEV}:${UBI_VOLUME}" "$UBI_MNT" || die "cannot mount the new UBI volume"
 # Копируем работающий корень без псевдо-ФС, временных каталогов и журналов.
 tar -C / \
 	--exclude=./proc --exclude=./sys --exclude=./dev --exclude=./run \
@@ -242,27 +251,27 @@ verify_mtd() {
 }
 
 if [ "$MODE" = full ]; then
-	uboot_idx="$(mtd_idx uboot)"
+	uboot_idx="$(mtd_idx "$PART_UBOOT")"
 	uboot_pad="/tmp/nand_pad_uboot.bin"
-	pad_to_eraseblock "$MNT/uboot.bin" "$uboot_pad"
+	pad_to_eraseblock "$MNT/$FILE_UBOOT" "$uboot_pad"
 	uboot_pad_size="$(wc -c < "$uboot_pad")"
-	uboot_part="$(part_size uboot)"
+	uboot_part="$(part_size "$PART_UBOOT")"
 	[ $((UBOOT_REDUND_OFFSET + uboot_pad_size)) -le "$uboot_part" ] ||
-		die "uboot.bin does not fit into the redundant slot"
-	erase_part boot
-	write_part boot boot.bin
-	erase_part uboot
-	log "writing uboot.bin to uboot (mtd$uboot_idx), primary and redundant copies"
+		die "${FILE_UBOOT} does not fit into the redundant slot"
+	erase_part "$PART_BOOT"
+	write_part "$PART_BOOT" "$FILE_SPL"
+	erase_part "$PART_UBOOT"
+	log "writing ${FILE_UBOOT} to ${PART_UBOOT} (mtd$uboot_idx), primary and redundant copies"
 	nandwrite -p "/dev/mtd$uboot_idx" "$uboot_pad" || die "nandwrite uboot failed"
 	nandwrite -p -s "$UBOOT_REDUND_OFFSET" "/dev/mtd$uboot_idx" "$uboot_pad" || die "nandwrite uboot redundant failed"
 	rm -f "$uboot_pad"
-	erase_part kernel
-	write_part kernel fit.nand.itb
+	erase_part "$PART_KERNEL"
+	write_part "$PART_KERNEL" "$FILE_KERNEL"
 	sync
-	verify_mtd boot boot.bin
-	verify_mtd uboot uboot.bin
-	verify_mtd uboot uboot.bin "$UBOOT_REDUND_OFFSET"
-	verify_mtd kernel fit.nand.itb
+	verify_mtd "$PART_BOOT" "$FILE_SPL"
+	verify_mtd "$PART_UBOOT" "$FILE_UBOOT"
+	verify_mtd "$PART_UBOOT" "$FILE_UBOOT" "$UBOOT_REDUND_OFFSET"
+	verify_mtd "$PART_KERNEL" "$FILE_KERNEL"
 	log "bootloader and kernel written and verified"
 fi
 

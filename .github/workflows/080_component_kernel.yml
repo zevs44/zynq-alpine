@@ -34,6 +34,8 @@ env:
   BUILD_LOG: tmp/kernel-report.txt
   COMPONENT: kernel
   COMPONENT_VARIANT: ${{ inputs.variant }}
+  # Каталог собранного ядра; значение совпадает с KERNEL_CUSTOM_DIR_PREFIX в scripts/kernel.env.
+  KERNEL_DIR_PREFIX: build/kernel-
   # RT-010, T14: артефакт Компонента до публикации живёт не больше 7 дней.
   COMPONENT_RETENTION_DAYS: 7
 
@@ -148,7 +150,8 @@ jobs:
           set -euo pipefail
           mkdir -p tmp
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          . scripts/tooling.env
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
           # BL-030: the emulator version is pinned exactly; the probe runs
           # before the kernel build and prints the runner OS and package version.
           version="${QEMU_SYSTEM_ARM_VERSION}"
@@ -167,7 +170,7 @@ jobs:
           fi
           printf '%s\n' "${out}"
           case "${out}" in
-            *"version 10.2.1"*) ;;
+            *"version ${QEMU_EXPECTED_VERSION}"*) ;;
             *)
               echo "ERROR: qemu-system-arm ${version} probe failed: unexpected version: ${out}" >&2
               exit 1
@@ -177,8 +180,8 @@ jobs:
             echo "ERROR: qemu-system-arm ${version} probe failed: host file is not visible" >&2
             exit 1
           fi
-          if ! qemu-system-arm -M help 2>/dev/null | grep -q 'xilinx-zynq-a9'; then
-            echo "ERROR: qemu-system-arm ${version} probe failed: xilinx-zynq-a9 machine is missing" >&2
+          if ! qemu-system-arm -M help 2>/dev/null | grep -q "${QEMU_SYSTEM_ARM_MACHINE}"; then
+            echo "ERROR: qemu-system-arm ${version} probe failed: ${QEMU_SYSTEM_ARM_MACHINE} machine is missing" >&2
             exit 1
           fi
           echo "OK: qemu-system-arm ${version} probe passed"
@@ -187,18 +190,19 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.ccache
-          key: ccache-${{ runner.os }}-kernel-${{ hashFiles('scripts/kernel.env', 'scripts/build_kernel.sh', 'scripts/rootfs.env') }}
+          key: ccache-${{ runner.os }}-kernel-${{ hashFiles('scripts/project.env', 'scripts/sources.env', 'scripts/kernel.env', 'scripts/dts.env', 'scripts/kernel_config.fragment', 'scripts/build_kernel.sh', 'scripts/rootfs.env') }}
           restore-keys: |
             ccache-${{ runner.os }}-kernel-
 
       - name: 2.6 build dtb
         run: |
           set -euo pipefail
-          mkdir -p tmp build/dts
           exec > >(tee -a "$BUILD_LOG") 2>&1
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
+          mkdir -p tmp "${DTS_OUTPUT_DIR}"
           node scripts/prepare_dts.mjs .
-          dtc -I dts -O dtb -o build/dts/zynq_antminer_s9.dtb \
-            build/dts/zynq_antminer_s9.dts
+          dtc -I dts -O dtb -o "${DTS_DTB_PATH}" "${DTS_DTS_PATH}"
 
       - name: 2.7 build kernel
         run: |
@@ -215,14 +219,14 @@ jobs:
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           timeout 180 sh scripts/qemu_kernel_smoke.sh \
-            "build/kernel-${COMPONENT_VARIANT}" tmp/qemu-kernel.log
+            "${KERNEL_DIR_PREFIX}${COMPONENT_VARIANT}" tmp/qemu-kernel.log
 
       - name: 2.9 pack component
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          dir="build/kernel-${COMPONENT_VARIANT}"
-          archive="build/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz"
+          dir="${KERNEL_DIR_PREFIX}${COMPONENT_VARIANT}"
+          archive="${dir}-${sha}.tar.gz"
           tar -C "$dir" -czf "$archive" .
           sum="$(sha256sum "$archive" | cut -d' ' -f1)"
           printf '%s  %s\n' "$sum" "$(basename "$archive")" > "$archive.sha256"
@@ -233,7 +237,7 @@ jobs:
             echo "version: ${sum}"
             echo "commit: ${GITHUB_SHA}"
             echo "variant: ${COMPONENT_VARIANT}"
-            echo "identity: kernel=${COMPONENT_VARIANT}"
+            echo "identity: ${COMPONENT}=${COMPONENT_VARIANT}"
           } > build/component-ref.txt
           echo "OK: component version ${sum} ($(cat build/SIZE.txt) bytes)"
 
@@ -262,12 +266,13 @@ jobs:
             done
           }
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          . scripts/sources.env
-          . scripts/kernel.env
-          tag="kernel-${COMPONENT_VARIANT}-${sha}"
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
+          tag="${COMPONENT}-${COMPONENT_VARIANT}-${sha}"
           notes="tmp/kernel-notes.txt"
           today="$(date +%d.%m.%Y)"
-          sum="$(sha256sum "build/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz" | cut -d' ' -f1)"
+          archive="${KERNEL_CUSTOM_DIR_PREFIX}${COMPONENT_VARIANT}-${sha}.tar.gz"
+          sum="$(sha256sum "$archive" | cut -d' ' -f1)"
           size="$(cat build/SIZE.txt)"
           base="Alpine \`${KERNEL_PACKAGE}\` ${KERNEL_PACKAGE_VERSION} (\`${TARGET_ARCH}\`), Linux ${KERNEL_SOURCE_VERSION} (\`${KERNEL_RELEASE}\`)"
           # RT-027, NV-015: the card template is release_notes.md; the Canon helper
@@ -283,7 +288,7 @@ jobs:
           fi
           rm -rf .standards
           git clone --depth 1 --branch "$STANDARDS_REF" "$url" .standards
-          jq --arg kind kernel --arg variant "$COMPONENT_VARIANT" --arg date "$today" \
+          jq --arg kind "$COMPONENT" --arg variant "$COMPONENT_VARIANT" --arg date "$today" \
             --arg tag "$tag" --arg source "github.com/${GITHUB_REPOSITORY}" \
             --arg commit "$GITHUB_SHA" --arg sha256 "$sum" --arg size "$size" \
             --arg published "$today" --arg base "$base" \
@@ -296,10 +301,10 @@ jobs:
             exit 1
           fi
           gh_retry gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft \
-            --title "kernel ${COMPONENT_VARIANT}, ${today}" --notes-file "$notes"
+            --title "${COMPONENT} ${COMPONENT_VARIANT}, ${today}" --notes-file "$notes"
           gh_retry gh release upload "$tag" --repo "$GITHUB_REPOSITORY" \
-            "build/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz" \
-            "build/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz.sha256" \
+            "$archive" \
+            "$archive.sha256" \
             build/SIZE.txt \
             build/component-ref.txt
           gh_retry gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
@@ -309,11 +314,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: component-kernel-${{ inputs.variant }}-${{ env.sha }}
+          name: component-${{ env.COMPONENT }}-${{ inputs.variant }}-${{ env.sha }}
           path: |
-            build/kernel-${{ env.COMPONENT_VARIANT }}/
-            build/kernel-${{ env.COMPONENT_VARIANT }}-${{ env.sha }}.tar.gz
-            build/kernel-${{ env.COMPONENT_VARIANT }}-${{ env.sha }}.tar.gz.sha256
+            ${{ env.KERNEL_DIR_PREFIX }}${{ env.COMPONENT_VARIANT }}/
+            ${{ env.KERNEL_DIR_PREFIX }}${{ env.COMPONENT_VARIANT }}-${{ env.sha }}.tar.gz
+            ${{ env.KERNEL_DIR_PREFIX }}${{ env.COMPONENT_VARIANT }}-${{ env.sha }}.tar.gz.sha256
             build/SIZE.txt
             build/component-ref.txt
             tmp/kernel-report.txt

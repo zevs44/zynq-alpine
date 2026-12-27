@@ -18,7 +18,7 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 
 ROOT="${1:-.}"
 WORK="$ROOT/tmp/build/stock-kernel"
-ART="$ROOT/build/kernel"
+ART="$ROOT/${KERNEL_STOCK_DIR}"
 APK="$WORK/$KERNEL_PACKAGE_FILE"
 EXTRACT="$WORK/extract"
 
@@ -47,14 +47,14 @@ mkdir -p "$EXTRACT"
 tar -xzf "$APK" -C "$EXTRACT" --warning=no-unknown-keyword 2>/dev/null \
   || tar -xzf "$APK" -C "$EXTRACT"
 
-release="$(cat "$EXTRACT/usr/share/kernel/lts/kernel.release")"
+release="$(cat "$EXTRACT/${KERNEL_RELEASE_FILE}")"
 if [ "$release" != "$KERNEL_RELEASE" ]; then
   die "kernel release mismatch: ${release}, expected ${KERNEL_RELEASE}"
 fi
 
-cp "$EXTRACT/boot/vmlinuz-lts" "$ART/vmlinuz-lts"
-cp "$ROOT/build/dts/${DTS_PROJECT_NAME}.dtb" "$ART/${DTS_PROJECT_NAME}.dtb"
-cp "$EXTRACT/usr/share/kernel/lts/kernel.release" "$ART/kernel.release"
+cp "$EXTRACT/${KERNEL_VMLINUZ_PACKAGE_PATH}" "$ART/${KERNEL_VMLINUZ_NAME}"
+cp "$ROOT/${DTS_DTB_PATH}" "$ART/${DTS_PROJECT_NAME}.dtb"
+cp "$EXTRACT/${KERNEL_RELEASE_FILE}" "$ART/kernel.release"
 tar -C "$EXTRACT/lib/modules" -czf "$ART/modules.tar.gz" .
 
 echo "OK: ${KERNEL_PACKAGE_FILE} extracted"

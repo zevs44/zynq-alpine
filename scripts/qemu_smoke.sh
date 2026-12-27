@@ -19,8 +19,8 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 ROOT="${1:-.}"
 WORK="$ROOT/tmp/qemu"
 LOG="$ROOT/build/qemu/qemu-smoke.log"
-MINIROOTFS="$ROOT/sources_ro/alpine/${ALPINE_MINIROOTFS}"
-BUILT_ROOTFS="$ROOT/build/rootfs"
+MINIROOTFS="$ROOT/${ALPINE_SOURCES_DIR}/${ALPINE_MINIROOTFS}"
+BUILT_ROOTFS="$ROOT/${ROOTFS_DIR}"
 ROOTFS="$WORK/rootfs"
 
 die() {
@@ -41,12 +41,12 @@ mkdir -p "$ROOT/build/qemu"
 
 if [ -d "$BUILT_ROOTFS" ]; then
   ROOTFS="$BUILT_ROOTFS"
-  [ -f "$ROOTFS/boot/initramfs-lts" ] || die "missing initramfs in ${ROOTFS}"
-  find "$ROOTFS/lib/modules" -name "sdhci-of-arasan.ko*" | grep -q . \
-    || die "missing sdhci-of-arasan module in ${ROOTFS}"
+  [ -f "$ROOTFS/boot/${KERNEL_INITRAMFS_NAME}" ] || die "missing initramfs in ${ROOTFS}"
+  find "$ROOTFS/lib/modules" -name "${MODULE_QEMU_REQUIRED}.ko*" | grep -q . \
+    || die "missing ${MODULE_QEMU_REQUIRED} module in ${ROOTFS}"
 else
   if [ ! -f "$MINIROOTFS" ]; then
-    sh "$SCRIPT_DIR/fetch_sources.sh" "$ROOT/sources_ro/alpine"
+    sh "$SCRIPT_DIR/fetch_sources.sh" "$ROOT/${ALPINE_SOURCES_DIR}"
   fi
   rm -rf "$ROOTFS"
   mkdir -p "$ROOTFS"
@@ -86,18 +86,18 @@ fi
 DIAG_LOG="$ROOT/build/qemu/board-diag-qemu.log"
 set +e
 # shellcheck disable=SC2024 # the log file is written by the current user
-run_guest /bin/sh /myscripts/run_diag_boot.sh \
+run_guest /bin/sh "$ROOTFS_DIAG_PATH" \
   --qemu --no-network > "$DIAG_LOG" 2>&1
 diag_status=$?
 set -e
 
 if [ "$diag_status" -ne 0 ] || ! grep -q "RESULT: PASS" "$DIAG_LOG"; then # reads the diagnostic log, is not a diagnostic itself
-  echo "ERROR: /myscripts/run_diag_boot.sh failed in qemu mode (exit ${diag_status})"
+  echo "ERROR: ${ROOTFS_DIAG_PATH} failed in qemu mode (exit ${diag_status})"
   cat "$DIAG_LOG"
   exit 1
 fi
 
 echo "OK: Alpine ${ALPINE_VERSION} ${TARGET_ARCH} userspace starts under qemu-user"
-echo "OK: /myscripts/run_diag_boot.sh passed in qemu mode"
+echo "OK: ${ROOTFS_DIAG_PATH} passed in qemu mode"
 echo "NOTE: kernel, bootloader, NAND and Ethernet are checked on the board"
 exit 0

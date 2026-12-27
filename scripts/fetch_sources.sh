@@ -13,7 +13,7 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 # shellcheck source=env.sh
 . "$SCRIPT_DIR/env.sh"
 
-OUT_DIR="${1:-${SCRIPT_DIR}/../sources_ro/alpine}"
+OUT_DIR="${1:-${SCRIPT_DIR}/../${ALPINE_SOURCES_DIR}}"
 
 die() {
   echo "ERROR: $*" >&2

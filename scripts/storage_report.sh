@@ -3,7 +3,12 @@
 # владельца. Только чтение: показывает, чем занята общая квота аккаунта
 # (RT-004, RT-028, Q108). Запуск: bash scripts/storage_report.sh [владелец]
 set -euo pipefail
-owner="${1:-zevs44}"
+SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+owner="${1:-}"
+if [ -z "$owner" ]; then
+  owner="$(sed -n 's/^PROJECT_OWNER="\(.*\)"$/\1/p' "$SCRIPT_DIR/project.env")"
+fi
+: "${owner:?owner is not set in project.env or arguments}"
 printf '%-32s %10s %14s\n' "repository" "artifacts" "bytes"
 grand_count=0
 grand_bytes=0

@@ -75,7 +75,8 @@ jobs:
       - name: 1.3 install tools
         run: |
           set -euo pipefail
-          . scripts/tooling.env
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
           sudo apt-get update -qq
           # BL-030: the emulator version is pinned exactly; the probe runs
           # before the checks and prints the runner OS and package version.
@@ -95,7 +96,7 @@ jobs:
           fi
           printf '%s\n' "${out}"
           case "${out}" in
-            *"version 10.2.1"*) ;;
+            *"version ${QEMU_EXPECTED_VERSION}"*) ;;
             *)
               echo "ERROR: qemu-system-arm ${version} probe failed: unexpected version: ${out}" >&2
               exit 1
@@ -105,8 +106,8 @@ jobs:
             echo "ERROR: qemu-system-arm ${version} probe failed: host file is not visible" >&2
             exit 1
           fi
-          if ! qemu-system-arm -M help 2>/dev/null | grep -q 'xilinx-zynq-a9'; then
-            echo "ERROR: qemu-system-arm ${version} probe failed: xilinx-zynq-a9 machine is missing" >&2
+          if ! qemu-system-arm -M help 2>/dev/null | grep -q "${QEMU_SYSTEM_ARM_MACHINE}"; then
+            echo "ERROR: qemu-system-arm ${version} probe failed: ${QEMU_SYSTEM_ARM_MACHINE} machine is missing" >&2
             exit 1
           fi
           echo "OK: qemu-system-arm ${version} probe passed"

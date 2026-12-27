@@ -28,7 +28,7 @@ die() {
 alpine_pinned="$KERNEL_PACKAGE_VERSION"
 
 # Ветка aports того же выпуска Alpine задана в sources.env.
-apkbuild_url="https://raw.githubusercontent.com/alpinelinux/aports/${ALPINE_APORTS_BRANCH}/main/${KERNEL_PACKAGE}/APKBUILD"
+apkbuild_url="${ALPINE_APORTS_REPO}/${ALPINE_APORTS_BRANCH}/main/${KERNEL_PACKAGE}/APKBUILD"
 curl -fsSL --retry 3 -o "$WORK/APKBUILD" "$apkbuild_url" || die "cannot fetch $apkbuild_url"
 pkgver="$(sed -n 's/^pkgver=//p' "$WORK/APKBUILD" | head -n 1)"
 pkgrel="$(sed -n 's/^pkgrel=//p' "$WORK/APKBUILD" | head -n 1)"
@@ -39,7 +39,7 @@ alpine_latest="${pkgver}-r${pkgrel}"
 kernel_pinned="$KERNEL_SOURCE_VERSION"
 series="$KERNEL_SOURCE_SERIES"
 major="$KERNEL_SOURCE_MAJOR"
-index_url="https://cdn.kernel.org/pub/linux/kernel/v${major}.x/"
+index_url="${KERNEL_ORG_MIRROR}/v${major}.x/"
 curl -fsSL --retry 3 -o "$WORK/index.html" "$index_url" || die "cannot fetch $index_url"
 kernel_latest="$(grep -o "patch-${series}\.[0-9]*\.xz" "$WORK/index.html" \
   | sed 's/^patch-//; s/\.xz$//' \

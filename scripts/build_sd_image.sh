@@ -2,8 +2,9 @@
 # build_sd_image.sh — build the SD card image (FAT boot + ext4 root).
 #
 # Usage: scripts/build_sd_image.sh [project_root]
-# Inputs: bootloader files, build/fit.itb, build/rootfs.
-# Output: build/sd.img.
+# Inputs: bootloader files, ${FIT_PATH}, ${FIT_NAND_PATH}, ${ROOTFS_DIR}.
+# Output: ${SD_IMAGE_PATH}.
+# Layout, labels and file lists come from scripts/image.env (BL-014).
 #
 # Messages are printed in English (WC-006); comments stay in the project language.
 
@@ -14,18 +15,20 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 . "$SCRIPT_DIR/env.sh"
 
 ROOT="${1:-.}"
-BOOT="$ROOT/sources_ro/bootloader/${BOOTLOADER_VARIANT:-mainline}"
-FIT="$ROOT/build/fit.itb"
-FIT_NAND="$ROOT/build/fit.nand.itb"
-ROOTFS="$ROOT/build/rootfs"
-IMG="$ROOT/build/sd.img"
+BOOT="$ROOT/${BOOTLOADER_DIR}"
+FIT="$ROOT/${FIT_PATH}"
+FIT_NAND="$ROOT/${FIT_NAND_PATH}"
+ROOTFS="$ROOT/${ROOTFS_DIR}"
+IMG="$ROOT/${SD_IMAGE_PATH}"
 TMP="$ROOT/tmp/image-build"
 FAT_IMG="$TMP/fat.img"
 ROOT_IMG="$TMP/root.img"
 
-for file in "$BOOT/boot.bin" "$BOOT/u-boot.img" "$BOOT/uboot.bin" "$FIT" "$FIT_NAND" \
-  "$ROOTFS/bin/busybox"; do
+for file in "$FIT" "$FIT_NAND" "$ROOTFS/bin/busybox"; do
   [ -f "$file" ] || { echo "ERROR: missing ${file}" >&2; exit 1; }
+done
+for file in $FAT_FILES_BOOT; do
+  [ -f "$BOOT/$file" ] || { echo "ERROR: missing $BOOT/$file" >&2; exit 1; }
 done
 
 # BL-012: the variant manifest is checked; BL-009/NV-007: files stay as in the source.
@@ -33,7 +36,7 @@ if [ -f "$BOOT/sha256sums" ]; then
   (cd "$BOOT" && sha256sum -c sha256sums) \
     || { echo "ERROR: bootloader checksums do not match ${BOOT}" >&2; exit 1; }
 fi
-echo "bootloader variant: ${BOOTLOADER_VARIANT:-mainline}"
+echo "bootloader variant: ${BOOTLOADER_VARIANT}"
 
 mkdir -p "$TMP"
 rm -f "$FAT_IMG" "$ROOT_IMG" "$IMG"
@@ -45,7 +48,10 @@ FAT_BYTES=$((FAT_SECTORS * 512))
 ROOT_BYTES=$(( (IMAGE_SIZE_MB - EXT4_START_SECTOR / 2048) * 1024 * 1024 ))
 FIT_BYTES=$(wc -c < "$FIT")
 FIT_NAND_BYTES=$(wc -c < "$FIT_NAND")
-BOOT_BYTES=$((FIT_BYTES + FIT_NAND_BYTES + $(wc -c < "$BOOT/boot.bin") + $(wc -c < "$BOOT/u-boot.img") + $(wc -c < "$BOOT/uboot.bin") + $(wc -c < "$SCRIPT_DIR/uenv.txt")))
+BOOT_BYTES=$((FIT_BYTES + FIT_NAND_BYTES + $(wc -c < "$ROOT/${FAT_UENV_SOURCE}")))
+for file in $FAT_FILES_BOOT; do
+  BOOT_BYTES=$((BOOT_BYTES + $(wc -c < "$BOOT/$file")))
+done
 echo "FAT partition: ${FAT_BYTES} bytes, boot files: ${BOOT_BYTES} bytes, FIT: ${FIT_BYTES} bytes, NAND FIT: ${FIT_NAND_BYTES} bytes"
 if [ "$FIT_BYTES" -ge "$FAT_BYTES" ] || [ "$BOOT_BYTES" -ge "$FAT_BYTES" ]; then
   echo "ERROR: boot files do not fit the FAT partition" >&2
@@ -64,14 +70,13 @@ fi
 
 dd if=/dev/zero of="$FAT_IMG" bs=512 count="$FAT_SECTORS" status=none
 mkfs.vfat -n "$FAT_LABEL" "$FAT_IMG" >/dev/null
-mcopy -i "$FAT_IMG" "$BOOT/boot.bin" ::boot.bin
-mcopy -i "$FAT_IMG" "$BOOT/u-boot.img" ::u-boot.img
-mcopy -i "$FAT_IMG" "$SCRIPT_DIR/uenv.txt" ::uEnv.txt
-mcopy -i "$FAT_IMG" "$FIT" ::fit.itb
-# NAND install files (nand_install.sh): the same mainline U-Boot image for
-# the NAND partition and the NAND FIT without ramdisk.
-mcopy -i "$FAT_IMG" "$BOOT/uboot.bin" ::uboot.bin
-mcopy -i "$FAT_IMG" "$FIT_NAND" ::fit.nand.itb
+for file in $FAT_FILES_BOOT; do
+  mcopy -i "$FAT_IMG" "$BOOT/$file" "::${file}"
+done
+mcopy -i "$FAT_IMG" "$ROOT/${FAT_UENV_SOURCE}" "::${FAT_UENV_TARGET}"
+for file in $FAT_FILES_FIT; do
+  mcopy -i "$FAT_IMG" "$ROOT/${FIT_PATH%/*}/$file" "::${file}"
+done
 
 ROOT_MB=$((IMAGE_SIZE_MB - EXT4_START_SECTOR / 2048))
 dd if=/dev/zero of="$ROOT_IMG" bs=1M count="$ROOT_MB" status=none
