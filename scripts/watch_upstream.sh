@@ -48,6 +48,8 @@ kernel_latest="$(grep -o "patch-${series}\.[0-9]*\.xz" "$WORK/index.html" \
 [ -n "$kernel_latest" ] || die "no patch releases found for ${series}.y in $index_url"
 
 status=0
+echo "WATCH_OBJECT: upstream|${KERNEL_PACKAGE}|${alpine_pinned}|${alpine_latest}|${apkbuild_url}"
+echo "WATCH_OBJECT: upstream|linux-${series}.y|${kernel_pinned}|${kernel_latest}|${index_url}"
 echo "Alpine ${KERNEL_PACKAGE}: pinned ${alpine_pinned}, upstream ${alpine_latest} (${ALPINE_APORTS_BRANCH})"
 if [ "$alpine_pinned" != "$alpine_latest" ]; then
   echo "UPDATE: Alpine ${KERNEL_PACKAGE} ${alpine_latest} is available (pinned ${alpine_pinned})"

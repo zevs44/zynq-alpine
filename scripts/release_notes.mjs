@@ -3,9 +3,10 @@
  * release_notes.mjs — тело заметок к выпуску для конвейера 051 release.
  *
  * Вход:  CHANGELOG.md (раздел версии), файл образа и его контрольная сумма.
- * Выход: тело релиза в stdout — раздел заметок, где маркер
- *        `<!-- release-artifacts -->` заменён данными артефакта, и строка
- *        `Source-Run` до публикации (RN-004, RL-003, RT-012).
+ * Выход: тело релиза в stdout — раздел заметок и строка `Source-Run`
+ *        до публикации (RN-004, RL-003, RT-012). Маркер
+ *        `<!-- release-artifacts -->` необязателен (RN-020): если он есть,
+ *        заменяется данными артефакта; остаточный маркер удаляется.
  *
  *   node scripts/release_notes.mjs . v1.0.0 <номер прогона> <файл образа>
  *
@@ -85,9 +86,6 @@ const commit = (name.match(/[0-9a-f]{7}/) || [""])[0];
 if (!commit) fail(`image name has no 7-character commit: ${name}`);
 
 const body = versionBody(fs.readFileSync(path.join(root, "CHANGELOG.md"), "utf8").split(/\r?\n/), tag);
-if (!body.split(/\r?\n/).some((line) => line.trim() === MARKER)) {
-  fail(`CHANGELOG.md section ${tag} has no ${MARKER}`);
-}
 
 const artifacts = [
   `- Файл: \`${name}\`, \`${size}\` байт`,

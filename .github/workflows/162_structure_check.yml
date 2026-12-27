@@ -1,11 +1,16 @@
 name: 162 structure check
 run-name: 162 structure check · ${{ github.event_name }}
 
-# Проверка до слияния (WF-005): те же анализаторы, что в задании 01 lint
-# конвейера 010 build, без сборки образа. Обязательные проверки защиты main —
-# 01 lint и 99 summary — приходят из этого конвейера на pull request.
-# Для pull request из форка секрет STANDARDS_TOKEN недоступен: шаг печатает
-# SKIP и завершается без ошибки (CP-021).
+# Проверка до слияния: те же анализаторы, что в продуктовом конвейере,
+# но без сборки. Отдельный файл — фоновая задача (WF-005); продуктовый
+# конвейер остаётся один (WF-004). Роль 12 — structure_check (RT-017).
+# Контексты обязательных проверок: «01 lint» и «99 summary».
+# Секрет STANDARDS_TOKEN нужен для клона приватного Канона; для pull request
+# из форка GitHub его не передаёт, и задание завершается ошибкой с понятным
+# сообщением, а не успехом (CP-021, SC-008, docs/18 §6.1).
+# Анализаторы actionlint 1.7.12 и shellcheck
+# 0.10.0 ставятся из клона Канона (.standards),
+# копия scripts/fetch_linters.sh в продукт не кладётся (WC-011, Q647).
 
 on:
   pull_request:
@@ -13,106 +18,94 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
   group: structure-check-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  BUILD_LOG: tmp/structure-check.txt
+  STANDARDS_REF: ${{ vars.STANDARDS_REF }}
 
 jobs:
-  lint:
-    name: 01 lint
+  checks:
+    name: "01 lint"
     runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
-    timeout-minutes: 15
+    timeout-minutes: 10
+    env:
+      STANDARDS_TOKEN: ${{ secrets.STANDARDS_TOKEN }}
+      ACTIONLINT_VERSION: "1.7.12"
+      SHELLCHECK_VERSION: "0.10.0"
     steps:
       - name: 1.1 checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v5
+
+      - name: 1.2 setup node
+        uses: actions/setup-node@v5
         with:
-          # pull_request: коммит головы PR, а не служебный merge-коммит GitHub
-          # (его тема длиннее 72 знаков и не проходит check_git, GT-009).
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          node-version: 24
 
-      - name: 1.2 short sha
-        run: echo "sha=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
-
-      - name: 1.3 lint scripts
-        run: |
-          set -euo pipefail
-          mkdir -p tmp
-          exec > >(tee -a "$BUILD_LOG") 2>&1
-          . scripts/tooling.env
-          archive="shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
-          curl -fsSL --retry 3 -o "/tmp/${archive}" \
-            "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/${archive}"
-          tar -xJf "/tmp/${archive}" -C /tmp
-          /tmp/shellcheck-v${SHELLCHECK_VERSION}/shellcheck -P SCRIPTDIR -S warning scripts/*.sh
-
-      - name: 1.4 lint workflows
-        run: |
-          set -euo pipefail
-          exec > >(tee -a "$BUILD_LOG") 2>&1
-          . scripts/tooling.env
-          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
-          curl -fsSL --retry 3 -o "/tmp/${archive}" \
-            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
-          tar -xzf "/tmp/${archive}" -C /tmp actionlint
-          # BL-008: the same pinned shellcheck as step 1.3, not the system one.
-          shellcheck_bin="/tmp/shellcheck-v${SHELLCHECK_VERSION}/shellcheck"
-          if [ ! -x "$shellcheck_bin" ]; then
-            sc_archive="shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
-            curl -fsSL --retry 3 -o "/tmp/${sc_archive}" \
-              "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/${sc_archive}"
-            tar -xJf "/tmp/${sc_archive}" -C /tmp
-          fi
-          /tmp/actionlint -shellcheck "$shellcheck_bin" -color
-
-      - name: 1.5 check project
+      - name: 1.3 Canon clone
         env:
           STANDARDS_TOKEN: ${{ secrets.STANDARDS_TOKEN }}
-          STANDARDS_REF: ${{ vars.STANDARDS_REF }}
           STANDARDS_REPO: ${{ vars.STANDARDS_REPO }}
         run: |
           set -euo pipefail
-          mkdir -p tmp
-          exec > >(tee -a "$BUILD_LOG") 2>&1
           if [ -z "${STANDARDS_TOKEN}" ]; then
-            echo "SKIP: STANDARDS_TOKEN is not set; Canon check was not run (CP-021)"
-            exit 0
+            if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] && [ "${{ github.event.pull_request.head.repo.fork }}" = "true" ]; then
+              echo "ERROR: секреты репозитория не передаются в pull request из форка; STANDARDS_TOKEN пуст, проверка до слияния не выполнялась и успешный статус не выдаётся (CP-021, SC-008)" > "$RUNNER_TEMP/structure-check.txt"
+            else
+              echo "ERROR: STANDARDS_TOKEN не задан; клон Канона и проверка не выполнялись, успешный статус не выдаётся (CP-021)" > "$RUNNER_TEMP/structure-check.txt"
+            fi
+            cat "$RUNNER_TEMP/structure-check.txt" >&2
+            exit 1
           fi
           if [ -z "$STANDARDS_REF" ]; then
-            echo "ERROR: the Canon ref is empty (SS-025)" >&2
+            echo "ERROR: STANDARDS_REF is not set; set the repository variable (WF-024)" >&2
             exit 1
           fi
           if [ -z "$STANDARDS_REPO" ]; then
-            echo "ERROR: repository variable STANDARDS_REPO is not set" >&2
+            echo "ERROR: STANDARDS_REPO is not set (SS-025)" >&2
             exit 1
           fi
           url="https://x-access-token:${STANDARDS_TOKEN}@github.com/${STANDARDS_REPO}.git"
           rm -rf .standards
           git clone --depth 1 --branch "$STANDARDS_REF" "$url" .standards
-          # CP-019: exit code 3 means "no findings, some checks skipped" and
-          # must not fail the step; 1 and 2 do.
+
+      - name: 1.4 анализаторы
+        run: |
+          set -euo pipefail
+          if [ ! -f .standards/scripts/fetch_linters.sh ]; then
+            echo "ERROR: клон Канона .standards отсутствует; анализаторы не устанавливались, успешный статус не выдаётся (CP-021)" >> "$RUNNER_TEMP/structure-check.txt"
+            exit 1
+          fi
+          sh .standards/scripts/fetch_linters.sh
+          node -e 'const fs=require("fs");const d=JSON.parse(fs.readFileSync(".standards/templates/linters.json","utf8"));const want={actionlint:process.env.ACTIONLINT_VERSION,shellcheck:process.env.SHELLCHECK_VERSION};for(const [name,version] of Object.entries(want)){if(!version||!d[name]||d[name].version!==version){console.error("ERROR: "+name+" version "+(d[name]&&d[name].version)+" differs from workflows.json "+version+" (WC-009)");process.exit(1);}}'
+
+      - name: 1.5 Canon checks
+        run: |
+          set -euo pipefail
+          if [ ! -f .standards/scripts/check_all.js ]; then
+            echo "ERROR: клон Канона .standards отсутствует; проверка Канона не выполнялась, успешный статус не выдаётся (CP-021)" > "$RUNNER_TEMP/structure-check.txt"
+            cat "$RUNNER_TEMP/structure-check.txt" >&2
+            exit 1
+          fi
           code=0
-          node .standards/scripts/check_all.js . || code=$?
+          node .standards/scripts/check_all.js . 2>&1 | tee "$RUNNER_TEMP/structure-check.txt" || code=$?
           if [ "$code" -ne 0 ] && [ "$code" -ne 3 ]; then exit "$code"; fi
 
       - name: 1.6 upload report
         if: always()
         uses: actions/upload-artifact@v7
-        continue-on-error: true
         with:
-          name: lint-reports-${{ env.sha }}
-          path: tmp/structure-check.txt
-          retention-days: 14
-          if-no-files-found: ignore
+          name: structure-check-${{ github.sha }}
+          path: ${{ runner.temp }}/structure-check.txt
+          if-no-files-found: warn
+          retention-days: 7
 
   summary:
     name: 99 summary
     if: always()
-    needs: [lint]
+    needs: [checks]
     runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:

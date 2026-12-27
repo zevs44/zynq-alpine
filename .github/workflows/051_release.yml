@@ -5,7 +5,7 @@ run-name: 051 release · ${{ inputs.tag || github.ref_name }}
 # Тег публикует, а не собирает: образ берётся из успешного прогона
 # 010 build того же коммита; коммит прогона сверяется с коммитом тега.
 # Заметки — раздел CHANGELOG.md; контрольная сумма, размер, номер прогона
-# и коммит подставляются по маркеру release-artifacts (RN-004).
+# и коммит подставляются скриптом scripts/release_notes.mjs (RN-004, RN-020).
 # Публикация выполняется после приёмки платы (Q69).
 
 on:
@@ -58,6 +58,22 @@ jobs:
           INPUT_VARIANT: ${{ inputs.variant }}
         run: |
           set -euo pipefail
+          gh_retry() {
+            attempt=1
+            while [ "$attempt" -le 3 ]; do
+              err="$(mktemp)"
+              if "$@" 2>"$err"; then rm -f "$err"; return 0; fi
+              if ! grep -Eq "no route to host|Could not resolve host|Couldn't connect|Connection (refused|reset)|timed out|Temporary failure in name resolution|HTTP 5[0-9][0-9]|HTTP 429|rate limit" "$err"; then
+                cat "$err" >&2; rm -f "$err"; return 1
+              fi
+              cat "$err" >&2; rm -f "$err"
+              if [ "$attempt" -ge 3 ]; then
+                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                return 1
+              fi
+              echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
+            done
+          }
           tag="${INPUT_TAG:-$GITHUB_REF_NAME}"
           case "$tag" in
             v[0-9]*.[0-9]*.[0-9]*) ;;
@@ -71,7 +87,7 @@ jobs:
           fi
           source_run="${INPUT_RUN:-}"
           if [ -z "$source_run" ]; then
-            source_run="$(gh run list --repo "$GITHUB_REPOSITORY" \
+            source_run="$(gh_retry gh run list --repo "$GITHUB_REPOSITORY" \
               --workflow=010_build.yml --commit "$tag_sha" \
               --status success --limit 1 --json databaseId \
               --jq '.[0].databaseId // ""')"
@@ -80,7 +96,7 @@ jobs:
             echo "ERROR: no successful 010 build run for commit $tag_sha" >&2
             exit 1
           fi
-          run_json="$(gh run view "$source_run" --repo "$GITHUB_REPOSITORY" \
+          run_json="$(gh_retry gh run view "$source_run" --repo "$GITHUB_REPOSITORY" \
             --json headSha,conclusion)"
           head_sha="$(printf '%s' "$run_json" | jq -r '.headSha')"
           conclusion="$(printf '%s' "$run_json" | jq -r '.conclusion')"
@@ -89,8 +105,21 @@ jobs:
             exit 1
           fi
           if [ "$head_sha" != "$tag_sha" ]; then
-            echo "ERROR: source run $source_run is $head_sha, tag $tag is $tag_sha" >&2
-            exit 1
+            # RL-010: заметки можно поправить после сборки отдельным коммитом.
+            diff_files="$(git diff --name-only "$head_sha" "$tag_sha")"
+            unexpected=""
+            while IFS= read -r changed; do
+              [ -n "$changed" ] || continue
+              case "$changed" in
+                CHANGELOG.md|release_notes.json|release_notes.md) ;;
+                *) unexpected="$unexpected $changed" ;;
+              esac
+            done <<< "$diff_files"
+            if [ -n "$unexpected" ]; then
+              echo "ERROR: source run $source_run is $head_sha, tag $tag is $tag_sha; diff touches files outside notes:$unexpected (RL-001, RL-010)" >&2
+              exit 1
+            fi
+            echo "notes-only commit: publication allowed by RL-010 ($head_sha -> $tag_sha)"
           fi
           variant="${INPUT_VARIANT:-custom}"
           {
@@ -105,8 +134,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          gh_retry() {
+            attempt=1
+            while [ "$attempt" -le 3 ]; do
+              err="$(mktemp)"
+              if "$@" 2>"$err"; then rm -f "$err"; return 0; fi
+              if ! grep -Eq "no route to host|Could not resolve host|Couldn't connect|Connection (refused|reset)|timed out|Temporary failure in name resolution|HTTP 5[0-9][0-9]|HTTP 429|rate limit" "$err"; then
+                cat "$err" >&2; rm -f "$err"; return 1
+              fi
+              cat "$err" >&2; rm -f "$err"
+              if [ "$attempt" -ge 3 ]; then
+                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                return 1
+              fi
+              echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
+            done
+          }
           # RL-004: существующий релиз без явного разрешения не перезаписывается.
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if gh_retry gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "ERROR: release $TAG exists; RL-004 forbids rewriting without an owner decision" >&2
             exit 1
           fi
@@ -123,15 +168,31 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          name="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/artifacts" \
-            --jq '.artifacts[].name' \
-            | grep -E "^sdcard-alpine-.*-${VARIANT}$" | head -n 1 || true)"
+          gh_retry() {
+            attempt=1
+            while [ "$attempt" -le 3 ]; do
+              err="$(mktemp)"
+              if "$@" 2>"$err"; then rm -f "$err"; return 0; fi
+              if ! grep -Eq "no route to host|Could not resolve host|Couldn't connect|Connection (refused|reset)|timed out|Temporary failure in name resolution|HTTP 5[0-9][0-9]|HTTP 429|rate limit" "$err"; then
+                cat "$err" >&2; rm -f "$err"; return 1
+              fi
+              cat "$err" >&2; rm -f "$err"
+              if [ "$attempt" -ge 3 ]; then
+                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                return 1
+              fi
+              echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
+            done
+          }
+          artifacts="$(gh_retry gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/artifacts" \
+            --jq '.artifacts[].name')"
+          name="$(printf '%s\n' "$artifacts" | grep -E "^sdcard-alpine-.*-${VARIANT}$" | head -n 1 || true)"
           if [ -z "$name" ]; then
             echo "ERROR: no sdcard-alpine artifact with variant $VARIANT in run $SOURCE_RUN" >&2
             exit 1
           fi
           echo "artifact: $name"
-          gh run download "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" -n "$name" -D tmp/image
+          gh_retry gh run download "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" -n "$name" -D tmp/image
           echo "ARTIFACT=$name" >> "$GITHUB_ENV"
 
       - name: 1.6 verify checksum
@@ -165,7 +226,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft \
+          gh_retry() {
+            attempt=1
+            while [ "$attempt" -le 3 ]; do
+              err="$(mktemp)"
+              if "$@" 2>"$err"; then rm -f "$err"; return 0; fi
+              if ! grep -Eq "no route to host|Could not resolve host|Couldn't connect|Connection (refused|reset)|timed out|Temporary failure in name resolution|HTTP 5[0-9][0-9]|HTTP 429|rate limit" "$err"; then
+                cat "$err" >&2; rm -f "$err"; return 1
+              fi
+              cat "$err" >&2; rm -f "$err"
+              if [ "$attempt" -ge 3 ]; then
+                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                return 1
+              fi
+              echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
+            done
+          }
+          gh_retry gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft \
             --target "$TAG_SHA" --title "zynq-alpine ${TAG}" \
             --notes-file tmp/release-notes.md
 
@@ -174,10 +251,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          gh_retry() {
+            attempt=1
+            while [ "$attempt" -le 3 ]; do
+              err="$(mktemp)"
+              if "$@" 2>"$err"; then rm -f "$err"; return 0; fi
+              if ! grep -Eq "no route to host|Could not resolve host|Couldn't connect|Connection (refused|reset)|timed out|Temporary failure in name resolution|HTTP 5[0-9][0-9]|HTTP 429|rate limit" "$err"; then
+                cat "$err" >&2; rm -f "$err"; return 1
+              fi
+              cat "$err" >&2; rm -f "$err"
+              if [ "$attempt" -ge 3 ]; then
+                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                return 1
+              fi
+              echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
+            done
+          }
           img="$(find tmp/image -name '*.img.gz' -print -quit)"
           sum="$(find tmp/image -name '*.img.gz.sha256' -print -quit)"
           stat -c %s "$img" > tmp/SIZE.txt
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" \
+          gh_retry gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" \
             "$img" "$sum" tmp/SIZE.txt
 
       - name: 1.10 publish release
@@ -185,8 +278,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,tagName --jq '.url'
+          gh_retry() {
+            attempt=1
+            while [ "$attempt" -le 3 ]; do
+              err="$(mktemp)"
+              if "$@" 2>"$err"; then rm -f "$err"; return 0; fi
+              if ! grep -Eq "no route to host|Could not resolve host|Couldn't connect|Connection (refused|reset)|timed out|Temporary failure in name resolution|HTTP 5[0-9][0-9]|HTTP 429|rate limit" "$err"; then
+                cat "$err" >&2; rm -f "$err"; return 1
+              fi
+              cat "$err" >&2; rm -f "$err"
+              if [ "$attempt" -ge 3 ]; then
+                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                return 1
+              fi
+              echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
+            done
+          }
+          gh_retry gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          gh_retry gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,tagName --jq '.url'
 
   summary:
     name: 99 summary

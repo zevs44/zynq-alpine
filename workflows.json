@@ -10,5 +10,13 @@
   "artifacts_cron": "0 4 * * *",
   "check_name": "01 lint",
   "actionlint_version": "1.7.12",
-  "shellcheck_version": "0.10.0"
+  "shellcheck_version": "0.10.0",
+  "render": [
+    "162_structure_check.yml",
+    "241_token_rotation.yml",
+    "270_cleanup_runs.yml",
+    "271_retention_check.yml",
+    "273_cleanup_artifacts.yml",
+    "274_runner_watch.yml"
+  ]
 }
