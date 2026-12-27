@@ -28,8 +28,8 @@
 | `build_kernel.sh` | кросс-сборка уменьшенного `linux-lts`: NAND/UBI/UBIFS, XZ, пакет `.apk` |
 | `qemu_kernel_smoke.sh` | запускает собранное ядро в qemu-system-arm и проверяет запуск (BL-018) |
 | `storage_report.sh` | показывает суммарный объём артефактов Actions по репозиториям владельца: чем занята общая квота аккаунта (RT-004, RT-028, Q108) |
-| `release_notes.mjs` | тело заметок к выпуску: подставляет артефакты и `Source-Run` в `CHANGELOG.md` (RN-004, RL-003, RT-012); вызывает `051 release` |
-| `watch_upstream.sh` | сверяет пины `kernel.env` с upstream: Alpine aports `linux-lts` и kernel.org; вызывает `272 watch_upstream` |
+| `release_notes.mjs` | тело заметок к выпуску: добавляет `Source-Run` и подставляет артефакты по необязательному маркеру `CHANGELOG.md` (RN-004, RN-020, RL-003, RT-012); вызывает `051 release` |
+| `watch_upstream.sh` | сверяет пины `kernel.env` с upstream: Alpine aports `linux-lts` и kernel.org; печатает `WATCH_OBJECT`/`UPDATE_OBJECT`; вызывает `272 watch_upstream` |
 
 Префикс `NN_` снят (NV-001, Канон v5.17.0, Issue #413): имена задаются
 смыслом или ролью, порядок применения — ссылками в конвейерах и скриптах.

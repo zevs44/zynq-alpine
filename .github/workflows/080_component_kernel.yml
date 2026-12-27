@@ -245,6 +245,22 @@ jobs:
           STANDARDS_REPO: ${{ vars.STANDARDS_REPO }}
         run: |
           set -euo pipefail
+          gh_retry() {
+            attempt=1
+            while [ "$attempt" -le 3 ]; do
+              err="$(mktemp)"
+              if "$@" 2>"$err"; then rm -f "$err"; return 0; fi
+              if ! grep -Eq "no route to host|Could not resolve host|Couldn't connect|Connection (refused|reset)|timed out|Temporary failure in name resolution|HTTP 5[0-9][0-9]|HTTP 429|rate limit" "$err"; then
+                cat "$err" >&2; rm -f "$err"; return 1
+              fi
+              cat "$err" >&2; rm -f "$err"
+              if [ "$attempt" -ge 3 ]; then
+                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                return 1
+              fi
+              echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
+            done
+          }
           exec > >(tee -a "$BUILD_LOG") 2>&1
           . scripts/sources.env
           . scripts/kernel.env
@@ -275,18 +291,18 @@ jobs:
             release_notes.json > tmp/release_notes.json
           mv tmp/release_notes.json release_notes.json
           node .standards/scripts/component_release.js . --output "$notes"
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if gh_retry gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "ERROR: component $tag is already published; the source commit must change" >&2
             exit 1
           fi
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft \
+          gh_retry gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft \
             --title "kernel ${COMPONENT_VARIANT}, ${today}" --notes-file "$notes"
-          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" \
+          gh_retry gh release upload "$tag" --repo "$GITHUB_REPOSITORY" \
             "build/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz" \
             "build/kernel-${COMPONENT_VARIANT}-${sha}.tar.gz.sha256" \
             build/SIZE.txt \
             build/component-ref.txt
-          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
+          gh_retry gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
           echo "OK: published $tag"
 
       - name: 2.11 upload artifacts

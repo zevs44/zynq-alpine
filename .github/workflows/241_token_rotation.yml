@@ -34,6 +34,22 @@ jobs:
           EXPIRES: ${{ vars.STANDARDS_TOKEN_EXPIRES_ON }}
         run: |
           set -euo pipefail
+          gh_retry() {
+            attempt=1
+            while [ "$attempt" -le 3 ]; do
+              err="$(mktemp)"
+              if "$@" 2>"$err"; then rm -f "$err"; return 0; fi
+              if ! grep -Eq "no route to host|Could not resolve host|Couldn't connect|Connection (refused|reset)|timed out|Temporary failure in name resolution|HTTP 5[0-9][0-9]|HTTP 429|rate limit" "$err"; then
+                cat "$err" >&2; rm -f "$err"; return 1
+              fi
+              cat "$err" >&2; rm -f "$err"
+              if [ "$attempt" -ge 3 ]; then
+                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                return 1
+              fi
+              echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
+            done
+          }
           if [ -z "$EXPIRES" ]; then
             echo "STANDARDS_TOKEN_EXPIRES_ON is not set: reminder is not required"
             exit 0
@@ -49,11 +65,11 @@ jobs:
             exit 0
           fi
           title="Ротация STANDARDS_TOKEN до $EXPIRES"
-          if [ "$(gh issue list --state all --search "$title in:title" --limit 1 --json number --jq 'length')" != "0" ]; then
+          if [ "$(gh_retry gh issue list --state all --search "$title in:title" --limit 1 --json number --jq 'length')" != "0" ]; then
             echo "issue is already open"
             exit 0
           fi
-          gh label create kind:maintenance --color fbca04 --description "Repository maintenance" --force || true
+          gh_retry gh label create kind:maintenance --color fbca04 --description "Repository maintenance" --force || true
           body=$(cat <<EOF
           Срок пат-токена STANDARDS_TOKEN истекает $EXPIRES (осталось $days дн.).
           Порядок замены — docs/16_secrets_and_variables.md §6:
@@ -65,8 +81,8 @@ jobs:
           5. Обновить переменную STANDARDS_TOKEN_EXPIRES_ON.
           EOF
           )
-          gh issue create --title "$title" --label kind:maintenance --assignee "$OWNER" --body "$body" \
-            || gh issue create --title "$title" --label kind:maintenance --body "$body"
+          gh_retry gh issue create --title "$title" --label kind:maintenance --assignee "$OWNER" --body "$body" \
+            || gh_retry gh issue create --title "$title" --label kind:maintenance --body "$body"
 
       - name: 9.1 report failure
         if: failure()
@@ -74,17 +90,33 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          gh_retry() {
+            attempt=1
+            while [ "$attempt" -le 3 ]; do
+              err="$(mktemp)"
+              if "$@" 2>"$err"; then rm -f "$err"; return 0; fi
+              if ! grep -Eq "no route to host|Could not resolve host|Couldn't connect|Connection (refused|reset)|timed out|Temporary failure in name resolution|HTTP 5[0-9][0-9]|HTTP 429|rate limit" "$err"; then
+                cat "$err" >&2; rm -f "$err"; return 1
+              fi
+              cat "$err" >&2; rm -f "$err"
+              if [ "$attempt" -ge 3 ]; then
+                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                return 1
+              fi
+              echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
+            done
+          }
           title="241 token rotation failed"
-          existing="$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')"
+          existing="$(gh_retry gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')"
           body="Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           publish() {
             echo "### $title" >> "$GITHUB_STEP_SUMMARY"
             echo "$body" >> "$GITHUB_STEP_SUMMARY"
           }
           if [ -n "$existing" ]; then
-            gh issue comment "$existing" --body "$body" || publish
+            gh_retry gh issue comment "$existing" --body "$body" || publish
           else
-            gh issue create --title "$title" --body "$body" || publish
+            gh_retry gh issue create --title "$title" --body "$body" || publish
           fi
 
       - name: 9.2 schedule gap
@@ -96,6 +128,22 @@ jobs:
           SCHEDULE_TOLERANCE_HOURS: "6"
         run: |
           set -euo pipefail
+          gh_retry() {
+            attempt=1
+            while [ "$attempt" -le 3 ]; do
+              err="$(mktemp)"
+              if "$@" 2>"$err"; then rm -f "$err"; return 0; fi
+              if ! grep -Eq "no route to host|Could not resolve host|Couldn't connect|Connection (refused|reset)|timed out|Temporary failure in name resolution|HTTP 5[0-9][0-9]|HTTP 429|rate limit" "$err"; then
+                cat "$err" >&2; rm -f "$err"; return 1
+              fi
+              cat "$err" >&2; rm -f "$err"
+              if [ "$attempt" -ge 3 ]; then
+                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                return 1
+              fi
+              echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
+            done
+          }
           # Q643: текущий плановый прогон считается запуском; пустой ответ API — SKIP.
           if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
             echo "schedule gap: current scheduled run, ok"
@@ -104,7 +152,7 @@ jobs:
           last=""
           attempt=1
           while [ "$attempt" -le 3 ]; do
-            last="$(gh api \
+            last="$(gh_retry gh api \
               "repos/$GITHUB_REPOSITORY/actions/workflows/$SCHEDULE_WORKFLOW/runs?event=schedule&per_page=1" \
               --jq '.workflow_runs[0].created_at // empty' || true)"
             if [ -n "$last" ]; then break; fi
@@ -125,16 +173,16 @@ jobs:
           fi
           message="last schedule run ${gap_hours}h ago, limit ${limit_hours}h"
           title="241 token rotation schedule gap"
-          existing="$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')"
+          existing="$(gh_retry gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')"
           body="Workflow: $SCHEDULE_WORKFLOW; $message; run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           publish() {
             echo "### $title" >> "$GITHUB_STEP_SUMMARY"
             echo "$body" >> "$GITHUB_STEP_SUMMARY"
           }
           if [ -n "$existing" ]; then
-            gh issue comment "$existing" --body "$body" || publish
+            gh_retry gh issue comment "$existing" --body "$body" || publish
           else
-            gh issue create --title "$title" --body "$body" || publish
+            gh_retry gh issue create --title "$title" --body "$body" || publish
           fi
 
   summary:
