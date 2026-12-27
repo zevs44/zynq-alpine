@@ -29,6 +29,7 @@ concurrency:
 env:
   BUILD_LOG: tmp/build-report.txt
   COMPONENT_TAG: ${{ inputs.kernel_tag }}
+  IMAGE_NAME_PREFIX: sdcard-alpine
 
 jobs:
   lint:
@@ -146,8 +147,8 @@ jobs:
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
             done
           }
-          . scripts/sources.env
-          . scripts/image.env
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
           mkdir -p tmp/component
           gh_retry gh release download "$COMPONENT_TAG" --repo "$GITHUB_REPOSITORY" \
             --pattern component-ref.txt -D tmp/component
@@ -195,11 +196,13 @@ jobs:
           sum="$(sha256sum tmp/component/*.tar.gz | cut -d' ' -f1)"
           [ "$sum" = "$COMPONENT_VERSION" ] \
             || { echo "ERROR: component version mismatch: $sum != $COMPONENT_VERSION" >&2; exit 1; }
-          mkdir -p build/component build/kernel build/dts
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
+          mkdir -p build/component "${KERNEL_STOCK_DIR}" "${DTS_OUTPUT_DIR}"
           tar -C build/component -xzf tmp/component/*.tar.gz
-          cp build/component/zImage build/kernel/vmlinuz-lts
-          cp build/component/modules.tar.gz build/kernel/
-          cp build/component/kernel.release build/kernel/
+          cp build/component/zImage "${KERNEL_STOCK_DIR}/${KERNEL_VMLINUZ_NAME}"
+          cp build/component/modules.tar.gz "${KERNEL_STOCK_DIR}/"
+          cp build/component/kernel.release "${KERNEL_STOCK_DIR}/"
           cp tmp/component/component-ref.txt build/component-ref.txt
           echo "OK: component ${COMPONENT_TAG} ${COMPONENT_VERSION}"
 
@@ -215,17 +218,19 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
           sudo apt-get update -qq
           sudo apt-get install -y -qq device-tree-compiler
           node scripts/prepare_dts.mjs .
-          dtc -I dts -O dtb -o build/dts/zynq_antminer_s9.dtb \
-            build/dts/zynq_antminer_s9.dts
-          sh scripts/verify_dtb.sh build/dts/zynq_antminer_s9.dtb
+          dtc -I dts -O dtb -o "${DTS_DTB_PATH}" "${DTS_DTS_PATH}"
+          sh scripts/verify_dtb.sh "${DTS_DTB_PATH}"
 
       - name: 2.6 prepare armv7 emulation
         run: |
           set -euo pipefail
-          . scripts/tooling.env
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
           sudo apt-get update -qq
           # BL-030: the emulator version is pinned exactly; the probe runs
           # before the build and prints the runner OS and package version.
@@ -247,7 +252,7 @@ jobs:
           fi
           printf '%s\n' "${out}"
           case "${out}" in
-            *"version 10.2.1"*) ;;
+            *"version ${QEMU_EXPECTED_VERSION}"*) ;;
             *)
               echo "ERROR: qemu-user ${version} probe failed: unexpected version: ${out}" >&2
               exit 1
@@ -260,16 +265,13 @@ jobs:
           echo "OK: qemu-user ${version} probe passed"
           # Ubuntu proot 5.1.0 does not translate statx(2), so depmod and
           # rc-update fail to see host files (run logs of 15.12.2026).
-          # Use the static upstream release v5.5.0 with a pinned checksum.
-          proot_version="5.5.0"
-          proot_sha="db185300a9daabbce86aca7632d8c7fdc4249f6f153171954013b70c5f491ec0"
-          curl -fsSL --retry 3 -o /tmp/proot \
-            "https://github.com/proot-me/proot/releases/download/v${proot_version}/proot"
-          echo "${proot_sha}  /tmp/proot" | sha256sum -c -
+          # Use the static upstream release with a pinned checksum.
+          curl -fsSL --retry 3 -o /tmp/proot "${PROOT_URL}"
+          echo "${PROOT_SHA256}  /tmp/proot" | sha256sum -c -
           sudo install -m 0755 /tmp/proot /usr/bin/proot
           test_dir="$(mktemp -d)"
           trap 'rm -rf "$test_dir"' EXIT
-          tar -xzf "sources_ro/alpine/alpine-minirootfs-${ALPINE_VERSION}-armv7.tar.gz" -C "$test_dir"
+          tar -xzf "${ALPINE_SOURCES_DIR}/${ALPINE_MINIROOTFS}" -C "$test_dir"
           printf 'probe\n' > "$test_dir/etc/probe.txt"
           # proot+qemu must translate stat/statx, otherwise depmod and rc-update
           # fail to see files created on the host (see run logs of 15.12.2026).
@@ -345,7 +347,7 @@ jobs:
       - name: 2.12 pack image
         run: |
           set -euo pipefail
-          name="sdcard-alpine-${ALPINE_VERSION}-${sha}-${LOADER_VARIANT}-${COMPONENT_VARIANT}"
+          name="${IMAGE_NAME_PREFIX}-${ALPINE_VERSION}-${sha}-${LOADER_VARIANT}-${COMPONENT_VARIANT}"
           gzip -9 -c build/sd.img > "build/${name}.img.gz"
           sha256sum "build/${name}.img.gz" > "build/${name}.img.gz.sha256"
           {
@@ -356,10 +358,10 @@ jobs:
       - name: 2.13 upload image
         uses: actions/upload-artifact@v7
         with:
-          name: sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.LOADER_VARIANT }}-${{ env.COMPONENT_VARIANT }}
+          name: ${{ env.IMAGE_NAME_PREFIX }}-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.LOADER_VARIANT }}-${{ env.COMPONENT_VARIANT }}
           path: |
-            build/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.LOADER_VARIANT }}-${{ env.COMPONENT_VARIANT }}.img.gz
-            build/sdcard-alpine-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.LOADER_VARIANT }}-${{ env.COMPONENT_VARIANT }}.img.gz.sha256
+            build/${{ env.IMAGE_NAME_PREFIX }}-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.LOADER_VARIANT }}-${{ env.COMPONENT_VARIANT }}.img.gz
+            build/${{ env.IMAGE_NAME_PREFIX }}-${{ env.ALPINE_VERSION }}-${{ env.sha }}-${{ env.LOADER_VARIANT }}-${{ env.COMPONENT_VARIANT }}.img.gz.sha256
             build/component-ref.txt
           retention-days: 14
 

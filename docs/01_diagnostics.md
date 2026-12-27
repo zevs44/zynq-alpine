@@ -132,7 +132,7 @@ mtd list
 
 - память — не меньше 400 Мб (платы на 512 или 1024 Мб);
 - FAT-раздел `ALPINE_BOOT` содержит `boot.bin`, `u-boot.img`,
-  `uEnv.txt`, `fit.itb`;
+  `uEnv.txt`, `fit.itb`, `uboot.bin`, `fit.nand.itb`;
 - NAND — 256 Мб; разделы `boot`, `uboot`, `fpga`, `uboot_env`, `kernel`,
   `rootfs` видны в `mtd list`;
 - `printenv` показывает `bootcmd`, который читает `uEnv.txt` с `mmc 0:1`,
@@ -274,9 +274,11 @@ scp root@192.168.1.50:/root/nand-mtd5.bin .
 `scripts/nand_install.sh`, порядок — `docs/03_nand_install.md`.
 Вариант `ubiblock` остаётся запасным.
 
-Для раздела `kernel` 10 Мб собран пакет ядра с `zImage` 5,87 Мб.
-NAND-стек встроен в ядро, initramfs собирается без `ubi` и становится
-меньше; FIT с таким initramfs проверяется новым прогоном сборки ядра.
+Для раздела `kernel` 10 Мб собран пакет ядра: первая сборка (Linux 7.3.7)
+дала `zImage` 5,87 Мб; размер `zImage` Linux 7.3.10 проверяет
+`scripts/build_kernel.sh` перед упаковкой (предел — размер раздела `kernel`
+из `scripts/nand.env`). NAND-стек встроен в ядро, initramfs собирается
+без `ubi` и становится меньше.
 
 ## 9. Передача журнала
 
@@ -310,7 +312,7 @@ rc-update add local default
 | Симптом | Причина | Действие |
 |---|---|---|
 | В консоли нет вывода | неверный COM-порт или скорость, перемычки, карта не читается | проверить PuTTY, 115200 8N1, перемычки `0 1 0 1`, перезаписать карту |
-| Загрузчик остаётся в приглашении | на FAT нет `uEnv.txt` или загружен не тот образ | проверить состав `ALPINE_BOOT`: `boot.bin`, `u-boot.img`, `uEnv.txt` |
+| Загрузчик остаётся в приглашении | на FAT нет `uEnv.txt` или загружен не тот образ | проверить состав `ALPINE_BOOT`: `boot.bin`, `u-boot.img`, `uEnv.txt`, `fit.itb`, `uboot.bin`, `fit.nand.itb` |
 | `fit.itb` не найден | `uEnv.txt` не загружен или неверная метка FAT | проверить `uEnv.txt` и метку `ALPINE_BOOT` |
 | Корень не монтируется | нет `/dev/mmcblk0p2`, неверная таблица разделов | проверить `blkid`, `fdisk -l`, вывод ядра о `mmcblk0` |
 | `apk update` завершается ошибкой | нет маршрута, DNS или время сброшено | проверить `ip route`, `/etc/resolv.conf`, `date -u` |

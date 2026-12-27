@@ -35,6 +35,7 @@ env:
   RUN_ID: ${{ inputs.run_id }}
   VARIANT: ${{ inputs.variant }}
   BUILD_LOG: tmp/recheck-image.log
+  IMAGE_NAME_PREFIX: sdcard-alpine
 
 jobs:
   recheck:
@@ -70,8 +71,8 @@ jobs:
           echo "sha=${sha:0:7}" >> "$GITHUB_ENV"
           artifacts="$(gh_retry gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
             --jq '.artifacts[].name')"
-          name="$(printf '%s\n' "$artifacts" | grep -E "^sdcard-alpine-.*-${VARIANT}$" | head -n 1 || true)"
-          [ -n "$name" ] || { echo "ERROR: no sdcard-*-${VARIANT} artifact in run $RUN_ID" >&2; exit 1; }
+          name="$(printf '%s\n' "$artifacts" | grep -E "^${IMAGE_NAME_PREFIX}-.*-${VARIANT}$" | head -n 1 || true)"
+          [ -n "$name" ] || { echo "ERROR: no image artifact with variant ${VARIANT} in run $RUN_ID" >&2; exit 1; }
           echo "artifact: ${name}"
           gh_retry gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n "$name" -D tmp/image
 
@@ -90,7 +91,8 @@ jobs:
       - name: 1.4 prepare emulation
         run: |
           set -euo pipefail
-          . scripts/tooling.env
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
           sudo apt-get update -qq
           # BL-030: the emulator version is pinned exactly; the probe runs
           # before the checks and prints the runner OS and package version.
@@ -112,7 +114,7 @@ jobs:
           fi
           printf '%s\n' "${out}"
           case "${out}" in
-            *"version 10.2.1"*) ;;
+            *"version ${QEMU_EXPECTED_VERSION}"*) ;;
             *)
               echo "ERROR: qemu-user ${version} probe failed: unexpected version: ${out}" >&2
               exit 1
@@ -128,13 +130,14 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          . scripts/image.env
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
           dd if=build/sd.img of=tmp/fat.img bs=512 \
             skip="$FAT_START_SECTOR" count="$FAT_SECTORS" status=none
-          mcopy -i tmp/fat.img ::fit.itb build/fit.itb
-          mcopy -i tmp/fat.img ::fit.nand.itb build/fit.nand.itb
-          echo "OK: fit.itb $(wc -c < build/fit.itb) bytes"
-          echo "OK: fit.nand.itb $(wc -c < build/fit.nand.itb) bytes"
+          mcopy -i tmp/fat.img "::${FIT_PATH##*/}" "${FIT_PATH}"
+          mcopy -i tmp/fat.img "::${FIT_NAND_PATH##*/}" "${FIT_NAND_PATH}"
+          echo "OK: ${FIT_PATH##*/} $(wc -c < "${FIT_PATH}") bytes"
+          echo "OK: ${FIT_NAND_PATH##*/} $(wc -c < "${FIT_NAND_PATH}") bytes"
 
       - name: 1.6 verify structure
         run: |
@@ -146,14 +149,15 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          . scripts/image.env
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
           dd if=build/sd.img of=tmp/root.img bs=512 \
             skip="$EXT4_START_SECTOR" status=none
-          sudo mkdir -p tmp/mnt build/rootfs
+          sudo mkdir -p tmp/mnt "${ROOTFS_DIR}"
           sudo mount -o loop,ro tmp/root.img tmp/mnt
-          sudo cp -a tmp/mnt/. build/rootfs/
+          sudo cp -a tmp/mnt/. "${ROOTFS_DIR}/"
           sudo umount tmp/mnt
-          sudo chown -R "$(id -u):$(id -g)" build/rootfs
+          sudo chown -R "$(id -u):$(id -g)" "${ROOTFS_DIR}"
           echo "OK: rootfs extracted"
 
       - name: 1.8 qemu smoke

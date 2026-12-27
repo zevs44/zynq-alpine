@@ -38,6 +38,10 @@ concurrency:
   group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
+env:
+  IMAGE_NAME_PREFIX: sdcard-alpine
+  BUILD_WORKFLOW: 010_build.yml
+
 jobs:
   publish:
     name: 01 publish
@@ -88,7 +92,7 @@ jobs:
           source_run="${INPUT_RUN:-}"
           if [ -z "$source_run" ]; then
             source_run="$(gh_retry gh run list --repo "$GITHUB_REPOSITORY" \
-              --workflow=010_build.yml --commit "$tag_sha" \
+              --workflow="${BUILD_WORKFLOW}" --commit "$tag_sha" \
               --status success --limit 1 --json databaseId \
               --jq '.[0].databaseId // ""')"
           fi
@@ -186,9 +190,9 @@ jobs:
           }
           artifacts="$(gh_retry gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/artifacts" \
             --jq '.artifacts[].name')"
-          name="$(printf '%s\n' "$artifacts" | grep -E "^sdcard-alpine-.*-${VARIANT}$" | head -n 1 || true)"
+          name="$(printf '%s\n' "$artifacts" | grep -E "^${IMAGE_NAME_PREFIX}-.*-${VARIANT}$" | head -n 1 || true)"
           if [ -z "$name" ]; then
-            echo "ERROR: no sdcard-alpine artifact with variant $VARIANT in run $SOURCE_RUN" >&2
+            echo "ERROR: no ${IMAGE_NAME_PREFIX} artifact with variant $VARIANT in run $SOURCE_RUN" >&2
             exit 1
           fi
           echo "artifact: $name"
@@ -242,8 +246,10 @@ jobs:
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
             done
           }
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
           gh_retry gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft \
-            --target "$TAG_SHA" --title "zynq-alpine ${TAG}" \
+            --target "$TAG_SHA" --title "${PROJECT_NAME} ${TAG}" \
             --notes-file tmp/release-notes.md
 
       - name: 1.9 upload assets

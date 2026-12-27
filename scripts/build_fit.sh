@@ -2,8 +2,9 @@
 # build_fit.sh — build the FIT image with kernel, DTB and initramfs.
 #
 # Usage: scripts/build_fit.sh [project_root]
-# Inputs: build/kernel, build/dts, build/rootfs/boot/initramfs-lts.
-# Output: build/fit.itb, build/fit.nand.itb.
+# Inputs: ${KERNEL_STOCK_DIR}, ${DTS_OUTPUT_DIR}, ${ROOTFS_DIR}/boot/${KERNEL_INITRAMFS_NAME}.
+# Output: ${FIT_PATH}, ${FIT_NAND_PATH}.
+# Names and addresses come from scripts/env.sh (BL-014).
 #
 # Messages are printed in English (WC-006); comments stay in the project language.
 
@@ -15,49 +16,49 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 
 ROOT="${1:-.}"
 ROOT="$(CDPATH='' cd -- "$ROOT" && pwd)"
-KERNEL="$ROOT/build/kernel/vmlinuz-lts"
-DTB="$ROOT/build/dts/${DTS_PROJECT_NAME}.dtb"
-INITRAMFS="$ROOT/build/rootfs/boot/initramfs-lts"
+KERNEL="$ROOT/${KERNEL_STOCK_DIR}/${KERNEL_VMLINUZ_NAME}"
+DTB="$ROOT/${DTS_DTB_PATH}"
+INITRAMFS="$ROOT/${ROOTFS_DIR}/boot/${KERNEL_INITRAMFS_NAME}"
 ITS="$ROOT/tmp/fit.its"
-OUT="$ROOT/build/fit.itb"
+OUT="$ROOT/${FIT_PATH}"
 
 for file in "$KERNEL" "$DTB" "$INITRAMFS"; do
   [ -f "$file" ] || { echo "ERROR: missing ${file}" >&2; exit 1; }
 done
 
 mkdir -p "$ROOT/tmp"
-cat > "$ITS" <<'EOF'
+cat > "$ITS" <<EOF
 /dts-v1/;
 
 / {
-	description = "Alpine on Antminer S9";
+	description = "${PROJECT_TITLE}";
 	#address-cells = <1>;
 
 	images {
 		kernel {
-			description = "Alpine linux-lts";
+			description = "${FIT_KERNEL_DESC}";
 			data = /incbin/("KERNEL_PATH");
 			type = "kernel";
-			arch = "arm";
+			arch = "${FIT_ARCH}";
 			os = "linux";
 			compression = "none";
-			load = <0x8000>;
-			entry = <0x8000>;
+			load = <${FIT_LOAD_ADDR}>;
+			entry = <${FIT_ENTRY_ADDR}>;
 			hash-1 { algo = "sha256"; };
 		};
 		fdt {
-			description = "Antminer S9 device tree";
+			description = "${FIT_FDT_DESC}";
 			data = /incbin/("DTB_PATH");
 			type = "flat_dt";
-			arch = "arm";
+			arch = "${FIT_ARCH}";
 			compression = "none";
 			hash-1 { algo = "sha256"; };
 		};
 		ramdisk {
-			description = "Alpine initramfs";
+			description = "${FIT_RAMDISK_DESC}";
 			data = /incbin/("INITRAMFS_PATH");
 			type = "ramdisk";
-			arch = "arm";
+			arch = "${FIT_ARCH}";
 			os = "linux";
 			compression = "none";
 			hash-1 { algo = "sha256"; };
@@ -67,7 +68,7 @@ cat > "$ITS" <<'EOF'
 	configurations {
 		default = "config-1";
 		config-1 {
-			description = "Alpine on Antminer S9";
+			description = "${PROJECT_TITLE}";
 			kernel = "kernel";
 			fdt = "fdt";
 			ramdisk = "ramdisk";
@@ -87,30 +88,30 @@ echo "OK: $(basename "$OUT") $(wc -c < "$OUT") bytes"
 # by the built-in UBI/UBIFS drivers (LX-006). The kernel partition is 10 MB,
 # so a FIT without the 5 MB initramfs fits it.
 NAND_ITS="$ROOT/tmp/fit.nand.its"
-cat > "$NAND_ITS" <<'EOF'
+cat > "$NAND_ITS" <<EOF
 /dts-v1/;
 
 / {
-	description = "Alpine on Antminer S9 (NAND)";
+	description = "${PROJECT_TITLE} (NAND)";
 	#address-cells = <1>;
 
 	images {
 		kernel {
-			description = "Alpine linux-lts";
+			description = "${FIT_KERNEL_DESC}";
 			data = /incbin/("KERNEL_PATH");
 			type = "kernel";
-			arch = "arm";
+			arch = "${FIT_ARCH}";
 			os = "linux";
 			compression = "none";
-			load = <0x8000>;
-			entry = <0x8000>;
+			load = <${FIT_LOAD_ADDR}>;
+			entry = <${FIT_ENTRY_ADDR}>;
 			hash-1 { algo = "sha256"; };
 		};
 		fdt {
-			description = "Antminer S9 device tree";
+			description = "${FIT_FDT_DESC}";
 			data = /incbin/("DTB_PATH");
 			type = "flat_dt";
-			arch = "arm";
+			arch = "${FIT_ARCH}";
 			compression = "none";
 			hash-1 { algo = "sha256"; };
 		};
@@ -119,7 +120,7 @@ cat > "$NAND_ITS" <<'EOF'
 	configurations {
 		default = "config-1";
 		config-1 {
-			description = "Alpine on Antminer S9 (NAND)";
+			description = "${PROJECT_TITLE} (NAND)";
 			kernel = "kernel";
 			fdt = "fdt";
 		};
@@ -130,6 +131,6 @@ EOF
 sed -e "s|KERNEL_PATH|${KERNEL}|" \
     -e "s|DTB_PATH|${DTB}|" "$NAND_ITS" > "$NAND_ITS.resolved"
 
-NAND_OUT="$ROOT/build/fit.nand.itb"
+NAND_OUT="$ROOT/${FIT_NAND_PATH}"
 mkimage -f "$NAND_ITS.resolved" "$NAND_OUT"
 echo "OK: $(basename "$NAND_OUT") $(wc -c < "$NAND_OUT") bytes"

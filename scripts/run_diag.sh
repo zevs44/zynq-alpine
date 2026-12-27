@@ -7,6 +7,37 @@
 
 set -u
 
+# Идентификаторы платы и образа. run_diag.sh копируется в образ отдельным
+# файлом (/myscripts/run_diag_boot.sh) и не подключает env.sh: значения
+# дублируют scripts/image.env, scripts/kernel.env и scripts/rootfs.env
+# и собраны здесь, чтобы менять их в одном месте скрипта.
+DIAG_TITLE="zynq-alpine board diagnostics"
+CONSOLE_TTY="ttyPS0"
+SD_BLOCK="mmcblk0"
+SD_ROOT_MARK="mmcblk0p2"
+SD_ROOT_DEVICE="/dev/${SD_ROOT_MARK}"
+SD_BOOT_PART="/dev/${SD_BLOCK}p1"
+NAND_ROOT_MTD="ubi.mtd=5"
+NAND_ROOT_UBI="root=ubi0:rootfs"
+NAND_ROOT_PATTERN="ubi0:rootfs"
+NAND_PARTITION_MARKER="uboot_env"
+FAT_LABEL="ALPINE_BOOT"
+ROOT_LABEL="ALPINE_S9"
+INITRAMFS_NAME="initramfs-lts"
+SD_HOST_MODULE="sdhci-of-arasan"
+DIAG_SCRIPT_NAME="run_diag_boot.sh"
+DIAG_SCRIPT_PATH="/myscripts/run_diag_boot.sh"
+FIT_IMAGE="fit.itb"
+UENV_FILE="uEnv.txt"
+BOOT_FILES="boot.bin u-boot.img uEnv.txt fit.itb"
+DNS_TEST_HOST="dl-cdn.alpinelinux.org"
+ZYNQ_COMPATIBLE="xlnx,zynq-7000"
+SDHCI_NODE="sdhci@e0100000"
+MAC_SERVICE="antminer-mac"
+MAC_FILE="/etc/antminer-mac"
+ETH_IFACE="eth0"
+MIN_RAM_KB=380000
+
 NETWORK=1
 QUICK=0
 QEMU=0
@@ -15,7 +46,7 @@ ROOT_LINE=""
 DT_DIR=""
 
 usage() {
-  printf '%s\n' "Usage: run_diag_boot.sh [--no-network] [--quick] [--qemu]"
+  printf '%s\n' "Usage: ${DIAG_SCRIPT_NAME} [--no-network] [--quick] [--qemu]"
   printf '%s\n' "  --no-network  skip ping, DNS and apk update checks"
   printf '%s\n' "  --quick       skip the boot partition mount and the full dmesg dump"
   printf '%s\n' "  --qemu        check image contents only; board checks are skipped"
@@ -156,7 +187,7 @@ dmesg_has() {
   fi
 }
 
-say "zynq-alpine board diagnostics"
+say "$DIAG_TITLE"
 say "started: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 say "log: $LOG"
 if [ "$QEMU" -eq 1 ]; then
@@ -164,8 +195,8 @@ if [ "$QEMU" -eq 1 ]; then
 else
   ROOT_LINE=$(awk '$2 == "/" { print; exit }' /proc/mounts)
   case "$ROOT_LINE" in
-    *mmcblk0p2*) BOOT_SRC=sd ;;
-    *ubi0:rootfs*|*ubifs*) BOOT_SRC=nand ;;
+    *${SD_ROOT_MARK}*) BOOT_SRC=sd ;;
+    *${NAND_ROOT_PATTERN}*|*ubifs*) BOOT_SRC=nand ;;
   esac
   say "boot source: $BOOT_SRC"
 fi
@@ -208,24 +239,24 @@ if [ "$QEMU" -eq 1 ]; then
   skip "boot chain checks are skipped in qemu mode"
 else
 show "kernel command line" cat /proc/cmdline
-if grep -q "console=ttyPS0" /proc/cmdline; then
-  pass "UART console is ttyPS0"
+if grep -q "console=${CONSOLE_TTY}" /proc/cmdline; then
+  pass "UART console is ${CONSOLE_TTY}"
 else
-  warn "console=ttyPS0 is not in the kernel command line"
+  warn "console=${CONSOLE_TTY} is not in the kernel command line"
 fi
 case "$BOOT_SRC" in
   sd)
-    if grep -q "root=/dev/mmcblk0p2" /proc/cmdline; then
+    if grep -q "root=${SD_ROOT_DEVICE}" /proc/cmdline; then
       pass "kernel command line points to the SD root"
     else
-      warn "kernel command line does not point to /dev/mmcblk0p2"
+      warn "kernel command line does not point to ${SD_ROOT_DEVICE}"
     fi
     ;;
   nand)
-    if grep -q "ubi.mtd=5" /proc/cmdline && grep -q "root=ubi0:rootfs" /proc/cmdline; then
+    if grep -q "${NAND_ROOT_MTD}" /proc/cmdline && grep -q "${NAND_ROOT_UBI}" /proc/cmdline; then
       pass "kernel command line points to the NAND root (ubi0:rootfs)"
     else
-      warn "kernel command line does not point to the NAND root (ubi.mtd=5 root=ubi0:rootfs)"
+      warn "kernel command line does not point to the NAND root (${NAND_ROOT_MTD} ${NAND_ROOT_UBI})"
     fi
     ;;
   *)
@@ -247,7 +278,7 @@ fi
 if [ -n "$DT_DIR" ] && [ -f "$DT_DIR/compatible" ]; then
   compat=$(dt_value "$DT_DIR/compatible" | tr '\000' ' ')
   say "device-tree compatible: $compat"
-  if printf '%s' "$compat" | grep -q "xlnx,zynq-7000"; then
+  if printf '%s' "$compat" | grep -q "${ZYNQ_COMPATIBLE}"; then
     pass "SoC compatible string is present"
   else
     warn "SoC compatible string is unexpected"
@@ -320,7 +351,7 @@ if [ -r /proc/meminfo ]; then
       ;;
     *)
       # Платы бывают с 512 или 1024 Мб: порог 400 Мб принимает оба варианта.
-      if [ "$mem_total" -ge 380000 ]; then
+      if [ "$mem_total" -ge "$MIN_RAM_KB" ]; then
         pass "at least 400 MB RAM is detected"
       else
         warn "memory is below 400 MB"
@@ -335,13 +366,13 @@ if [ "$QEMU" -eq 1 ]; then
   skip "storage checks are skipped in qemu mode"
   section "4.1 Image contents (qemu mode)"
   check_file /etc/alpine-release "Alpine release file is present"
-  check_nonempty /boot/initramfs-lts "initramfs is present"
-  if find /lib/modules -name 'sdhci-of-arasan.ko*' | grep -q .; then
-    pass "SD host module sdhci-of-arasan is present"
+  check_nonempty "/boot/${INITRAMFS_NAME}" "initramfs is present"
+  if find /lib/modules -name "${SD_HOST_MODULE}.ko*" | grep -q .; then
+    pass "SD host module ${SD_HOST_MODULE} is present"
   else
-    fail "SD host module sdhci-of-arasan is missing"
+    fail "SD host module ${SD_HOST_MODULE} is missing"
   fi
-  check_exec /myscripts/run_diag_boot.sh "diagnostic script is executable"
+  check_exec "${DIAG_SCRIPT_PATH}" "diagnostic script is executable"
   if [ -z "$(find /tmp -mindepth 1 -print -quit 2>/dev/null)" ]; then
     pass "/tmp is empty"
   else
@@ -353,55 +384,55 @@ show "mounts" cat /proc/mounts
 show "disk usage" df -h
 if have blkid; then
   show "filesystem labels" blkid
-  if blkid | grep -q 'LABEL="ALPINE_BOOT"'; then
-    pass "FAT label ALPINE_BOOT is present"
+  if blkid | grep -q "LABEL=\"${FAT_LABEL}\""; then
+    pass "FAT label ${FAT_LABEL} is present"
   else
-    warn "FAT label ALPINE_BOOT is missing"
+    warn "FAT label ${FAT_LABEL} is missing"
   fi
-  if blkid | grep -q 'LABEL="ALPINE_S9"'; then
-    pass "root label ALPINE_S9 is present"
+  if blkid | grep -q "LABEL=\"${ROOT_LABEL}\""; then
+    pass "root label ${ROOT_LABEL} is present"
   else
-    warn "root label ALPINE_S9 is missing"
+    warn "root label ${ROOT_LABEL} is missing"
   fi
 fi
 say "root mount: $ROOT_LINE"
 case "$ROOT_LINE" in
-  *mmcblk0p2*) pass "root is mounted from the SD card" ;;
-  *ubi0:rootfs*|*ubifs*) pass "root is mounted from NAND (ubi0:rootfs)" ;;
+  *${SD_ROOT_MARK}*) pass "root is mounted from the SD card" ;;
+  *${NAND_ROOT_PATTERN}*|*ubifs*) pass "root is mounted from NAND (ubi0:rootfs)" ;;
   *) fail "root mount source is not recognized: $ROOT_LINE" ;;
 esac
 
 SD_PRESENT=0
-if [ -d /sys/block/mmcblk0 ]; then
+if [ -d "/sys/block/${SD_BLOCK}" ]; then
   SD_PRESENT=1
-  pass "SD card is detected as mmcblk0"
+  pass "SD card is detected as ${SD_BLOCK}"
 elif [ "$BOOT_SRC" = "nand" ]; then
   skip "SD card is not inserted (booting from NAND)"
 else
-  fail "SD card is not detected: /sys/block/mmcblk0 is missing"
+  fail "SD card is not detected: /sys/block/${SD_BLOCK} is missing"
 fi
 
 if have blkid; then
   show "filesystem labels" blkid
-  if blkid | grep -q 'LABEL="ALPINE_BOOT"'; then
-    pass "FAT label ALPINE_BOOT is present"
+  if blkid | grep -q "LABEL=\"${FAT_LABEL}\""; then
+    pass "FAT label ${FAT_LABEL} is present"
   elif [ "$SD_PRESENT" -eq 1 ]; then
-    warn "FAT label ALPINE_BOOT is missing"
+    warn "FAT label ${FAT_LABEL} is missing"
   else
-    skip "FAT label ALPINE_BOOT is missing (no SD card)"
+    skip "FAT label ${FAT_LABEL} is missing (no SD card)"
   fi
-  if blkid | grep -q 'LABEL="ALPINE_S9"'; then
-    pass "root label ALPINE_S9 is present"
+  if blkid | grep -q "LABEL=\"${ROOT_LABEL}\""; then
+    pass "root label ${ROOT_LABEL} is present"
   elif [ "$SD_PRESENT" -eq 1 ]; then
-    warn "root label ALPINE_S9 is missing"
+    warn "root label ${ROOT_LABEL} is missing"
   else
-    skip "root label ALPINE_S9 is missing (no SD card)"
+    skip "root label ${ROOT_LABEL} is missing (no SD card)"
   fi
 fi
 
 if [ "$SD_PRESENT" -eq 1 ]; then
-  if [ -r /sys/block/mmcblk0/ro ]; then
-    ro=$(cat /sys/block/mmcblk0/ro)
+  if [ -r "/sys/block/${SD_BLOCK}/ro" ]; then
+    ro=$(cat "/sys/block/${SD_BLOCK}/ro")
     if [ "$ro" = "0" ]; then
       pass "SD card is writable: write protection is not connected (ro=0)"
     else
@@ -423,7 +454,7 @@ else
 fi
 sdhci=""
 if [ -n "$DT_DIR" ]; then
-  sdhci=$(find "$DT_DIR" -type d -name 'sdhci@e0100000' 2>/dev/null | head -n 1)
+  sdhci=$(find "$DT_DIR" -type d -name "${SDHCI_NODE}" 2>/dev/null | head -n 1)
 fi
 if [ -n "$sdhci" ]; then
   if [ -f "$sdhci/xlnx,has-cd" ]; then
@@ -443,22 +474,22 @@ if [ -n "$sdhci" ]; then
     fi
   fi
 else
-  skip "sdhci@e0100000 node is not found in the device tree"
+  skip "${SDHCI_NODE} node is not found in the device tree"
 fi
 
 if [ "$SD_PRESENT" -eq 0 ]; then
   skip "boot partition check is skipped: no SD card"
 elif [ "$QUICK" -eq 1 ]; then
   skip "boot partition check is disabled by --quick"
-elif [ ! -b /dev/mmcblk0p1 ]; then
-  skip "/dev/mmcblk0p1 is missing"
+elif [ ! -b "${SD_BOOT_PART}" ]; then
+  skip "${SD_BOOT_PART} is missing"
 elif grep -q " $BOOT_MNT " /proc/mounts; then
   skip "boot partition is already mounted at $BOOT_MNT"
 else
   mkdir -p "$BOOT_MNT"
-  if mount -o ro /dev/mmcblk0p1 "$BOOT_MNT" 2>/dev/null; then
+  if mount -o ro "${SD_BOOT_PART}" "$BOOT_MNT" 2>/dev/null; then
     show "boot partition files" ls -l "$BOOT_MNT"
-    for file in boot.bin u-boot.img uEnv.txt fit.itb; do
+    for file in $BOOT_FILES; do
       if [ -f "$BOOT_MNT/$file" ]; then
         pass "boot file $file is present"
       else
@@ -466,8 +497,8 @@ else
       fi
     done
     if have dumpimage; then
-      show "FIT structure" dumpimage -l "$BOOT_MNT/fit.itb"
-      if dumpimage -l "$BOOT_MNT/fit.itb" >/dev/null 2>&1; then
+      show "FIT structure" dumpimage -l "$BOOT_MNT/${FIT_IMAGE}"
+      if dumpimage -l "$BOOT_MNT/${FIT_IMAGE}" >/dev/null 2>&1; then
         pass "FIT structure is readable"
       else
         fail "FIT structure is invalid"
@@ -475,10 +506,10 @@ else
     else
       skip "dumpimage is not installed"
     fi
-    if grep -q "root=/dev/mmcblk0p2" "$BOOT_MNT/uEnv.txt" 2>/dev/null; then
-      pass "uEnv.txt points to the SD root"
+    if grep -q "root=${SD_ROOT_DEVICE}" "$BOOT_MNT/${UENV_FILE}" 2>/dev/null; then
+      pass "${UENV_FILE} points to the SD root"
     else
-      fail "uEnv.txt does not point to the SD root"
+      fail "${UENV_FILE} does not point to the SD root"
     fi
     umount "$BOOT_MNT"
   else
@@ -492,10 +523,10 @@ if [ "$QEMU" -eq 1 ]; then
   skip "NAND checks are skipped in qemu mode"
 elif [ -r /proc/mtd ]; then
   show "MTD partitions" cat /proc/mtd
-  if grep -q "uboot_env" /proc/mtd; then
+  if grep -q "${NAND_PARTITION_MARKER}" /proc/mtd; then
     pass "NAND partition table is present"
   else
-    warn "uboot_env partition is not listed"
+    warn "${NAND_PARTITION_MARKER} partition is not listed"
   fi
   if have mtdinfo; then
     if mtd_out=$(mtdinfo -a 2>&1); then
@@ -551,10 +582,10 @@ else
   fi
 
   if have nslookup; then
-    if nslookup dl-cdn.alpinelinux.org >/dev/null 2>&1; then
-      pass "DNS resolves dl-cdn.alpinelinux.org"
+    if nslookup "${DNS_TEST_HOST}" >/dev/null 2>&1; then
+      pass "DNS resolves ${DNS_TEST_HOST}"
     else
-      fail "DNS does not resolve dl-cdn.alpinelinux.org"
+      fail "DNS does not resolve ${DNS_TEST_HOST}"
     fi
   else
     skip "nslookup is not installed"
@@ -585,10 +616,10 @@ fi
 section "7. Services and access"
 if [ "$QEMU" -eq 1 ]; then
   skip "service runtime checks are skipped in qemu mode"
-  if grep -q "ttyPS0" /etc/inittab; then
-    pass "getty is configured on ttyPS0"
+  if grep -q "${CONSOLE_TTY}" /etc/inittab; then
+    pass "getty is configured on ${CONSOLE_TTY}"
   else
-    fail "getty is not configured on ttyPS0"
+    fail "getty is not configured on ${CONSOLE_TTY}"
   fi
   check_file /etc/init.d/dropbear "dropbear service script is present"
   if [ -r /etc/shadow ]; then
@@ -606,10 +637,10 @@ else
 if have rc-status; then
   show "openrc status" rc-status --all
 fi
-if grep -q "ttyPS0" /etc/inittab; then
-  pass "getty is configured on ttyPS0"
+if grep -q "${CONSOLE_TTY}" /etc/inittab; then
+  pass "getty is configured on ${CONSOLE_TTY}"
 else
-  fail "getty is not configured on ttyPS0"
+  fail "getty is not configured on ${CONSOLE_TTY}"
 fi
 if rc-service dropbear status >/dev/null 2>&1; then
   pass "dropbear is running"
@@ -627,24 +658,24 @@ if [ "$key_found" -eq 1 ]; then
 else
   warn "dropbear host keys are missing"
 fi
-if rc-service antminer-mac status >/dev/null 2>&1; then
-  pass "antminer-mac is running"
+if rc-service "${MAC_SERVICE}" status >/dev/null 2>&1; then
+  pass "${MAC_SERVICE} is running"
 else
-  warn "antminer-mac is not running"
+  warn "${MAC_SERVICE} is not running"
 fi
-if [ -s /etc/antminer-mac ]; then
-  want_mac=$(cat /etc/antminer-mac)
+if [ -s "${MAC_FILE}" ]; then
+  want_mac=$(cat "${MAC_FILE}")
   cur_mac=""
-  if [ -r /sys/class/net/eth0/address ]; then
-    cur_mac=$(cat /sys/class/net/eth0/address)
+  if [ -r "/sys/class/net/${ETH_IFACE}/address" ]; then
+    cur_mac=$(cat "/sys/class/net/${ETH_IFACE}/address")
   fi
   if [ "$cur_mac" = "$want_mac" ]; then
-    pass "eth0 MAC is the persistent address $want_mac"
+    pass "${ETH_IFACE} MAC is the persistent address $want_mac"
   else
-    warn "eth0 MAC $cur_mac differs from /etc/antminer-mac $want_mac"
+    warn "${ETH_IFACE} MAC $cur_mac differs from ${MAC_FILE} $want_mac"
   fi
 else
-  warn "/etc/antminer-mac is missing"
+  warn "${MAC_FILE} is missing"
 fi
 if [ -r /etc/shadow ]; then
   root_hash=$(awk -F: '$1 == "root" { print $2; exit }' /etc/shadow)

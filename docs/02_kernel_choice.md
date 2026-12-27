@@ -74,8 +74,9 @@ U-Boot 2026.10 из проекта `sdr_fm_receiver_zynq_7010`, проверен
 
 - `scripts/build_kernel.sh` собирает ядро из исходников
   kernel.org с конфигурацией Alpine `linux-lts` для `armv7`, деревом
-  устройства платы и фрагментом конфигурации; версии исходника Linux,
-  пакета `linux-lts` и release заданы в `scripts/kernel.env`.
+  устройства платы и фрагментом конфигурации (`scripts/kernel_config.fragment`);
+  версии исходника Linux, пакета `linux-lts` и release заданы в
+  `scripts/kernel.env`, параметры DTS — в `scripts/dts.env`.
 - В ядро добавлены UART, `ARM_AMBA`, `PL353_SMC`, NAND, UBI, UBIFS и XZ.
   NAND-стек встроен (`=y`), поэтому initramfs не содержит `ubi`
   и остаётся меньше.
@@ -86,8 +87,9 @@ U-Boot 2026.10 из проекта `sdr_fm_receiver_zynq_7010`, проверен
 - Результат — Компонент `kernel-custom`: конвейер `080 component kernel`
   публикует его релизом с тегом `kernel-custom-<sha7>`
   в разделе Releases репозитория (ссылки — раздел «Релизы ядра»).
-  Текущая версия — `kernel-custom-3ea085f` (ядро 7.3.10); прежняя —
-  `kernel-custom-792594b`. Ассеты содержат ядро и
+  Текущая версия — `kernel-custom-f586cdf` (ядро 7.3.10, 22.12.2026);
+  прежняя — `kernel-custom-3ea085f` (7.3.10, 20.12.2026), ранее —
+  `kernel-custom-792594b` (7.3.7). Ассеты содержат ядро и
   `component-ref.txt` с контрольной суммой SHA256. Сборка `010 build` берёт
   Компонент по тегу и сверяет `sha256`.
 
@@ -127,11 +129,13 @@ SD смонтирован в запись, вход `root` работает. У�
 
 - [Releases zynq-alpine](https://github.com/zevs44/zynq-alpine/releases) —
   раздел Releases репозитория продукта.
+- [kernel-custom-f586cdf](https://github.com/zevs44/zynq-alpine/releases/tag/kernel-custom-f586cdf) —
+  текущая версия Компонента `kernel-custom` (ядро 7.3.10, 22.12.2026,
+  ассеты ядра и `component-ref.txt`).
 - [kernel-custom-3ea085f](https://github.com/zevs44/zynq-alpine/releases/tag/kernel-custom-3ea085f) —
-  текущая версия Компонента `kernel-custom` (ядро 7.3.10, ассеты ядра и
-  `component-ref.txt`).
+  предыдущая версия Компонента (ядро 7.3.10, 20.12.2026).
 - [kernel-custom-792594b](https://github.com/zevs44/zynq-alpine/releases/tag/kernel-custom-792594b) —
-  предыдущая версия Компонента (ядро 7.3.7).
+  ранняя версия Компонента (ядро 7.3.7).
 - `release_notes.md` — карточка Компонента.
 
 ## 9. Источники

@@ -2,12 +2,13 @@
 # qemu_kernel_smoke.sh — launch the built kernel in qemu-system-arm (BL-018).
 #
 # Usage: scripts/qemu_kernel_smoke.sh <kernel-dir> [log]
-#   <kernel-dir> holds zImage and zynq_antminer_s9.dtb.
+#   <kernel-dir> holds zImage and ${DTS_PROJECT_NAME}.dtb.
 #   [log] defaults to tmp/qemu-kernel.log.
 #
 # The board console is ttyPS0 = UART1 at 0xe0001000, so UART1 is wired
 # to stdio; UART0 stays unused. The board device tree describes 1 GiB of RAM,
 # so the machine is started with the same size.
+# Names, console and the qemu machine come from scripts/env.sh (BL-014).
 #
 # The check confirms that the kernel starts. FPGA, NAND, Ethernet and the
 # real board are not checked here (BL-002); the board run covers them.
@@ -15,18 +16,25 @@
 
 set -eu
 
+SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=env.sh
+. "$SCRIPT_DIR/env.sh"
+
 DIR="${1:?usage: qemu_kernel_smoke.sh <kernel-dir> [log]}"
 LOG="${2:-tmp/qemu-kernel.log}"
+DTB_NAME="${DTS_PROJECT_NAME}.dtb"
+QEMU_TIMEOUT=90
+QEMU_MEMORY="1024M"
 
 [ -f "$DIR/zImage" ] || { echo "ERROR: $DIR/zImage is missing" >&2; exit 1; }
-[ -f "$DIR/zynq_antminer_s9.dtb" ] || { echo "ERROR: $DIR/zynq_antminer_s9.dtb is missing" >&2; exit 1; }
+[ -f "$DIR/$DTB_NAME" ] || { echo "ERROR: $DIR/$DTB_NAME is missing" >&2; exit 1; }
 
 mkdir -p "$(dirname -- "$LOG")"
 
 set +e
-timeout 90 qemu-system-arm -M xilinx-zynq-a9 -m 1024M \
-  -kernel "$DIR/zImage" -dtb "$DIR/zynq_antminer_s9.dtb" \
-  -append "console=ttyPS0,115200" \
+timeout "$QEMU_TIMEOUT" qemu-system-arm -M "$QEMU_SYSTEM_ARM_MACHINE" -m "$QEMU_MEMORY" \
+  -kernel "$DIR/zImage" -dtb "$DIR/$DTB_NAME" \
+  -append "console=${ROOTFS_CONSOLE_TTY},${ROOTFS_CONSOLE_BAUD}" \
   -display none -serial null -serial stdio -monitor none -no-reboot \
   > "$LOG" 2>&1
 set -e

@@ -2,21 +2,50 @@
 /**
  * prepare_dts.mjs — build the board DTS for the clean Alpine project.
  *
- * Input:  sources_ro/dts/zynq-s9.dts (reference, read-only)
- * Output: build/dts/zynq_antminer_s9.dts
+ * Input:  DTS_SOURCE from scripts/dts.env (read-only reference)
+ * Output: DTS_DTS_PATH from scripts/dts.env
  *
- * Removed nodes: amba_pl (PL applications) and fpga-full (bitstream region).
- * Console: serial0 (ttyPS0) instead of the PL UART alias serial1.
+ * All names, nodes and replacements live in kernel.env and dts.env (BL-014):
+ * removed nodes, removed aliases, console/bootargs replacement and the
+ * required/forbidden entries come from the data files, not from this code.
  *
  * Messages are printed in English (WC-006); comments stay in the project language.
  */
 
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
+const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(process.argv[2] ?? ".");
-const SRC = path.join(ROOT, "sources_ro/dts/zynq-s9.dts");
-const OUT = path.join(ROOT, "build/dts/zynq_antminer_s9.dts");
+
+/** Read KEY="value" assignments from an env file and expand ${VAR} references. */
+function readEnv(file, values) {
+  for (const raw of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const match = line.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/);
+    if (!match) continue;
+    let value = match[2].trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    value = value.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (_, name) => values[name] ?? "");
+    values[match[1]] = value;
+  }
+  return values;
+}
+
+const cfg = readEnv(path.join(SCRIPTS_DIR, "kernel.env"), {});
+readEnv(path.join(SCRIPTS_DIR, "dts.env"), cfg);
+
+const SRC = path.join(ROOT, cfg.DTS_SOURCE);
+const OUT = path.join(ROOT, cfg.DTS_DTS_PATH);
+const list = (value) => (value ?? "").split(/\s+/).filter(Boolean);
+const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Find the closing brace of a device-tree node, skipping comments and strings. */
 function closingBrace(text, openIndex) {
@@ -57,7 +86,7 @@ function closingBrace(text, openIndex) {
 
 /** Remove a top-level node by name and return the new text. */
 function removeNode(text, name) {
-  const re = new RegExp("^[ \\t]*" + name + "[ \\t]*\\{", "m");
+  const re = new RegExp("^[ \\t]*" + escapeRe(name) + "[ \\t]*\\{", "m");
   const match = re.exec(text);
   if (!match) throw new Error("node not found: " + name);
   const openIndex = text.indexOf("{", match.index);
@@ -70,32 +99,42 @@ function removeNode(text, name) {
   return text.slice(0, start) + text.slice(end);
 }
 
+/** Replace the value of a property `<name> = "<old>";` with a new value. */
+function replaceProperty(text, name, oldValue, newValue) {
+  const re = new RegExp(
+    name + "[ \\t]*=[ \\t]*\"" + escapeRe(oldValue) + "\";"
+  );
+  if (!re.test(text)) throw new Error(`property not found: ${name} = "${oldValue}"`);
+  return text.replace(re, `${name} = "${newValue}";`);
+}
+
 function main() {
   let text = fs.readFileSync(SRC, "utf8");
   const before = text.length;
 
-  text = removeNode(text, "amba_pl");
-  text = removeNode(text, "fpga-full");
+  for (const node of list(cfg.DTS_REMOVE_NODES)) {
+    text = removeNode(text, node);
+  }
+  for (const alias of list(cfg.DTS_REMOVE_ALIASES)) {
+    text = text.replace(new RegExp("^[ \\t]*" + escapeRe(alias) + "[ \\t]*=[^\\n]*\\n", "gm"), "");
+  }
 
-  text = text.replace(/^[ \t]*serial1[ \t]*=[^\n]*\n/gm, "");
-  text = text.replace(
-    /bootargs[ \t]*=[ \t]*"earlycon";/,
-    'bootargs = "earlycon console=ttyPS0,115200";',
-  );
-  text = text.replace(
-    /stdout-path[ \t]*=[ \t]*"serial9:115200n8";/,
-    'stdout-path = "serial0:115200n8";',
-  );
-
-  text = text.replace(
-    /^([ \t]*)xlnx,has-wp = <0x0>;/m,
-    "$1xlnx,has-wp = <0x0>;\n$1disable-wp;",
+  text = replaceProperty(text, "bootargs", cfg.DTS_BOOTARGS_OLD, cfg.DTS_BOOTARGS_NEW);
+  text = replaceProperty(
+    text,
+    "stdout-path",
+    cfg.DTS_STDOUT_PATH_OLD,
+    cfg.DTS_STDOUT_PATH_NEW
   );
 
-  for (const forbidden of ["amba_pl", "fpga-full", "serial1", "serial9"]) {
+  const wpRe = new RegExp("^([ \\t]*)" + escapeRe(cfg.DTS_WP_ANCHOR), "m");
+  if (!wpRe.test(text)) throw new Error(`anchor not found: ${cfg.DTS_WP_ANCHOR}`);
+  text = text.replace(wpRe, `$1${cfg.DTS_WP_ANCHOR}\n$1${cfg.DTS_WP_PROP}`);
+
+  for (const forbidden of list(cfg.DTS_FORBIDDEN_ENTRIES)) {
     if (text.includes(forbidden)) throw new Error("leftover in output: " + forbidden);
   }
-  for (const required of ["ttyPS0", "serial0", "nand@0", "ethernet@e000b000", "sdhci@e0100000", "disable-wp"]) {
+  for (const required of list(cfg.DTS_REQUIRED_ENTRIES)) {
     if (!text.includes(required)) throw new Error("missing in output: " + required);
   }
 

@@ -5,6 +5,8 @@
 # Inputs: sources_ro/alpine minirootfs and build/kernel modules.
 # Output: build/rootfs with packages, services and initramfs.
 #
+# Names, paths and service settings come from scripts/env.sh (BL-014);
+# the script keeps only the build procedure.
 # Messages are printed in English (WC-006); comments stay in the project language.
 
 set -eu
@@ -14,8 +16,9 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 . "$SCRIPT_DIR/env.sh"
 
 ROOT="${1:-.}"
-MINIROOTFS="$ROOT/sources_ro/alpine/${ALPINE_MINIROOTFS}"
-ROOTFS="$ROOT/build/rootfs"
+MINIROOTFS="$ROOT/${ALPINE_SOURCES_DIR}/${ALPINE_MINIROOTFS}"
+ROOTFS="$ROOT/${ROOTFS_DIR}"
+KERNEL_ART="$ROOT/${KERNEL_STOCK_DIR}"
 ROOTFS_ABS=""
 QEMU="${QEMU:-}"
 QEMU_IN_ROOT=""
@@ -43,7 +46,7 @@ retry_cmd() {
 }
 
 [ -f "$MINIROOTFS" ] || die "missing ${MINIROOTFS}"
-[ -d "$ROOT/build/kernel" ] || die "missing build/kernel"
+[ -d "$KERNEL_ART" ] || die "missing ${KERNEL_STOCK_DIR}"
 
 rm -rf "$ROOTFS"
 mkdir -p "$ROOTFS"
@@ -89,16 +92,16 @@ echo "installing packages"
 retry_cmd run_chroot /sbin/apk add --no-progress $ROOTFS_PACKAGES || die "apk add failed after retries"
 
 echo "installing kernel modules"
-mkdir -p "$ROOTFS/lib/modules" "$ROOTFS/usr/share/kernel/lts"
-tar -C "$ROOTFS/lib/modules" -xzf "$ROOT/build/kernel/modules.tar.gz"
+mkdir -p "$ROOTFS/lib/modules" "$ROOTFS/${KERNEL_MODULE_DIR}"
+tar -C "$ROOTFS/lib/modules" -xzf "$KERNEL_ART/modules.tar.gz"
 # BL-014: the archive is rooted either at lib/modules (official package) or at
 # the install prefix (kernel build); flatten the latter to one layout.
 if [ -d "$ROOTFS/lib/modules/lib/modules" ]; then
   mv "$ROOTFS/lib/modules/lib/modules"/* "$ROOTFS/lib/modules/"
   rmdir "$ROOTFS/lib/modules/lib/modules" "$ROOTFS/lib/modules/lib"
 fi
-cp "$ROOT/build/kernel/kernel.release" "$ROOTFS/usr/share/kernel/lts/kernel.release"
-release="$(cat "$ROOT/build/kernel/kernel.release")"
+cp "$KERNEL_ART/kernel.release" "$ROOTFS/${KERNEL_RELEASE_FILE}"
+release="$(cat "$KERNEL_ART/kernel.release")"
 
 echo "pruning kernel modules"
 MOD_ROOT="$ROOTFS/lib/modules/$release/kernel"
@@ -128,44 +131,45 @@ done
 echo "kernel modules kept: $(find "$ROOTFS/lib/modules/$release" -name '*.ko*' | wc -l)"
 
 echo "configuring the system"
-printf '%s\n' "zynq-alpine" > "$ROOTFS/etc/hostname"
-cat > "$ROOTFS/etc/network/interfaces" <<'EOF'
+printf '%s\n' "$ROOTFS_HOSTNAME" > "$ROOTFS/etc/hostname"
+cat > "$ROOTFS/etc/network/interfaces" <<EOF
 auto lo
 iface lo inet loopback
 
-auto eth0
-iface eth0 inet dhcp
+auto ${ROOTFS_ETH}
+iface ${ROOTFS_ETH} inet dhcp
 EOF
-cat > "$ROOTFS/etc/init.d/antminer-mac" <<'EOF'
+cat > "$ROOTFS/etc/init.d/${ROOTFS_MAC_SERVICE}" <<'EOF'
 #!/sbin/openrc-run
-description="Stable locally administered MAC for eth0"
+description="Stable locally administered MAC for @ETH@"
 depend() {
   need modules root
   before networking
 }
 start() {
-  if [ ! -s /etc/antminer-mac ]; then
+  if [ ! -s @MAC_FILE@ ]; then
     rnd="$(head -c 32 /dev/urandom | md5sum | cut -c1-10)"
     mac="02:$(echo "$rnd" | sed 's/../&:/g; s/:$//')"
-    echo "$mac" > /etc/antminer-mac
+    echo "$mac" > @MAC_FILE@
   fi
-  mac="$(cat /etc/antminer-mac)"
-  ip link set dev eth0 down 2>/dev/null || true
-  ip link set dev eth0 address "$mac"
-  ebegin "Setting eth0 MAC ${mac}"
+  mac="$(cat @MAC_FILE@)"
+  ip link set dev @ETH@ down 2>/dev/null || true
+  ip link set dev @ETH@ address "$mac"
+  ebegin "Setting @ETH@ MAC ${mac}"
   eend $?
 }
 EOF
-chmod 0755 "$ROOTFS/etc/init.d/antminer-mac"
-# default runlevel starts after boot: the root filesystem is read/write again.
-run_chroot rc-update add antminer-mac default
-if ! grep -q "ttyPS0" "$ROOTFS/etc/inittab"; then
-  echo "ttyPS0::respawn:/sbin/getty -L ttyPS0 115200 vt100" >> "$ROOTFS/etc/inittab"
+MAC_INIT="$ROOTFS/etc/init.d/${ROOTFS_MAC_SERVICE}"
+sed \
+  -e "s|@ETH@|${ROOTFS_ETH}|g" \
+  -e "s|@MAC_FILE@|${ROOTFS_MAC_FILE}|g" \
+  "$MAC_INIT" > "${MAC_INIT}.new"
+mv "${MAC_INIT}.new" "$MAC_INIT"
+chmod 0755 "$MAC_INIT"
+if ! grep -q "$ROOTFS_CONSOLE_TTY" "$ROOTFS/etc/inittab"; then
+  echo "${ROOTFS_CONSOLE_TTY}::respawn:/sbin/getty -L ${ROOTFS_CONSOLE_TTY} ${ROOTFS_CONSOLE_BAUD} vt100" >> "$ROOTFS/etc/inittab"
 fi
-printf '%s\n' macb af_packet > "$ROOTFS/etc/modules"
-if [ -x "$ROOTFS/etc/init.d/modules" ]; then
-  run_chroot rc-update add modules boot
-fi
+printf '%s\n' "$ROOTFS_AUTOLOAD_MODULES" > "$ROOTFS/etc/modules"
 # OpenRC 0.64 (Alpine 3.25) no longer ships the 'dev' service, but
 # hwdrivers still needs it. devtmpfs is already mounted; provide the name.
 if [ ! -e "$ROOTFS/etc/init.d/dev" ]; then
@@ -181,7 +185,6 @@ start() {
 EOF
   chmod 0755 "$ROOTFS/etc/init.d/dev"
 fi
-run_chroot rc-update add dev sysinit
 # Без initramfs (загрузка из NAND) OpenRC не монтирует /sys и псевдофайловые
 # системы: без них не работают /proc/device-tree, lsmod, ubinfo и pty для SSH
 # (журнал 27b40f5). Служба монтирует недостающее и идемпотентна.
@@ -199,83 +202,96 @@ start() {
 }
 EOF
 chmod 0755 "$ROOTFS/etc/init.d/pseudofs"
-run_chroot rc-update add pseudofs sysinit
-# Root console login is checked against /etc/securetty; ttyPS0 is not listed.
+for service in $ROOTFS_SERVICES_SYSINIT; do
+  run_chroot rc-update add "$service" sysinit
+done
+for service in $ROOTFS_SERVICES_BOOT; do
+  if [ -x "$ROOTFS/etc/init.d/$service" ]; then
+    run_chroot rc-update add "$service" boot
+  fi
+done
+# Root console login is checked against /etc/securetty; the console TTY is not listed.
 if [ -f "$ROOTFS/etc/securetty" ]; then
-  grep -qx "ttyPS0" "$ROOTFS/etc/securetty" || echo "ttyPS0" >> "$ROOTFS/etc/securetty"
+  grep -qx "$ROOTFS_CONSOLE_TTY" "$ROOTFS/etc/securetty" || echo "$ROOTFS_CONSOLE_TTY" >> "$ROOTFS/etc/securetty"
 else
-  printf '%s\n' "ttyPS0" > "$ROOTFS/etc/securetty"
+  printf '%s\n' "$ROOTFS_CONSOLE_TTY" > "$ROOTFS/etc/securetty"
 fi
 
-# Test account: alpine / alpine.
-if ! grep -q '^alpine:' "$ROOTFS/etc/passwd"; then
-  run_chroot adduser -D -s /bin/sh alpine
+# Test account: user and password from rootfs.env.
+if ! grep -q "^${ROOTFS_USER}:" "$ROOTFS/etc/passwd"; then
+  run_chroot adduser -D -s /bin/sh "$ROOTFS_USER"
 fi
 
 # The minirootfs ships root locked. Set explicit SHA-512 hashes for both
 # accounts; plain chpasswd produced a hash the login rejected.
-if command -v apk >/dev/null 2>&1; then apk add --no-cache openssl >/dev/null; fi
-root_hash="$(openssl passwd -6 alpine)"
-if ! printf 'root:%s\nalpine:%s\n' "$root_hash" "$root_hash" | run_chroot chpasswd -e; then
-  for user in root alpine; do
+if command -v apk >/dev/null 2>&1; then
+  # shellcheck disable=SC2086
+  apk add --no-cache $ROOTFS_HOST_TOOL_PACKAGES >/dev/null
+fi
+root_hash="$(openssl passwd -6 "$ROOTFS_PASSWORD")"
+if ! printf 'root:%s\n%s:%s\n' "$root_hash" "$ROOTFS_USER" "$root_hash" | run_chroot chpasswd -e; then
+  for user in root "$ROOTFS_USER"; do
     awk -v u="$user" -v h="$root_hash" \
       'BEGIN { FS=OFS=":" } $1 == u { $2 = h } { print }' \
       "$ROOTFS/etc/shadow" > "$ROOTFS/etc/shadow.new"
     mv "$ROOTFS/etc/shadow.new" "$ROOTFS/etc/shadow"
   done
 fi
-run_chroot rc-update add networking default
-run_chroot rc-update add dropbear default
+for service in $ROOTFS_SERVICES_DEFAULT; do
+  run_chroot rc-update add "$service" default
+done
 
-# Time: Europe/Moscow (MSK-3), NTP servers set explicitly, no DHCP time.
-ln -sf /usr/share/zoneinfo/Europe/Moscow "$ROOTFS/etc/localtime"
-printf '%s\n' "Europe/Moscow" > "$ROOTFS/etc/timezone"
+# Time zone and NTP servers from rootfs.env; no DHCP time.
+ln -sf "/usr/share/zoneinfo/${ROOTFS_TIMEZONE}" "$ROOTFS/etc/localtime"
+printf '%s\n' "$ROOTFS_TIMEZONE" > "$ROOTFS/etc/timezone"
 mkdir -p "$ROOTFS/etc/chrony"
-cat > "$ROOTFS/etc/chrony/chrony.conf" <<'EOF'
-# NTP servers are set explicitly; DHCP-provided time servers are not used.
-server 0.ru.pool.ntp.org iburst
-server 1.ru.pool.ntp.org iburst
-server 0.europe.pool.ntp.org iburst
-driftfile /var/lib/chrony/drift
-makestep 1.0 3
-EOF
-run_chroot rc-update add chronyd default
+{
+  printf '%s\n' "# NTP servers are set explicitly; DHCP-provided time servers are not used."
+  for server in $ROOTFS_NTP_SERVERS; do
+    printf 'server %s iburst\n' "$server"
+  done
+  printf '%s\n' "driftfile /var/lib/chrony/drift" "makestep 1.0 3"
+} > "$ROOTFS/etc/chrony/chrony.conf"
 
 echo "installing board diagnostics"
-mkdir -p "$ROOTFS/myscripts"
-cp "$SCRIPT_DIR/run_diag.sh" "$ROOTFS/myscripts/run_diag_boot.sh"
+DIAG_TARGET="$ROOTFS${ROOTFS_DIAG_PATH}"
+mkdir -p "$(dirname "$DIAG_TARGET")"
+cp "$SCRIPT_DIR/${ROOTFS_DIAG_SOURCE}" "$DIAG_TARGET"
 # LX-001/LX-002: /myscripts and its scripts are world-writable.
-chmod 0777 "$ROOTFS/myscripts"
-chmod 0777 "$ROOTFS/myscripts/run_diag_boot.sh"
+chmod 0777 "$(dirname "$DIAG_TARGET")"
+chmod 0777 "$DIAG_TARGET"
 
 echo "installing the NAND installer"
-mkdir -p "$ROOTFS/usr/sbin"
-cp "$SCRIPT_DIR/nand_install.sh" "$ROOTFS/usr/sbin/nand_install"
-chmod 0755 "$ROOTFS/usr/sbin/nand_install"
+NAND_TARGET="$ROOTFS${ROOTFS_NAND_INSTALLER_PATH}"
+mkdir -p "$(dirname "$NAND_TARGET")"
+cp "$SCRIPT_DIR/${ROOTFS_NAND_INSTALLER_SOURCE}" "$NAND_TARGET"
+chmod 0755 "$NAND_TARGET"
 
 echo "installing shell and editor settings"
-mkdir -p "$ROOTFS/etc/profile.d"
-cp "$SCRIPT_DIR/overlay/etc/nanorc" "$ROOTFS/etc/nanorc"
-cp "$SCRIPT_DIR/overlay/etc/profile.d/prof.sh" "$ROOTFS/etc/profile.d/prof.sh"
-chmod 0644 "$ROOTFS/etc/nanorc" "$ROOTFS/etc/profile.d/prof.sh"
+for rel in $ROOTFS_OVERLAY_FILES; do
+  mkdir -p "$ROOTFS/$(dirname "$rel")"
+  cp "$SCRIPT_DIR/overlay/$rel" "$ROOTFS/$rel"
+  chmod 0644 "$ROOTFS/$rel"
+done
 
 echo "building initramfs"
 mkdir -p "$ROOTFS/boot" "$ROOTFS/etc/mkinitfs"
 # LX-006: UBI/UBIFS are needed to mount the NAND root, so the ubi feature
 # is added when the kernel ships those modules (custom kernel). The official
 # kernel used for the SD-only image has no NAND driver and keeps the short list.
-features="base mmc ext4"
-if [ -d "$ROOTFS/lib/modules/$release/kernel/drivers/mtd/ubi" ]; then
-  features="$features ubi"
+features="$ROOTFS_MKINITFS_FEATURES_BASE"
+if [ -d "$ROOTFS/lib/modules/$release/$ROOTFS_UBI_MODULE_SUBDIR" ]; then
+  features="$features $ROOTFS_MKINITFS_FEATURE_UBI"
 fi
 printf 'features="%s"\n' "$features" > "$ROOTFS/etc/mkinitfs/mkinitfs.conf"
-run_chroot mkinitfs -k "$release" -o /boot/initramfs-lts
+run_chroot mkinitfs -k "$release" -o "/boot/${KERNEL_INITRAMFS_NAME}"
 
-[ -s "$ROOTFS/boot/initramfs-lts" ] || die "initramfs was not built"
+INITRAMFS="$ROOTFS/boot/${KERNEL_INITRAMFS_NAME}"
+[ -s "$INITRAMFS" ] || die "initramfs was not built"
 rm -rf "$ROOTFS"/tmp/*
 rm -rf "$ROOTFS"/var/cache/apk/*
 rm -f "$ROOTFS"/var/log/apk.log
 mkdir -p "$ROOTFS/tmp"
 chmod 1777 "$ROOTFS/tmp"
 chmod -R a+rX "$ROOTFS"
-echo "OK: rootfs built, initramfs $(wc -c < "$ROOTFS/boot/initramfs-lts") bytes"
+echo "OK: rootfs built, initramfs $(wc -c < "$INITRAMFS") bytes"

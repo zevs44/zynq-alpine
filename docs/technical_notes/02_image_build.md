@@ -142,11 +142,11 @@ DTB из DTS, подготовка proot+qemu-user, сборка корня, FIT
 ## 7. Источники
 
 - `scripts/build_rootfs.sh`, `scripts/packages.env`,
-  `scripts/apk_repositories.txt`, `scripts/rootfs.env` — сборка корня
-  и наборов пакетов.
+  `scripts/apk_repositories.txt`, `scripts/rootfs.env`, `scripts/project.env` —
+  сборка корня и наборов пакетов.
 - `scripts/build_fit.sh`, `scripts/build_sd_image.sh`,
-  `scripts/verify_sd_image.sh`, `scripts/image.env`, `scripts/uenv.txt` —
-  FIT и SD-образ.
+  `scripts/verify_sd_image.sh`, `scripts/image.env`, `scripts/uenv.txt`,
+  `scripts/nand.env` — FIT и SD-образ.
 - `scripts/qemu_smoke.sh`, `scripts/qemu_kernel_smoke.sh` — проверка
   запуском.
 - `scripts/run_diag.sh`, `docs/01_diagnostics.md` — диагностика платы.
@@ -158,8 +158,9 @@ DTB из DTS, подготовка proot+qemu-user, сборка корня, FIT
 (журнал загрузки), установка в NAND исправленным установщиком, запись
 NAND, FIT без initramfs, корень UBIFS в записи, сеть DHCP; прогон `010`
 #50645960969 на GitHub-раннере 20.12.2026 успешен — артефакт
-`sdcard-alpine-3.25.0-5575674-mainline-custom`. Не проверено: образ
-`5575674` (с `pseudofs`, `need modules root`, `openssh-client` и
-обновлённой диагностикой) на плате; причина отказа `apk update` на
-NAND-загрузке — вывод будет виден в консоли при следующем запуске
-диагностики; поведение при пустом разделе `fpga`.
+`sdcard-alpine-3.25.0-5575674-mainline-custom` (прежний образ); образ для
+приёмки — `sdcard-alpine-3.25.0-a9fb75f-mainline-custom` (`010`
+#51150462843, 22.12.2026). Не проверено: образ `a9fb75f` (с `pseudofs`,
+`need modules root`, `openssh-client` и обновлённой диагностикой) на плате;
+причина отказа `apk update` на NAND-загрузке — вывод будет виден в консоли
+при следующем запуске диагностики; поведение при пустом разделе `fpga`.

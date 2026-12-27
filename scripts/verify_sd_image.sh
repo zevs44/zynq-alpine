@@ -3,6 +3,7 @@
 #
 # Usage: scripts/verify_sd_image.sh [project_root]
 # One input, one exit code: 0 — image is valid, 1 — finding.
+# Expected files, labels and limits come from scripts/env.sh (BL-014).
 #
 # Messages are printed in English (WC-006); comments stay in the project language.
 
@@ -13,8 +14,9 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 . "$SCRIPT_DIR/env.sh"
 
 ROOT="${1:-.}"
-IMG="$ROOT/build/sd.img"
-FIT="$ROOT/build/fit.itb"
+IMG="$ROOT/${SD_IMAGE_PATH}"
+FIT="$ROOT/${FIT_PATH}"
+FIT_NAND="$ROOT/${FIT_NAND_PATH}"
 TMP="$ROOT/tmp/image-check"
 FAT_OFFSET=$((FAT_START_SECTOR * 512))
 EXT4_OFFSET=$((EXT4_START_SECTOR * 512))
@@ -28,32 +30,31 @@ if ! dumpimage -l "$FIT" > "$TMP/fit.txt" 2>&1; then
   echo "ERROR: FIT structure is invalid"
   fail=1
 fi
-for entry in kernel fdt ramdisk; do
+for entry in $FIT_IMAGES; do
   if ! grep -q " ${entry}" "$TMP/fit.txt"; then
     echo "ERROR: FIT has no ${entry} image"
     fail=1
   fi
 done
 
-FIT_NAND="$ROOT/build/fit.nand.itb"
 [ -f "$FIT_NAND" ] || { echo "ERROR: missing ${FIT_NAND}" >&2; exit 1; }
 if ! dumpimage -l "$FIT_NAND" > "$TMP/fit_nand.txt" 2>&1; then
   echo "ERROR: NAND FIT structure is invalid"
   fail=1
 fi
-for entry in kernel fdt; do
+for entry in $FIT_NAND_IMAGES; do
   if ! grep -q " ${entry}" "$TMP/fit_nand.txt"; then
     echo "ERROR: NAND FIT has no ${entry} image"
     fail=1
   fi
 done
-if grep -q " ramdisk" "$TMP/fit_nand.txt"; then
-  echo "ERROR: NAND FIT must not contain a ramdisk"
+if grep -q " ${FIT_NAND_FORBIDDEN}" "$TMP/fit_nand.txt"; then
+  echo "ERROR: NAND FIT must not contain a ${FIT_NAND_FORBIDDEN}"
   fail=1
 fi
 fit_nand_size=$(wc -c < "$FIT_NAND")
-if [ "$fit_nand_size" -gt 10485760 ]; then
-  echo "ERROR: NAND FIT (${fit_nand_size} B) is larger than the kernel partition (10485760 B)"
+if [ "$fit_nand_size" -gt "$NAND_KERNEL_PARTITION_SIZE" ]; then
+  echo "ERROR: NAND FIT (${fit_nand_size} B) is larger than the kernel partition (${NAND_KERNEL_PARTITION_SIZE} B)"
   fail=1
 fi
 
@@ -64,14 +65,14 @@ if ! fsck.fat -n "$TMP/fat.img" > "$TMP/fat.txt" 2>&1; then
   cat "$TMP/fat.txt"
   fail=1
 fi
-for file in boot.bin u-boot.img uEnv.txt fit.itb uboot.bin fit.nand.itb; do
+for file in $FAT_CHECK_FILES; do
   if ! mdir -i "$TMP/fat.img" "::${file}" > /dev/null 2>&1; then
     echo "ERROR: missing ${file} on the FAT partition"
     fail=1
   fi
 done
-if ! mtype -i "$TMP/fat.img" ::uEnv.txt | grep -q "root=/dev/mmcblk0p2"; then
-  echo "ERROR: uEnv.txt does not point to the SD root"
+if ! mtype -i "$TMP/fat.img" "::${FAT_UENV_TARGET}" | grep -q "${FAT_UENV_ROOT}"; then
+  echo "ERROR: ${FAT_UENV_TARGET} does not point to the SD root"
   fail=1
 fi
 
