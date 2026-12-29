@@ -27,8 +27,7 @@ on:
         options:
           - custom
   push:
-    tags:
-      - "v*"
+    tags: ["v*"]
 
 permissions:
   contents: write
