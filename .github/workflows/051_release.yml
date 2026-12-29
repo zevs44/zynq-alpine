@@ -83,7 +83,7 @@ jobs:
             v[0-9]*.[0-9]*.[0-9]*) ;;
             *) echo "ERROR: $tag is not a release version vX.Y.Z" >&2; exit 1 ;;
           esac
-          git fetch --tags --force origin "refs/tags/${tag}:refs/tags/${tag}"
+          gh_retry git fetch --tags --force origin "refs/tags/${tag}:refs/tags/${tag}"
           tag_sha="$(git rev-list -n 1 "$tag")"
           if [ "$tag_sha" != "$GITHUB_SHA" ]; then
             echo "ERROR: tag $tag points to $tag_sha, workflow runs at $GITHUB_SHA" >&2
