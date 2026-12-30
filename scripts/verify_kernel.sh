@@ -4,7 +4,8 @@
 # Usage: scripts/verify_kernel.sh [project_root]
 # One input, one exit code: 0 — artifacts are valid, 1 — finding.
 #
-# The stock kernel is used for SD boot: the 16 MiB FAT partition is the limit.
+# The stock kernel is used for SD boot: the FAT boot partition (FAT_SECTORS
+# in image.env) is the limit.
 # The NAND kernel partition is 10 MiB; the stock image exceeds it, so NAND
 # needs compression or a smaller kernel — reported, not failed (BL-002).
 #

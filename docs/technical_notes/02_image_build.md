@@ -30,8 +30,9 @@
 `nand-utils` в Alpine 3.25 отсутствует: установщику нужны `mtd-utils`,
 `mtd-utils-flash`, `mtd-utils-nand`, `mtd-utils-ubi`.
 
-`scripts/apk_repositories.txt` копируется в `/etc/apk/repositories`
-образа: зеркала `main` и `community` ветки `latest-stable`. Сборка после
+`scripts/build_rootfs.sh` строит `/etc/apk/repositories`
+образа из `scripts/sources.env`: зеркала `main` и `community` ветки
+`ALPINE_BRANCH`, выведенной из `ALPINE_VERSION`. Сборка после
 `apk update` проверяет доступность каждого пакета
 в индексе `apk` до установки и повторяет сетевые
 операции до трёх раз.
@@ -142,7 +143,7 @@ DTB из DTS, подготовка proot+qemu-user, сборка корня, FIT
 ## 7. Источники
 
 - `scripts/build_rootfs.sh`, `scripts/packages.env`,
-  `scripts/apk_repositories.txt`, `scripts/rootfs.env`, `scripts/project.env` —
+  `scripts/sources.env`, `scripts/rootfs.env`, `scripts/project.env` —
   сборка корня и наборов пакетов.
 - `scripts/build_fit.sh`, `scripts/build_sd_image.sh`,
   `scripts/verify_sd_image.sh`, `scripts/image.env`, `scripts/uenv.txt`,
