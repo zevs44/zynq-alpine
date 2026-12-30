@@ -35,7 +35,6 @@ env:
   RUN_ID: ${{ inputs.run_id }}
   VARIANT: ${{ inputs.variant }}
   BUILD_LOG: tmp/recheck-image.log
-  IMAGE_NAME_PREFIX: sdcard-alpine
 
 jobs:
   recheck:
@@ -69,6 +68,8 @@ jobs:
           }
           sha="$(gh_retry gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json headSha --jq '.headSha')"
           echo "sha=${sha:0:7}" >> "$GITHUB_ENV"
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
           artifacts="$(gh_retry gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
             --jq '.artifacts[].name')"
           name="$(printf '%s\n' "$artifacts" | grep -E "^${IMAGE_NAME_PREFIX}-.*-${VARIANT}$" | head -n 1 || true)"

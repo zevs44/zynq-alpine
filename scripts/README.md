@@ -3,8 +3,8 @@
 | Файл | Назначение |
 |---|---|
 | `env.sh` | общий загрузчик данных сборки: подключает файлы `.env` в фиксированном порядке (BL-016) |
-| `project.env` | идентификация продукта и платы: имя, владелец, адрес, название |
-| `sources.env` | закреплённые версия, адрес и сумма minirootfs Alpine, базовые адреса зеркала, aports и kernel.org |
+| `project.env` | идентификация продукта и платы, префикс имени артефакта: имя, владелец, адрес, название |
+| `sources.env` | закреплённые версия, ветка, адреса и сумма minirootfs Alpine, зеркала APK, aports и kernel.org |
 | `tooling.env` | версии shellcheck, actionlint, qemu и proot, машина qemu, ожидаемая версия qemu (BL-030) |
 | `fetch_sources.sh` | скачивает minirootfs в `sources_ro/alpine/` и проверяет sha256 |
 | `prepare_dts.mjs` | собирает DTS платы без узлов PL из эталона `sources_ro/dts/zynq-s9.dts`; параметры — `dts.env` |
@@ -15,9 +15,8 @@
 | `prepare_kernel.sh` | скачивает и распаковывает штатный пакет ядра, собирает артефакты |
 | `verify_kernel.sh` | проверяет ядро, модули, версию и размер |
 | `qemu_smoke.sh` | запускает Alpine `armv7` под qemu-user и проверяет пользовательское пространство и `/myscripts/run_diag_boot.sh --qemu` |
-| `build_rootfs.sh` | собирает корень: пакеты, OpenRC, модули, initramfs, диагностику `/myscripts` |
+| `build_rootfs.sh` | собирает корень: пакеты, OpenRC, модули, initramfs, диагностику `/myscripts`; `/etc/apk/repositories` строится из `sources.env` (AL-002, AL-003) |
 | `packages.env` | список пакетов корня (BL-024); перед установкой проверяется доступность каждого в apk |
-| `apk_repositories.txt` | `/etc/apk/repositories` образа: зеркала main/community ветки latest-stable (AL-002, AL-003) |
 | `overlay/etc/nanorc` | настройки nano (`/etc/nanorc`) |
 | `overlay/etc/profile.d/prof.sh` | окружение оболочки (`/etc/profile.d/prof.sh`): `PATH=/myscripts:$PATH`, `EDITOR`, история, алиасы |
 | `rootfs.env` | состав модулей корня, параметры системы образа, службы OpenRC и mkinitfs (BL-024, BL-014) |

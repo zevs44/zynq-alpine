@@ -38,7 +38,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGE_NAME_PREFIX: sdcard-alpine
   BUILD_WORKFLOW: 010_build.yml
 
 jobs:
@@ -124,12 +123,15 @@ jobs:
             fi
             echo "notes-only commit: publication allowed by RL-010 ($head_sha -> $tag_sha)"
           fi
-          variant="${INPUT_VARIANT:-custom}"
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
+          variant="${INPUT_VARIANT:-$KERNEL_VARIANT_DEFAULT}"
           {
             echo "TAG=$tag"
             echo "TAG_SHA=$tag_sha"
             echo "SOURCE_RUN=$source_run"
             echo "VARIANT=$variant"
+            echo "IMAGE_NAME_PREFIX=${IMAGE_NAME_PREFIX}"
           } >> "$GITHUB_ENV"
 
       - name: 1.3 check existing release
