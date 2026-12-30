@@ -29,7 +29,6 @@ concurrency:
 env:
   BUILD_LOG: tmp/build-report.txt
   COMPONENT_TAG: ${{ inputs.kernel_tag }}
-  IMAGE_NAME_PREFIX: sdcard-alpine
 
 jobs:
   lint:
@@ -178,6 +177,7 @@ jobs:
           {
             echo "sha=${GITHUB_SHA:0:7}"
             echo "ALPINE_VERSION=${ALPINE_VERSION}"
+            echo "IMAGE_NAME_PREFIX=${IMAGE_NAME_PREFIX}"
             echo "LOADER_VARIANT=${BOOTLOADER_VARIANT}"
             echo "COMPONENT_VARIANT=${variant}"
             echo "COMPONENT_COMMIT=${commit}"

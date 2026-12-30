@@ -53,8 +53,12 @@ mkdir -p "$ROOTFS"
 tar -xzf "$MINIROOTFS" -C "$ROOTFS"
 ROOTFS_ABS="$(cd "$ROOTFS" && pwd)"
 
-# AL-002/AL-003: repositories come from the project file, same branch.
-cp "$SCRIPT_DIR/apk_repositories.txt" "$ROOTFS/etc/apk/repositories"
+# AL-002/AL-003: repositories are generated from sources.env (pinned branch).
+: > "$ROOTFS/etc/apk/repositories"
+for mirror in $ALPINE_REPO_MIRRORS; do
+  printf '%s\n' "${mirror}/${ALPINE_BRANCH}/main" "${mirror}/${ALPINE_BRANCH}/community" \
+    >> "$ROOTFS/etc/apk/repositories"
+done
 
 if [ -n "$QEMU" ] && [ -z "${PROOT:-}" ]; then
   [ -x "$QEMU" ] || die "QEMU interpreter is missing: ${QEMU}"

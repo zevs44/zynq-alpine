@@ -34,8 +34,6 @@ env:
   BUILD_LOG: tmp/kernel-report.txt
   COMPONENT: kernel
   COMPONENT_VARIANT: ${{ inputs.variant }}
-  # Каталог собранного ядра; значение совпадает с KERNEL_CUSTOM_DIR_PREFIX в scripts/kernel.env.
-  KERNEL_DIR_PREFIX: build/kernel-
   # RT-010, T14: артефакт Компонента до публикации живёт не больше 7 дней.
   COMPONENT_RETENTION_DAYS: 7
 
@@ -168,6 +166,7 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           SCRIPT_DIR=scripts
           . scripts/env.sh
+          echo "KERNEL_DIR_PREFIX=${KERNEL_CUSTOM_DIR_PREFIX}" >> "$GITHUB_ENV"
           # BL-030: the emulator version is pinned exactly; the probe runs
           # before the kernel build and prints the runner OS and package version.
           version="${QEMU_SYSTEM_ARM_VERSION}"
