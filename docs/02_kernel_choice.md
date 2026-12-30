@@ -87,8 +87,8 @@ U-Boot 2026.10 из проекта `sdr_fm_receiver_zynq_7010`, проверен
 - Результат — Компонент `kernel-custom`: конвейер `080 component kernel`
   публикует его релизом с тегом `kernel-custom-<sha7>`
   в разделе Releases репозитория (ссылки — раздел «Релизы ядра»).
-  Текущая версия — `kernel-custom-f586cdf` (ядро 7.3.10, 22.12.2026);
-  прежняя — `kernel-custom-3ea085f` (7.3.10, 20.12.2026), ранее —
+  Текущая версия — `kernel-custom-247ca4a` (ядро 7.3.11, 30.12.2026);
+  прежняя — `kernel-custom-f586cdf` (7.3.10, 22.12.2026), ранее —
   `kernel-custom-792594b` (7.3.7). Ассеты содержат ядро и
   `component-ref.txt` с контрольной суммой SHA256. Сборка `010 build` берёт
   Компонент по тегу и сверяет `sha256`.
@@ -129,11 +129,11 @@ SD смонтирован в запись, вход `root` работает. У�
 
 - [Releases zynq-alpine](https://github.com/zevs44/zynq-alpine/releases) —
   раздел Releases репозитория продукта.
-- [kernel-custom-f586cdf](https://github.com/zevs44/zynq-alpine/releases/tag/kernel-custom-f586cdf) —
-  текущая версия Компонента `kernel-custom` (ядро 7.3.10, 22.12.2026,
+- [kernel-custom-247ca4a](https://github.com/zevs44/zynq-alpine/releases/tag/kernel-custom-247ca4a) —
+  текущая версия Компонента `kernel-custom` (ядро 7.3.11, 30.12.2026,
   ассеты ядра и `component-ref.txt`).
-- [kernel-custom-3ea085f](https://github.com/zevs44/zynq-alpine/releases/tag/kernel-custom-3ea085f) —
-  предыдущая версия Компонента (ядро 7.3.10, 20.12.2026).
+- [kernel-custom-f586cdf](https://github.com/zevs44/zynq-alpine/releases/tag/kernel-custom-f586cdf) —
+  предыдущая версия Компонента (ядро 7.3.10, 22.12.2026).
 - [kernel-custom-792594b](https://github.com/zevs44/zynq-alpine/releases/tag/kernel-custom-792594b) —
   ранняя версия Компонента (ядро 7.3.7).
 - `release_notes.md` — карточка Компонента.
