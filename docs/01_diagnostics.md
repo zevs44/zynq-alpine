@@ -275,7 +275,7 @@ scp root@192.168.1.50:/root/nand-mtd5.bin .
 Вариант `ubiblock` остаётся запасным.
 
 Для раздела `kernel` 10 Мб собран пакет ядра: первая сборка (Linux 7.3.7)
-дала `zImage` 5,87 Мб; размер `zImage` Linux 7.3.10 проверяет
+дала `zImage` 5,87 Мб; размер `zImage` текущего ядра проверяет
 `scripts/build_kernel.sh` перед упаковкой (предел — размер раздела `kernel`
 из `scripts/nand.env`). NAND-стек встроен в ядро, initramfs собирается
 без `ubi` и становится меньше.
@@ -351,7 +351,8 @@ Mainline U-Boot 2026.10 собран с `CONFIG_ENV_IS_NOWHERE`: окружен�
 - `scripts/build_rootfs.sh` — установка скрипта,
   времени/NTP, `/etc/nanorc` и `/etc/profile.d/prof.sh`.
 - `scripts/packages.env` — состав пакетов образа.
-- `scripts/apk_repositories.txt` — `/etc/apk/repositories` образа.
+- `scripts/sources.env` — ветка и зеркала `apk` (`build_rootfs.sh`
+  строит из них `/etc/apk/repositories` образа).
 - `scripts/nand_install.sh` — установщик NAND (`docs/03_nand_install.md`).
 - `scripts/qemu_smoke.sh` — проверка образа перед выпуском.
 - `scripts/uenv.txt` — аргументы загрузки `fit.itb` и корня.
@@ -372,7 +373,7 @@ Mainline U-Boot 2026.10 собран с `CONFIG_ENV_IS_NOWHERE`: окружен�
 На реальной плате 19.12.2026 подтверждены загрузка с SD, консоль, корень
 в запись, разделы NAND, вход `root`, сеть (`ping`, `apk update` после
 синхронизации времени), `Europe/Moscow`, `nano`/`mc`, зеркала из
-`apk_repositories.txt`; журналы загрузки образов `e02220b` и `34430a3`.
+`/etc/apk/repositories`; журналы загрузки образов `e02220b` и `34430a3`.
 Подтверждено: до синхронизации времени `apk update` даёт `TLS: server
 certificate not trusted`, после `chronyd` — проходит без предупреждений;
 DHCP-лиз получен в фоне (`192.168.10.75/24`, шлюз/DNS `192.168.10.1`).
