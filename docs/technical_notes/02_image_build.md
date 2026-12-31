@@ -161,8 +161,12 @@ NAND, FIT без initramfs, корень UBIFS в записи, сеть DHCP. �
 на GitHub-раннере: #52822633994 (30.12.2026) — образ
 `sdcard-alpine-3.25.0-247ca4a-mainline-custom` (ядро 7.3.11), #52958618971
 (31.12.2026) — `sdcard-alpine-3.25.0-f60b9b4-mainline-custom` (ветка `v3.25`
-в `/etc/apk/repositories`); SD-образ и qemu smoke прошли. Не проверено:
-загрузка образов `7e24759` (выпуск), `247ca4a` и `f60b9b4` на плате,
-включая `pseudofs`, `need modules root` и `openssh-client`; причина отказа
+в `/etc/apk/repositories`), #52964817411 (31.12.2026) — `sdcard-alpine-3.25.0-705fa5b-mainline-custom`
+(константы сборки перенесены в `scripts/*.env`), #52981666251 (31.12.2026) —
+`sdcard-alpine-3.25.0-2b24b06-mainline-custom` (`run_diag.sh` и `nand_install.sh`
+рендерятся `build_rootfs.sh` из шаблонов); SD-образ и qemu smoke прошли.
+Не проверено: загрузка образов `7e24759` (выпуск), `247ca4a`, `f60b9b4`,
+`705fa5b` и `2b24b06` на плате, включая `pseudofs`, `need modules root`,
+`openssh-client` и генерируемые скрипты платы; причина отказа
 `apk update` на NAND-загрузке — вывод будет виден в консоли при следующем
 запуске диагностики; поведение при пустом разделе `fpga`.
