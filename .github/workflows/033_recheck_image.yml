@@ -96,38 +96,9 @@ jobs:
           set -euo pipefail
           SCRIPT_DIR=scripts
           . scripts/env.sh
-          sudo apt-get update -qq
           # BL-030: the emulator version is pinned exactly; the probe runs
           # before the checks and prints the runner OS and package version.
-          version="${QEMU_USER_VERSION}"
-          if ! sudo apt-get install -y -qq dosfstools mtools e2fsprogs fdisk u-boot-tools "qemu-user=${version}"; then
-            echo "ERROR: qemu-user ${version} is not available" >&2
-            apt-cache madison qemu-user >&2 || true
-            exit 1
-          fi
-          # shellcheck disable=SC1091
-          . /etc/os-release
-          installed="$(dpkg-query -W -f='${Version}' qemu-user 2>/dev/null || true)"
-          echo "OK: runner ${PRETTY_NAME:-unknown}, qemu-user package ${installed}"
-          qemu_bin="$(command -v qemu-arm-static || command -v qemu-arm)"
-          test -x "$qemu_bin"
-          if ! out="$("$qemu_bin" --version 2>&1)"; then
-            echo "ERROR: qemu-user ${version} probe failed: ${out}" >&2
-            exit 1
-          fi
-          printf '%s\n' "${out}"
-          case "${out}" in
-            *"version ${QEMU_EXPECTED_VERSION}"*) ;;
-            *)
-              echo "ERROR: qemu-user ${version} probe failed: unexpected version: ${out}" >&2
-              exit 1
-              ;;
-          esac
-          if [ ! -f scripts/tooling.env ]; then
-            echo "ERROR: qemu-user ${version} probe failed: host file is not visible" >&2
-            exit 1
-          fi
-          echo "OK: qemu-user ${version} probe passed"
+          sh scripts/qemu_probe.sh "${QEMU_USER_PACKAGE}" dosfstools mtools e2fsprogs fdisk u-boot-tools
 
       - name: 1.5 extract boot container
         run: |

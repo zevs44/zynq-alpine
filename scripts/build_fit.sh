@@ -29,7 +29,7 @@ for file in "$KERNEL" "$DTB" "$INITRAMFS"; do
   [ -f "$file" ] || { echo "ERROR: missing ${file}" >&2; exit 1; }
 done
 
-mkdir -p "$ROOT/tmp" "$(dirname -- "$OUT")" "$(dirname -- "$NAND_OUT")"
+mkdir -p "$ROOT/${TMP_DIR}" "$(dirname -- "$OUT")" "$(dirname -- "$NAND_OUT")"
 
 # emit_image <name> — print one FIT image node: the node name selects the
 # type, description, flags and data token from image.env (BL-014).

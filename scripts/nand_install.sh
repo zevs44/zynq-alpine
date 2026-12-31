@@ -19,8 +19,9 @@
 set -eu
 
 SD_DEV="@SD_BOOT_DEVICE@"
-MNT=/mnt/sdboot
-UBI_MNT=/mnt/ubi
+SD_ROOT_DEV="@SD_ROOT_DEVICE@"
+MNT="@NAND_INSTALL_MNT@"
+UBI_MNT="@NAND_INSTALL_UBI_MNT@"
 PARTS="@NAND_PARTITION_LIST@"
 # Имена разделов NAND; размеры читаются из /proc/mtd.
 PART_BOOT="@NAND_BOOT_PARTITION@"
@@ -33,22 +34,28 @@ FILE_UBOOT="@FAT_UBOOT_FILE@"
 FILE_KERNEL="@FIT_NAND_FILE_NAME@"
 # Том UBI для корня: ubi0:rootfs.
 UBI_DEV="@NAND_UBI_DEVICE@"
+UBI_INDEX="@NAND_UBI_INDEX@"
 UBI_VOLUME="@NAND_ROOT_UBI_VOLUME@"
-# Блок стирания NAND (128 Кб) и смещение второй копии U-Boot в разделе uboot.
+# Блок стирания NAND и смещение второй копии U-Boot в разделе uboot.
 # SPL ищет U-Boot в NAND по смещениям 0x80000 (начало раздела) и 0x1C0000
-# (резерв), поэтому в разделе вторая копия лежит по смещению 0x140000 (1310720).
+# (резерв), поэтому в разделе вторая копия лежит по смещению 0x140000.
 ERASE_BLOCK="@NAND_ERASE_BLOCK@"
 UBOOT_REDUND_OFFSET="@NAND_UBOOT_REDUND_OFFSET@"
 
 # md5 первых байт файлов: BusyBox умеет md5sum, но не od.
-MD5_FSBL=cd91ce4084b5a93c1399a772c9774a99     # fe ff ff ea — начало FSBL
-MD5_UIMAGE=5f17afccbf287522dacddc0d09e4e03f   # 27 05 19 56 — uImage
-MD5_FIT=51ac24e042ded1e5a13eed50d144d16b      # d0 0d fe ed — FIT
+SIG_BYTES="@NAND_SIG_BYTES@"
+MD5_FSBL="@NAND_SIG_FSBL_MD5@"       # fe ff ff ea — начало FSBL
+MD5_UIMAGE="@NAND_SIG_UIMAGE_MD5@"   # 27 05 19 56 — uImage
+MD5_FIT="@NAND_SIG_FIT_MD5@"         # d0 0d fe ed — FIT
+# Строка драйвера NAND в SPL: on-die ECC микросхемы Micron.
+SPL_REQUIRED_STRING="@NAND_SPL_REQUIRED_STRING@"
 
-LOG=/tmp/nand_install.log
-STAMP=/tmp/nand_install.ok
-LOCK=/tmp/nand_install.lock
-STAMP_TTL=600
+LOG="@NAND_INSTALL_LOG@"
+STAMP="@NAND_INSTALL_STAMP@"
+LOCK="@NAND_INSTALL_LOCK@"
+STAMP_TTL="@NAND_INSTALL_STAMP_TTL@"
+PAD_PREFIX="@NAND_INSTALL_PAD_PREFIX@"
+VERIFY_PREFIX="@NAND_INSTALL_VERIFY_PREFIX@"
 
 MODE=full
 DRY_RUN=0
@@ -88,9 +95,9 @@ done
 
 # --- 1. Проверка источника загрузки ------------------------------------------
 case "$(cat /proc/cmdline)" in
-	*root=ubi*) die "system booted from NAND — writing would damage it; boot from the SD card" ;;
-	*root=/dev/mmcblk*) ;;
-	*) die "system is not booted from the SD card (/proc/cmdline has no root=/dev/mmcblk*)" ;;
+	*"root=${UBI_DEV}"*) die "system booted from NAND — writing would damage it; boot from the SD card" ;;
+	*"root=${SD_ROOT_DEV}"*) ;;
+	*) die "system is not booted from the SD card (/proc/cmdline has no root=${SD_ROOT_DEV})" ;;
 esac
 
 # --- 2. Разделы NAND ---------------------------------------------------------
@@ -130,15 +137,15 @@ done
 # SPL должен уметь читать NAND с on-die ECC: строка драйвера Micron.
 spl_has_string() { grep -q "$1" "$MNT/$FILE_SPL"; }
 if [ "$MODE" = full ] && [ "$FORCE" != 1 ]; then
-	if ! spl_has_string "Micron on-die ECC"; then
+	if ! spl_has_string "$SPL_REQUIRED_STRING"; then
 		die "${FILE_SPL} has no NAND driver: NAND boot is impossible (use --force only for recovery)"
 	fi
 fi
 
 if [ "$MODE" = full ]; then
-	check_sig "$FILE_SPL" 4 "$MD5_FSBL" "FSBL start"
-	check_sig "$FILE_UBOOT" 4 "$MD5_UIMAGE" "uImage header"
-	check_sig "$FILE_KERNEL" 4 "$MD5_FIT" "FIT"
+	check_sig "$FILE_SPL" "$SIG_BYTES" "$MD5_FSBL" "FSBL start"
+	check_sig "$FILE_UBOOT" "$SIG_BYTES" "$MD5_UIMAGE" "uImage header"
+	check_sig "$FILE_KERNEL" "$SIG_BYTES" "$MD5_FIT" "FIT"
 	check_size "$FILE_SPL" "$(part_size "$PART_BOOT")"
 	check_size "$FILE_UBOOT" "$(part_size "$PART_UBOOT")"
 	check_size "$FILE_KERNEL" "$(part_size "$PART_KERNEL")"
@@ -190,7 +197,7 @@ rootfs_mtd="$(mtd_idx "$PART_ROOTFS")"
 log "writing the root filesystem to UBI (mtd$rootfs_mtd)"
 ubidetach -m "$rootfs_mtd" 2>/dev/null || true
 ubiformat "/dev/mtd$rootfs_mtd" -y || die "ubiformat failed"
-ubiattach -m "$rootfs_mtd" -d 0 || die "ubiattach failed"
+ubiattach -m "$rootfs_mtd" -d "$UBI_INDEX" || die "ubiattach failed"
 ubimkvol "/dev/${UBI_DEV}" -N "$UBI_VOLUME" -m || die "ubimkvol failed"
 mkdir -p "$UBI_MNT"
 mount -t ubifs "${UBI_DEV}:${UBI_VOLUME}" "$UBI_MNT" || die "cannot mount the new UBI volume"
@@ -230,7 +237,7 @@ erase_part() {
 write_part() {
 	part="$1"; file="$2"; offs="${3:-0}"
 	idx="$(mtd_idx "$part")"
-	padded="/tmp/nand_pad_$part.bin"
+	padded="${PAD_PREFIX}${part}.bin"
 	pad_to_eraseblock "$MNT/$file" "$padded"
 	log "writing $file to $part (mtd$idx) at offset 0x$(printf '%x' "$offs")"
 	if [ "$offs" -eq 0 ]; then
@@ -244,18 +251,19 @@ write_part() {
 verify_mtd() {
 	part="$1"; file="$2"; offs="${3:-0}"; idx="$(mtd_idx "$part")"
 	size="$(file_size "$file")"
+	verify="${VERIFY_PREFIX}${part}.bin"
 	if [ "$offs" -eq 0 ]; then
-		nanddump -l "$size" -f "/tmp/verify_$part.bin" "/dev/mtd$idx" || die "nanddump $part failed"
+		nanddump -l "$size" -f "$verify" "/dev/mtd$idx" || die "nanddump $part failed"
 	else
-		nanddump -s "$offs" -l "$size" -f "/tmp/verify_$part.bin" "/dev/mtd$idx" || die "nanddump $part failed"
+		nanddump -s "$offs" -l "$size" -f "$verify" "/dev/mtd$idx" || die "nanddump $part failed"
 	fi
-	cmp -s "$MNT/$file" "/tmp/verify_$part.bin" || die "verify $part failed: content differs"
-	rm -f "/tmp/verify_$part.bin"
+	cmp -s "$MNT/$file" "$verify" || die "verify $part failed: content differs"
+	rm -f "$verify"
 }
 
 if [ "$MODE" = full ]; then
 	uboot_idx="$(mtd_idx "$PART_UBOOT")"
-	uboot_pad="/tmp/nand_pad_uboot.bin"
+	uboot_pad="${PAD_PREFIX}${PART_UBOOT}.bin"
 	pad_to_eraseblock "$MNT/$FILE_UBOOT" "$uboot_pad"
 	uboot_pad_size="$(wc -c < "$uboot_pad")"
 	uboot_part="$(part_size "$PART_UBOOT")"

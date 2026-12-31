@@ -16,7 +16,7 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 
 ROOT="${1:-.}"
 ROOT="$(CDPATH='' cd -- "$ROOT" && pwd)"
-WORK="$ROOT/tmp/watch-upstream"
+WORK="$ROOT/${TMP_DIR}/watch-upstream"
 mkdir -p "$WORK"
 
 die() {

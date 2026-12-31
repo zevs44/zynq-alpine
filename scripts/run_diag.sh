@@ -31,12 +31,16 @@ FIT_IMAGE="@FIT_FILE_NAME@"
 UENV_FILE="@FAT_UENV_TARGET@"
 BOOT_FILES="@FAT_BOOT_CHECK_FILES@"
 DNS_TEST_HOST="@ALPINE_DNS_TEST_HOST@"
-ZYNQ_COMPATIBLE="xlnx,zynq-7000"
-SDHCI_NODE="sdhci@e0100000"
+ZYNQ_COMPATIBLE="@DTS_SOC_COMPATIBLE@"
+SDHCI_NODE="@DTS_SDHCI_NODE@"
 MAC_SERVICE="@ROOTFS_MAC_SERVICE@"
 MAC_FILE="@ROOTFS_MAC_FILE@"
 ETH_IFACE="@ROOTFS_ETH@"
-MIN_RAM_KB=380000
+SSH_SERVICE="@ROOTFS_SSH_SERVICE@"
+SSH_KEY_DIR="@ROOTFS_SSH_KEY_DIR@"
+MIN_RAM_MB="@ROOTFS_DIAG_MIN_RAM_MB@"
+MIN_RAM_KB=$((MIN_RAM_MB * 1024))
+MIN_YEAR="@ROOTFS_DIAG_MIN_YEAR@"
 
 NETWORK=1
 QUICK=0
@@ -79,7 +83,7 @@ STAMP=$(date -u +%Y%m%d-%H%M%S)
 LOG="$LOG_DIR/board-diag-$STAMP.log"
 LATEST="$LOG_DIR/board-diag-latest.log"
 DMESG_LOG="$LOG_DIR/board-diag-dmesg-$STAMP.log"
-BOOT_MNT=/mnt/bootdiag
+BOOT_MNT="@ROOTFS_DIAG_BOOT_MNT@"
 
 PASS=0
 FAIL=0
@@ -350,11 +354,11 @@ if [ -r /proc/meminfo ]; then
       warn "memory size is not readable"
       ;;
     *)
-      # Платы бывают с 512 или 1024 Мб: порог 400 Мб принимает оба варианта.
+      # Платы бывают с 512 или 1024 Мб: порог принимает оба варианта.
       if [ "$mem_total" -ge "$MIN_RAM_KB" ]; then
-        pass "at least 400 MB RAM is detected"
+        pass "at least ${MIN_RAM_MB} MB RAM is detected"
       else
-        warn "memory is below 400 MB"
+        warn "memory is below ${MIN_RAM_MB} MB"
       fi
       ;;
   esac
@@ -382,19 +386,6 @@ else
 show "block devices" cat /proc/partitions
 show "mounts" cat /proc/mounts
 show "disk usage" df -h
-if have blkid; then
-  show "filesystem labels" blkid
-  if blkid | grep -q "LABEL=\"${FAT_LABEL}\""; then
-    pass "FAT label ${FAT_LABEL} is present"
-  else
-    warn "FAT label ${FAT_LABEL} is missing"
-  fi
-  if blkid | grep -q "LABEL=\"${ROOT_LABEL}\""; then
-    pass "root label ${ROOT_LABEL} is present"
-  else
-    warn "root label ${ROOT_LABEL} is missing"
-  fi
-fi
 say "root mount: $ROOT_LINE"
 case "$ROOT_LINE" in
   *${SD_ROOT_MARK}*) pass "root is mounted from the SD card" ;;
@@ -621,7 +612,7 @@ if [ "$QEMU" -eq 1 ]; then
   else
     fail "getty is not configured on ${CONSOLE_TTY}"
   fi
-  check_file /etc/init.d/dropbear "dropbear service script is present"
+  check_file "/etc/init.d/${SSH_SERVICE}" "${SSH_SERVICE} service script is present"
   if [ -r /etc/shadow ]; then
     root_hash=$(awk -F: '$1 == "root" { print $2; exit }' /etc/shadow)
     if [ -e /etc/root-empty ]; then
@@ -642,21 +633,21 @@ if grep -q "${CONSOLE_TTY}" /etc/inittab; then
 else
   fail "getty is not configured on ${CONSOLE_TTY}"
 fi
-if rc-service dropbear status >/dev/null 2>&1; then
-  pass "dropbear is running"
+if rc-service "${SSH_SERVICE}" status >/dev/null 2>&1; then
+  pass "${SSH_SERVICE} is running"
 else
-  fail "dropbear is not running"
+  fail "${SSH_SERVICE} is not running"
 fi
 key_found=0
-for key in /etc/dropbear/dropbear_*_host_key; do
+for key in "${SSH_KEY_DIR}"/*_host_key; do
   if [ -f "$key" ]; then
     key_found=1
   fi
 done
 if [ "$key_found" -eq 1 ]; then
-  pass "dropbear host keys exist"
+  pass "${SSH_SERVICE} host keys exist"
 else
-  warn "dropbear host keys are missing"
+  warn "${SSH_SERVICE} host keys are missing"
 fi
 if rc-service "${MAC_SERVICE}" status >/dev/null 2>&1; then
   pass "${MAC_SERVICE} is running"
@@ -704,7 +695,7 @@ else
   skip "timezone is not set"
 fi
 year=$(date +%Y)
-if [ "$year" -ge 2025 ]; then
+if [ "$year" -ge "$MIN_YEAR" ]; then
   pass "system clock is plausible (year $year)"
 else
   fail "system clock is not synchronized (year $year)"

@@ -50,7 +50,7 @@ render_script() {
 
 # Transient mirror errors ("Host is unreachable") must not fail the build.
 retry_cmd() {
-  attempts=3
+  attempts="$BUILD_RETRY_ATTEMPTS"
   n=1
   while [ "$n" -le "$attempts" ]; do
     if "$@"; then
@@ -61,7 +61,7 @@ retry_cmd() {
     fi
     echo "command failed (attempt ${n}/${attempts}); retrying"
     n=$((n + 1))
-    sleep 5
+    sleep "$BUILD_RETRY_DELAY"
   done
 }
 
@@ -191,13 +191,14 @@ sed \
 mv "${MAC_INIT}.new" "$MAC_INIT"
 chmod 0755 "$MAC_INIT"
 if ! grep -q "$ROOTFS_CONSOLE_TTY" "$ROOTFS/etc/inittab"; then
-  echo "${ROOTFS_CONSOLE_TTY}::respawn:/sbin/getty -L ${ROOTFS_CONSOLE_TTY} ${ROOTFS_CONSOLE_BAUD} vt100" >> "$ROOTFS/etc/inittab"
+  echo "${ROOTFS_CONSOLE_TTY}::respawn:/sbin/getty -L ${ROOTFS_CONSOLE_TTY} ${ROOTFS_CONSOLE_BAUD} ${ROOTFS_CONSOLE_TERM}" >> "$ROOTFS/etc/inittab"
 fi
 printf '%s\n' "$ROOTFS_AUTOLOAD_MODULES" > "$ROOTFS/etc/modules"
 # OpenRC 0.64 (Alpine 3.25) no longer ships the 'dev' service, but
 # hwdrivers still needs it. devtmpfs is already mounted; provide the name.
-if [ ! -e "$ROOTFS/etc/init.d/dev" ]; then
-  cat > "$ROOTFS/etc/init.d/dev" <<'EOF'
+DEV_INIT="$ROOTFS/etc/init.d/${ROOTFS_SERVICE_DEV}"
+if [ ! -e "$DEV_INIT" ]; then
+  cat > "$DEV_INIT" <<'EOF'
 #!/sbin/openrc-run
 description="Device nodes (compatibility service)"
 depend() {
@@ -207,12 +208,13 @@ start() {
   :
 }
 EOF
-  chmod 0755 "$ROOTFS/etc/init.d/dev"
+  chmod 0755 "$DEV_INIT"
 fi
 # Без initramfs (загрузка из NAND) OpenRC не монтирует /sys и псевдофайловые
 # системы: без них не работают /proc/device-tree, lsmod, ubinfo и pty для SSH
 # (журнал 27b40f5). Служба монтирует недостающее и идемпотентна.
-cat > "$ROOTFS/etc/init.d/pseudofs" <<'EOF'
+PSEUDOFS_INIT="$ROOTFS/etc/init.d/${ROOTFS_SERVICE_PSEUDOFS}"
+cat > "$PSEUDOFS_INIT" <<'EOF'
 #!/sbin/openrc-run
 description="Pseudo filesystems for initramfs-less boot"
 depend() {
@@ -225,7 +227,7 @@ start() {
   grep -qs " /dev/shm " /proc/mounts || mount -t tmpfs -o mode=1777,nosuid,nodev shm /dev/shm || return 1
 }
 EOF
-chmod 0755 "$ROOTFS/etc/init.d/pseudofs"
+chmod 0755 "$PSEUDOFS_INIT"
 for service in $ROOTFS_SERVICES_SYSINIT; do
   run_chroot rc-update add "$service" sysinit
 done

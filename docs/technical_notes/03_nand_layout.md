@@ -85,7 +85,8 @@ SPL ищет `u-boot.img` в NAND по смещению `0x80000` (начало 
 ## 5. Корень UBIFS и FIT без initramfs
 
 Раздел `rootfs` форматируется `ubiformat`, затем создаётся том `rootfs`
-(`ubimkvol`), образ UBIFS копируется через `ubiupdatevol`. Ядро монтирует
+(`ubimkvol`), том монтируется, и работающий корень копируется в него
+архивом (`tar`). Ядро монтирует
 корень само: `ubi.mtd=5 root=ubi0:rootfs rootfstype=ubifs rootwait
 clk_ignore_unused` — UBI и UBIFS встроены в ядро (`=y`), initramfs
 для NAND не нужен. Первый запуск монтирует UBIFS в режиме R/O,
