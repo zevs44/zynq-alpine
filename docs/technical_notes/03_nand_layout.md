@@ -160,6 +160,7 @@ nand read 0x2000000 0x780000 0xa00000; bootm 0x2000000
 (вид из журнала загрузки — раздел 7), запись NAND исправленным установщиком,
 SPL NAND on-die ECC, ветка `fpga` `bootcmd`, `fit.nand.itb`, ядро
 `7.3.7-1-lts`, корень UBIFS в записи, сеть DHCP. Не проверено: загрузка
-с NAND образов `7e24759`, `247ca4a` и `f60b9b4` (ядро 7.3.11, исправления
-`pseudofs`, `need modules root` и `run_diag.sh`); поведение при пустом
-разделе `fpga`; причина отказа `apk update` на NAND-загрузке.
+с NAND образов `7e24759`, `247ca4a`, `f60b9b4`, `705fa5b` и `2b24b06`
+(ядро 7.3.11, исправления `pseudofs`, `need modules root` и `run_diag.sh`);
+поведение при пустом разделе `fpga`; причина отказа `apk update`
+на NAND-загрузке.
