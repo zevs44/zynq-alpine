@@ -147,6 +147,6 @@ U-Boot; плата не стартовала, UART пуст. Второй про
 `TOTAL pass=14 fail=3 skip=12`; причины — отсутствие `/sys` без
 initramfs, проверка SD-карты и отказ `apk update` (инженерные заметки —
 `docs/technical_notes/`). Не проверено: повторная установка и
-загрузка с NAND образов `7e24759`, `247ca4a`, `f60b9b4`, `705fa5b`
-и `2b24b06` (исправления `pseudofs`, `need modules root` и обновлённый
+загрузка с NAND образов `7e24759`, `247ca4a`, `f60b9b4`, `705fa5b`,
+`2b24b06` и `a40347b` (исправления `pseudofs`, `need modules root` и обновлённый
 `run_diag.sh`).
