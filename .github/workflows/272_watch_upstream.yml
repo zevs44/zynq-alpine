@@ -30,7 +30,7 @@ concurrency:
 jobs:
   check:
     runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
-    # Ядро 080 — до 240 мин, образ 010 — до 15 мин (решение владельца: цепочка 080 → 010).
+    # Ядро 080 — до 240 мин, образ 010 — до 30 мин (решение владельца: цепочка 080 → 010).
     timeout-minutes: 300
     env:
       BUILD_KERNEL_WORKFLOW: 080_component_kernel.yml
