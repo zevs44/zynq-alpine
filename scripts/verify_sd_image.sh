@@ -18,8 +18,8 @@ IMG="$ROOT/${SD_IMAGE_PATH}"
 FIT="$ROOT/${FIT_PATH}"
 FIT_NAND="$ROOT/${FIT_NAND_PATH}"
 TMP="$ROOT/tmp/image-check"
-FAT_OFFSET=$((FAT_START_SECTOR * 512))
-EXT4_OFFSET=$((EXT4_START_SECTOR * 512))
+FAT_OFFSET=$((FAT_START_SECTOR * SECTOR_SIZE))
+EXT4_OFFSET=$((EXT4_START_SECTOR * SECTOR_SIZE))
 
 fail=0
 
@@ -58,7 +58,7 @@ if [ "$fit_nand_size" -gt "$NAND_KERNEL_PARTITION_SIZE" ]; then
   fail=1
 fi
 
-dd if="$IMG" of="$TMP/fat.img" bs=512 skip="$FAT_START_SECTOR" \
+dd if="$IMG" of="$TMP/fat.img" bs="$SECTOR_SIZE" skip="$FAT_START_SECTOR" \
   count="$FAT_SECTORS" status=none
 if ! fsck.fat -n "$TMP/fat.img" > "$TMP/fat.txt" 2>&1; then
   echo "ERROR: FAT filesystem check failed"

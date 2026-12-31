@@ -53,9 +53,9 @@ if [ "$release" != "$KERNEL_RELEASE" ]; then
 fi
 
 cp "$EXTRACT/${KERNEL_VMLINUZ_PACKAGE_PATH}" "$ART/${KERNEL_VMLINUZ_NAME}"
-cp "$ROOT/${DTS_DTB_PATH}" "$ART/${DTS_PROJECT_NAME}.dtb"
-cp "$EXTRACT/${KERNEL_RELEASE_FILE}" "$ART/kernel.release"
-tar -C "$EXTRACT/lib/modules" -czf "$ART/modules.tar.gz" .
+cp "$ROOT/${DTS_DTB_PATH}" "$ART/${DTS_DTB_NAME}"
+cp "$EXTRACT/${KERNEL_RELEASE_FILE}" "$ART/${KERNEL_RELEASE_ARTIFACT}"
+tar -C "$EXTRACT/lib/modules" -czf "$ART/${KERNEL_MODULES_ARCHIVE}" .
 
 echo "OK: ${KERNEL_PACKAGE_FILE} extracted"
 echo "kernel release: ${release}"

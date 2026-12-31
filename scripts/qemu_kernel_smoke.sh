@@ -21,19 +21,17 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 . "$SCRIPT_DIR/env.sh"
 
 DIR="${1:?usage: qemu_kernel_smoke.sh <kernel-dir> [log]}"
-LOG="${2:-tmp/qemu-kernel.log}"
-DTB_NAME="${DTS_PROJECT_NAME}.dtb"
-QEMU_TIMEOUT=90
-QEMU_MEMORY="1024M"
+LOG="${2:-$QEMU_KERNEL_LOG}"
+DTB_NAME="${DTS_DTB_NAME}"
 
-[ -f "$DIR/zImage" ] || { echo "ERROR: $DIR/zImage is missing" >&2; exit 1; }
+[ -f "$DIR/${KERNEL_IMAGE_NAME}" ] || { echo "ERROR: $DIR/${KERNEL_IMAGE_NAME} is missing" >&2; exit 1; }
 [ -f "$DIR/$DTB_NAME" ] || { echo "ERROR: $DIR/$DTB_NAME is missing" >&2; exit 1; }
 
 mkdir -p "$(dirname -- "$LOG")"
 
 set +e
-timeout "$QEMU_TIMEOUT" qemu-system-arm -M "$QEMU_SYSTEM_ARM_MACHINE" -m "$QEMU_MEMORY" \
-  -kernel "$DIR/zImage" -dtb "$DIR/$DTB_NAME" \
+timeout "$QEMU_KERNEL_TIMEOUT" qemu-system-arm -M "$QEMU_SYSTEM_ARM_MACHINE" -m "$QEMU_KERNEL_MEMORY" \
+  -kernel "$DIR/${KERNEL_IMAGE_NAME}" -dtb "$DIR/$DTB_NAME" \
   -append "console=${ROOTFS_CONSOLE_TTY},${ROOTFS_CONSOLE_BAUD}" \
   -display none -serial null -serial stdio -monitor none -no-reboot \
   > "$LOG" 2>&1
@@ -44,8 +42,8 @@ cat "$LOG"
 # attached. The kernel must print its version line first, and any other panic
 # means the kernel failed before init.
 release=""
-if [ -f "$DIR/kernel.release" ]; then
-  release="$(cat "$DIR/kernel.release")"
+if [ -f "$DIR/${KERNEL_RELEASE_ARTIFACT}" ]; then
+  release="$(cat "$DIR/${KERNEL_RELEASE_ARTIFACT}")"
 fi
 if [ -n "$release" ]; then
   grep -q "Linux version ${release}" "$LOG" \

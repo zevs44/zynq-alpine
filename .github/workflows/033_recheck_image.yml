@@ -82,12 +82,14 @@ jobs:
           set -euo pipefail
           mkdir -p tmp build
           exec > >(tee -a "$BUILD_LOG") 2>&1
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
           img="$(find tmp/image -name '*.img.gz' -print -quit)"
           sum="$(find tmp/image -name '*.img.gz.sha256' -print -quit)"
           [ -n "$img" ] || { echo "ERROR: image file not found in artifact" >&2; exit 1; }
-          gzip -dc "$img" > build/sd.img
+          gzip -dc "$img" > "${SD_IMAGE_PATH}"
           [ -n "$sum" ] && cp "$sum" tmp/image.sha256
-          echo "OK: sd.img $(wc -c < build/sd.img) bytes"
+          echo "OK: $(basename "${SD_IMAGE_PATH}") $(wc -c < "${SD_IMAGE_PATH}") bytes"
 
       - name: 1.4 prepare emulation
         run: |
@@ -133,7 +135,7 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           SCRIPT_DIR=scripts
           . scripts/env.sh
-          dd if=build/sd.img of=tmp/fat.img bs=512 \
+          dd if="${SD_IMAGE_PATH}" of=tmp/fat.img bs="$SECTOR_SIZE" \
             skip="$FAT_START_SECTOR" count="$FAT_SECTORS" status=none
           mcopy -i tmp/fat.img "::${FIT_PATH##*/}" "${FIT_PATH}"
           mcopy -i tmp/fat.img "::${FIT_NAND_PATH##*/}" "${FIT_NAND_PATH}"
@@ -152,7 +154,7 @@ jobs:
           exec > >(tee -a "$BUILD_LOG") 2>&1
           SCRIPT_DIR=scripts
           . scripts/env.sh
-          dd if=build/sd.img of=tmp/root.img bs=512 \
+          dd if="${SD_IMAGE_PATH}" of=tmp/root.img bs="$SECTOR_SIZE" \
             skip="$EXT4_START_SECTOR" status=none
           sudo mkdir -p tmp/mnt "${ROOTFS_DIR}"
           sudo mount -o loop,ro tmp/root.img tmp/mnt

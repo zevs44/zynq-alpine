@@ -70,7 +70,7 @@ fi
 run_chroot() {
   if [ -n "${PROOT:-}" ]; then
     proot -0 -r "$ROOTFS_ABS" -q "$QEMU" -b /dev -b /proc -b /sys -w / \
-      /bin/sh -c 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; exec "$@"' sh "$@"
+      /bin/sh -c "PATH=${ROOTFS_GUEST_PATH}; exec \"\$@\"" sh "$@"
   elif [ -n "$QEMU" ]; then
     chroot "$ROOTFS_ABS" "$QEMU_IN_ROOT" "$@"
   else
@@ -97,15 +97,15 @@ retry_cmd run_chroot /sbin/apk add --no-progress $ROOTFS_PACKAGES || die "apk ad
 
 echo "installing kernel modules"
 mkdir -p "$ROOTFS/lib/modules" "$ROOTFS/${KERNEL_MODULE_DIR}"
-tar -C "$ROOTFS/lib/modules" -xzf "$KERNEL_ART/modules.tar.gz"
+tar -C "$ROOTFS/lib/modules" -xzf "$KERNEL_ART/${KERNEL_MODULES_ARCHIVE}"
 # BL-014: the archive is rooted either at lib/modules (official package) or at
 # the install prefix (kernel build); flatten the latter to one layout.
 if [ -d "$ROOTFS/lib/modules/lib/modules" ]; then
   mv "$ROOTFS/lib/modules/lib/modules"/* "$ROOTFS/lib/modules/"
   rmdir "$ROOTFS/lib/modules/lib/modules" "$ROOTFS/lib/modules/lib"
 fi
-cp "$KERNEL_ART/kernel.release" "$ROOTFS/${KERNEL_RELEASE_FILE}"
-release="$(cat "$KERNEL_ART/kernel.release")"
+cp "$KERNEL_ART/${KERNEL_RELEASE_ARTIFACT}" "$ROOTFS/${KERNEL_RELEASE_FILE}"
+release="$(cat "$KERNEL_ART/${KERNEL_RELEASE_ARTIFACT}")"
 
 echo "pruning kernel modules"
 MOD_ROOT="$ROOTFS/lib/modules/$release/kernel"

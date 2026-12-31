@@ -115,12 +115,14 @@ jobs:
       - name: 1.4 qemu smoke
         run: |
           set -euo pipefail
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
           mkdir -p tmp
           exec > >(tee -a "$BUILD_LOG") 2>&1
           # BL-018: success marker — "Linux version <release>"; a root-mount
           # panic is expected because no rootfs is attached.
           timeout 180 sh scripts/qemu_kernel_smoke.sh \
-            build/component tmp/qemu-kernel.log
+            build/component "${QEMU_KERNEL_LOG}"
 
       - name: 1.5 upload report
         if: always()
