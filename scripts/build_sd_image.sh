@@ -44,8 +44,9 @@ echo "rootfs size: $(du -sh "$ROOTFS" | cut -f 1)"
 df -h "$ROOT" | tail -n 1
 
 # BL-022: каждый файл сверяется с целевым разделом до записи.
-FAT_BYTES=$((FAT_SECTORS * 512))
-ROOT_BYTES=$(( (IMAGE_SIZE_MB - EXT4_START_SECTOR / 2048) * 1024 * 1024 ))
+FAT_BYTES=$((FAT_SECTORS * SECTOR_SIZE))
+ROOT_MB=$((IMAGE_SIZE_MB - EXT4_START_SECTOR / SECTORS_PER_MB))
+ROOT_BYTES=$((ROOT_MB * 1024 * 1024))
 FIT_BYTES=$(wc -c < "$FIT")
 FIT_NAND_BYTES=$(wc -c < "$FIT_NAND")
 BOOT_BYTES=$((FIT_BYTES + FIT_NAND_BYTES + $(wc -c < "$ROOT/${FAT_UENV_SOURCE}")))
@@ -68,7 +69,7 @@ if [ "$ROOTFS_BYTES" -ge "$ROOT_BYTES" ]; then
   exit 1
 fi
 
-dd if=/dev/zero of="$FAT_IMG" bs=512 count="$FAT_SECTORS" status=none
+dd if=/dev/zero of="$FAT_IMG" bs="$SECTOR_SIZE" count="$FAT_SECTORS" status=none
 mkfs.vfat -n "$FAT_LABEL" "$FAT_IMG" >/dev/null
 for file in $FAT_FILES_BOOT; do
   mcopy -i "$FAT_IMG" "$BOOT/$file" "::${file}"
@@ -78,18 +79,17 @@ for file in $FAT_FILES_FIT; do
   mcopy -i "$FAT_IMG" "$ROOT/${FIT_PATH%/*}/$file" "::${file}"
 done
 
-ROOT_MB=$((IMAGE_SIZE_MB - EXT4_START_SECTOR / 2048))
 dd if=/dev/zero of="$ROOT_IMG" bs=1M count="$ROOT_MB" status=none
-mkfs.ext4 -F -q -L "$ROOT_LABEL" -b 4096 -d "$ROOTFS" "$ROOT_IMG"
+mkfs.ext4 -F -q -L "$ROOT_LABEL" -b "$EXT4_BLOCK_SIZE" -d "$ROOTFS" "$ROOT_IMG"
 
 dd if=/dev/zero of="$IMG" bs=1M count="$IMAGE_SIZE_MB" status=none
 sfdisk "$IMG" >/dev/null <<EOF
 label: dos
-start=${FAT_START_SECTOR}, size=${FAT_SECTORS}, type=c, bootable
-start=${EXT4_START_SECTOR}, type=83
+start=${FAT_START_SECTOR}, size=${FAT_SECTORS}, type=${FAT_PARTITION_TYPE}, bootable
+start=${EXT4_START_SECTOR}, type=${ROOT_PARTITION_TYPE}
 EOF
 
-dd if="$FAT_IMG" of="$IMG" bs=512 seek="$FAT_START_SECTOR" conv=notrunc status=none
-dd if="$ROOT_IMG" of="$IMG" bs=512 seek="$EXT4_START_SECTOR" conv=notrunc status=none
+dd if="$FAT_IMG" of="$IMG" bs="$SECTOR_SIZE" seek="$FAT_START_SECTOR" conv=notrunc status=none
+dd if="$ROOT_IMG" of="$IMG" bs="$SECTOR_SIZE" seek="$EXT4_START_SECTOR" conv=notrunc status=none
 
 echo "OK: sd.img $(wc -c < "$IMG") bytes"

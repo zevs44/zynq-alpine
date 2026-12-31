@@ -167,6 +167,7 @@ jobs:
           SCRIPT_DIR=scripts
           . scripts/env.sh
           echo "KERNEL_DIR_PREFIX=${KERNEL_CUSTOM_DIR_PREFIX}" >> "$GITHUB_ENV"
+          echo "QEMU_KERNEL_LOG=${QEMU_KERNEL_LOG}" >> "$GITHUB_ENV"
           # BL-030: the emulator version is pinned exactly; the probe runs
           # before the kernel build and prints the runner OS and package version.
           version="${QEMU_SYSTEM_ARM_VERSION}"
@@ -234,7 +235,7 @@ jobs:
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
           timeout 180 sh scripts/qemu_kernel_smoke.sh \
-            "${KERNEL_DIR_PREFIX}${COMPONENT_VARIANT}" tmp/qemu-kernel.log
+            "${KERNEL_DIR_PREFIX}${COMPONENT_VARIANT}" "${QEMU_KERNEL_LOG}"
 
       - name: 2.9 pack component
         run: |

@@ -91,19 +91,19 @@ make -C "$SRC" O="$OUT" ARCH="$KERNEL_ARCH" CROSS_COMPILE="$CROSS_COMPILE" CC="$
 release="$(make -C "$SRC" O="$OUT" -s kernelrelease)"
 [ "$release" = "$KERNEL_RELEASE" ] \
   || die "unexpected kernel release: $release (expected $KERNEL_RELEASE, BL-003)"
-cp "$OUT/arch/${KERNEL_ARCH}/boot/zImage" "$ART/zImage"
-cp "$OUT/.config" "$ART/config-${KERNEL_VARIANT}"
-cp "$OUT/System.map" "$ART/System.map"
-printf '%s\n' "$release" > "$ART/kernel.release"
-tar -C "$INSTALL/lib/modules" -czf "$ART/modules.tar.gz" .
+cp "$OUT/${KERNEL_IMAGE_PATH}" "$ART/${KERNEL_IMAGE_NAME}"
+cp "$OUT/.config" "$ART/${KERNEL_CONFIG_ARTIFACT}"
+cp "$OUT/System.map" "$ART/${KERNEL_SYSTEM_MAP}"
+printf '%s\n' "$release" > "$ART/${KERNEL_RELEASE_ARTIFACT}"
+tar -C "$INSTALL/lib/modules" -czf "$ART/${KERNEL_MODULES_ARCHIVE}" .
 if [ -f "$ROOT/${DTS_DTB_PATH}" ]; then
-  cp "$ROOT/${DTS_DTB_PATH}" "$ART/${DTS_PROJECT_NAME}.dtb"
+  cp "$ROOT/${DTS_DTB_PATH}" "$ART/${DTS_DTB_NAME}"
 fi
 
-size="$(wc -c < "$ART/zImage")"
-echo "zImage: ${size} bytes, release: ${release}"
+size="$(wc -c < "$ART/${KERNEL_IMAGE_NAME}")"
+echo "${KERNEL_IMAGE_NAME}: ${size} bytes, release: ${release}"
 if [ "$size" -ge "$NAND_KERNEL_PARTITION_SIZE" ]; then
-  die "zImage does not fit the NAND kernel partition (${NAND_KERNEL_PARTITION_SIZE} bytes)"
+  die "${KERNEL_IMAGE_NAME} does not fit the NAND kernel partition (${NAND_KERNEL_PARTITION_SIZE} bytes)"
 fi
 echo "kernel modules: $(find "$INSTALL/lib/modules" -name '*.ko*' | wc -l)"
 
@@ -111,9 +111,9 @@ echo "kernel modules: $(find "$INSTALL/lib/modules" -name '*.ko*' | wc -l)"
 pkg="$WORK/pkg"
 rm -rf "$pkg"
 mkdir -p "$pkg/$(dirname "${KERNEL_VMLINUZ_PACKAGE_PATH}")" "$pkg/lib/modules" "$pkg/${KERNEL_MODULE_DIR}"
-cp "$ART/zImage" "$pkg/${KERNEL_VMLINUZ_PACKAGE_PATH}"
+cp "$ART/${KERNEL_IMAGE_NAME}" "$pkg/${KERNEL_VMLINUZ_PACKAGE_PATH}"
 cp -a "$INSTALL/lib/modules/$release" "$pkg/lib/modules/"
-cp "$ART/kernel.release" "$pkg/${KERNEL_RELEASE_FILE}"
+cp "$ART/${KERNEL_RELEASE_ARTIFACT}" "$pkg/${KERNEL_RELEASE_FILE}"
 pkg_size="$(du -sb "$pkg" | cut -f 1)"
 pkgdate="$(date -u +%s)"
 cat > "$pkg/.PKGINFO" <<EOF

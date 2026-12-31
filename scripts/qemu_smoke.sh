@@ -18,7 +18,7 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 
 ROOT="${1:-.}"
 WORK="$ROOT/tmp/qemu"
-LOG="$ROOT/build/qemu/qemu-smoke.log"
+LOG="$ROOT/${QEMU_SMOKE_LOG}"
 MINIROOTFS="$ROOT/${ALPINE_SOURCES_DIR}/${ALPINE_MINIROOTFS}"
 BUILT_ROOTFS="$ROOT/${ROOTFS_DIR}"
 ROOTFS="$WORK/rootfs"
@@ -37,7 +37,7 @@ QEMU_BIN=$(command -v qemu-arm-static 2>/dev/null || command -v qemu-arm 2>/dev/
 [ -n "$QEMU_BIN" ] || die "qemu-arm-static is missing (install qemu-user-static)"
 PROOT_BIN=$(command -v proot 2>/dev/null || true)
 
-mkdir -p "$ROOT/build/qemu"
+mkdir -p "$ROOT/${QEMU_DIR}"
 
 if [ -d "$BUILT_ROOTFS" ]; then
   ROOTFS="$BUILT_ROOTFS"
@@ -59,7 +59,7 @@ run_guest() {
   if [ -n "$PROOT_BIN" ]; then
     sudo env PROOT=1 QEMU="$QEMU_BIN" "$PROOT_BIN" -0 -r "$ROOTFS_ABS" -q "$QEMU_BIN" \
       -b /dev -b /proc -b /sys -w / /bin/sh -c \
-      'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; exec "$@"' sh "$@"
+      "PATH=${ROOTFS_GUEST_PATH}; exec \"\$@\"" sh "$@"
   else
     sudo chroot "$ROOTFS_ABS" /usr/bin/qemu-arm "$@"
   fi
@@ -83,7 +83,7 @@ else
   exit 1
 fi
 
-DIAG_LOG="$ROOT/build/qemu/board-diag-qemu.log"
+DIAG_LOG="$ROOT/${QEMU_DIAG_LOG}"
 set +e
 # shellcheck disable=SC2024 # the log file is written by the current user
 run_guest /bin/sh "$ROOTFS_DIAG_PATH" \

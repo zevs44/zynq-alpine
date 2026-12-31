@@ -216,9 +216,9 @@ jobs:
           . scripts/env.sh
           mkdir -p build/component "${KERNEL_STOCK_DIR}" "${DTS_OUTPUT_DIR}"
           tar -C build/component -xzf tmp/component/*.tar.gz
-          cp build/component/zImage "${KERNEL_STOCK_DIR}/${KERNEL_VMLINUZ_NAME}"
-          cp build/component/modules.tar.gz "${KERNEL_STOCK_DIR}/"
-          cp build/component/kernel.release "${KERNEL_STOCK_DIR}/"
+          cp "build/component/${KERNEL_IMAGE_NAME}" "${KERNEL_STOCK_DIR}/${KERNEL_VMLINUZ_NAME}"
+          cp "build/component/${KERNEL_MODULES_ARCHIVE}" "${KERNEL_STOCK_DIR}/"
+          cp "build/component/${KERNEL_RELEASE_ARTIFACT}" "${KERNEL_STOCK_DIR}/"
           cp tmp/component/component-ref.txt build/component-ref.txt
           echo "OK: component ${COMPONENT_TAG} ${COMPONENT_VERSION}"
 
@@ -292,7 +292,7 @@ jobs:
           # proot+qemu must translate stat/statx, otherwise depmod and rc-update
           # fail to see files created on the host (see run logs of 15.12.2026).
           probe_args=(-0 -r "$test_dir" -q "$qemu_bin" -b /dev -b /proc -b /sys -w / /bin/sh -c
-            'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; test -f /etc/probe.txt && /bin/ls -l /etc >/dev/null && /bin/cat /etc/probe.txt')
+            "PATH=${ROOTFS_GUEST_PATH}; test -f /etc/probe.txt && /bin/ls -l /etc >/dev/null && /bin/cat /etc/probe.txt")
           mode=""
           if sudo proot "${probe_args[@]}"; then
             mode="plain"
@@ -363,8 +363,10 @@ jobs:
       - name: 2.12 pack image
         run: |
           set -euo pipefail
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
           name="${IMAGE_NAME_PREFIX}-${ALPINE_VERSION}-${sha}-${LOADER_VARIANT}-${COMPONENT_VARIANT}"
-          gzip -9 -c build/sd.img > "build/${name}.img.gz"
+          gzip -9 -c "${SD_IMAGE_PATH}" > "build/${name}.img.gz"
           sha256sum "build/${name}.img.gz" > "build/${name}.img.gz.sha256"
           {
             echo "component: ${COMPONENT_TAG}"
