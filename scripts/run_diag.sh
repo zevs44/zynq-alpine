@@ -1,41 +1,41 @@
 #!/bin/sh
 # run_diag.sh — диагностика платы от передачи управления U-Boot до служб Alpine.
-# Исходник копируется в образ как /myscripts/run_diag_boot.sh (build_rootfs.sh).
+# Шаблон: build_rootfs.sh подставляет значения env и ставит /myscripts/run_diag_boot.sh.
 # Запуск на плате: sh /myscripts/run_diag_boot.sh [--no-network] [--quick]
 # Вывод: консоль UART и /var/log/board-diag-<ГГГГММДД>-<ЧЧММСС>.log.
 # Сообщения печатаются по-английски (WC-006); комментарии — на языке проекта.
 
 set -u
 
-# Идентификаторы платы и образа. run_diag.sh копируется в образ отдельным
-# файлом (/myscripts/run_diag_boot.sh) и не подключает env.sh: значения
-# дублируют scripts/image.env, scripts/kernel.env и scripts/rootfs.env
-# и собраны здесь, чтобы менять их в одном месте скрипта.
-DIAG_TITLE="zynq-alpine board diagnostics"
-CONSOLE_TTY="ttyPS0"
-SD_BLOCK="mmcblk0"
-SD_ROOT_MARK="mmcblk0p2"
-SD_ROOT_DEVICE="/dev/${SD_ROOT_MARK}"
-SD_BOOT_PART="/dev/${SD_BLOCK}p1"
-NAND_ROOT_MTD="ubi.mtd=5"
-NAND_ROOT_UBI="root=ubi0:rootfs"
-NAND_ROOT_PATTERN="ubi0:rootfs"
-NAND_PARTITION_MARKER="uboot_env"
-FAT_LABEL="ALPINE_BOOT"
-ROOT_LABEL="ALPINE_S9"
-INITRAMFS_NAME="initramfs-lts"
-SD_HOST_MODULE="sdhci-of-arasan"
-DIAG_SCRIPT_NAME="run_diag_boot.sh"
-DIAG_SCRIPT_PATH="/myscripts/run_diag_boot.sh"
-FIT_IMAGE="fit.itb"
-UENV_FILE="uEnv.txt"
-BOOT_FILES="boot.bin u-boot.img uEnv.txt fit.itb"
-DNS_TEST_HOST="dl-cdn.alpinelinux.org"
+# Идентификаторы платы и образа. run_diag.sh — шаблон: build_rootfs.sh
+# подставляет значения scripts/*.env вместо плейсхолдеров @ИМЯ@ при установке
+# в образ (/myscripts/run_diag_boot.sh), поэтому на плате скрипт остаётся
+# отдельным файлом без env.sh (BL-014).
+DIAG_TITLE="@ROOTFS_DIAG_TITLE@"
+CONSOLE_TTY="@ROOTFS_CONSOLE_TTY@"
+SD_BLOCK="@SD_BLOCK_DEVICE@"
+SD_ROOT_DEVICE="@SD_ROOT_DEVICE@"
+SD_ROOT_MARK="${SD_ROOT_DEVICE#/dev/}"
+SD_BOOT_PART="@SD_BOOT_DEVICE@"
+NAND_ROOT_MTD="@NAND_ROOT_MTD@"
+NAND_ROOT_UBI="@NAND_ROOT_UBI@"
+NAND_ROOT_PATTERN="@NAND_ROOT_PATTERN@"
+NAND_PARTITION_MARKER="@NAND_UBOOT_ENV_PARTITION@"
+FAT_LABEL="@FAT_LABEL@"
+ROOT_LABEL="@ROOT_LABEL@"
+INITRAMFS_NAME="@KERNEL_INITRAMFS_NAME@"
+SD_HOST_MODULE="@KERNEL_SD_HOST_MODULE@"
+DIAG_SCRIPT_PATH="@ROOTFS_DIAG_PATH@"
+DIAG_SCRIPT_NAME="${DIAG_SCRIPT_PATH##*/}"
+FIT_IMAGE="@FIT_FILE_NAME@"
+UENV_FILE="@FAT_UENV_TARGET@"
+BOOT_FILES="@FAT_BOOT_CHECK_FILES@"
+DNS_TEST_HOST="@ALPINE_DNS_TEST_HOST@"
 ZYNQ_COMPATIBLE="xlnx,zynq-7000"
 SDHCI_NODE="sdhci@e0100000"
-MAC_SERVICE="antminer-mac"
-MAC_FILE="/etc/antminer-mac"
-ETH_IFACE="eth0"
+MAC_SERVICE="@ROOTFS_MAC_SERVICE@"
+MAC_FILE="@ROOTFS_MAC_FILE@"
+ETH_IFACE="@ROOTFS_ETH@"
 MIN_RAM_KB=380000
 
 NETWORK=1

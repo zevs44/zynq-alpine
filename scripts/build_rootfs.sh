@@ -28,6 +28,26 @@ die() {
   exit 1
 }
 
+# BL-014: on-board scripts are templates; replace @NAME@ placeholders with the
+# values loaded from scripts/*.env, so the image keeps standalone scripts.
+render_script() {
+  src="$1"
+  dst="$2"
+  work="$dst.render"
+  cp "$src" "$work"
+  for var in $(grep -o '@[A-Z][A-Z0-9_]*@' "$src" | sed 's/@//g' | sort -u); do
+    eval "value=\${$var-}"
+    [ -n "${value:-}" ] || die "template ${src}: empty or undefined ${var}"
+    escaped="$(printf '%s' "$value" | sed -e 's/[\\&|]/\\&/g')"
+    sed -e "s|@${var}@|${escaped}|g" "$work" > "$work.next"
+    mv "$work.next" "$work"
+  done
+  if grep -q '@[A-Z][A-Z0-9_]*@' "$work"; then
+    die "template ${src}: unresolved placeholders"
+  fi
+  mv "$work" "$dst"
+}
+
 # Transient mirror errors ("Host is unreachable") must not fail the build.
 retry_cmd() {
   attempts=3
@@ -260,7 +280,7 @@ mkdir -p "$ROOTFS/etc/chrony"
 echo "installing board diagnostics"
 DIAG_TARGET="$ROOTFS${ROOTFS_DIAG_PATH}"
 mkdir -p "$(dirname "$DIAG_TARGET")"
-cp "$SCRIPT_DIR/${ROOTFS_DIAG_SOURCE}" "$DIAG_TARGET"
+render_script "$SCRIPT_DIR/${ROOTFS_DIAG_SOURCE}" "$DIAG_TARGET"
 # LX-001/LX-002: /myscripts and its scripts are world-writable.
 chmod 0777 "$(dirname "$DIAG_TARGET")"
 chmod 0777 "$DIAG_TARGET"
@@ -268,7 +288,7 @@ chmod 0777 "$DIAG_TARGET"
 echo "installing the NAND installer"
 NAND_TARGET="$ROOTFS${ROOTFS_NAND_INSTALLER_PATH}"
 mkdir -p "$(dirname "$NAND_TARGET")"
-cp "$SCRIPT_DIR/${ROOTFS_NAND_INSTALLER_SOURCE}" "$NAND_TARGET"
+render_script "$SCRIPT_DIR/${ROOTFS_NAND_INSTALLER_SOURCE}" "$NAND_TARGET"
 chmod 0755 "$NAND_TARGET"
 
 echo "installing shell and editor settings"
