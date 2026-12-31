@@ -13,29 +13,32 @@
 # Использование: nand_install [--full|--system] [--dry-run] [--yes] [--force]
 # Сообщения печатаются по-английски (WC-006); комментарии — на языке проекта.
 
+# Шаблон (BL-014): build_rootfs.sh подставляет значения scripts/*.env вместо
+# плейсхолдеров @ИМЯ@ при установке в образ (/usr/sbin/nand_install).
+
 set -eu
 
-SD_DEV=/dev/mmcblk0p1
+SD_DEV="@SD_BOOT_DEVICE@"
 MNT=/mnt/sdboot
 UBI_MNT=/mnt/ubi
-PARTS="boot uboot fpga uboot_env kernel rootfs"
+PARTS="@NAND_PARTITION_LIST@"
 # Имена разделов NAND; размеры читаются из /proc/mtd.
-PART_BOOT="boot"
-PART_UBOOT="uboot"
-PART_KERNEL="kernel"
-PART_ROOTFS="rootfs"
+PART_BOOT="@NAND_BOOT_PARTITION@"
+PART_UBOOT="@NAND_UBOOT_PARTITION@"
+PART_KERNEL="@NAND_KERNEL_PARTITION@"
+PART_ROOTFS="@NAND_ROOTFS_PARTITION@"
 # Имена файлов на SD-карте.
-FILE_SPL="boot.bin"
-FILE_UBOOT="uboot.bin"
-FILE_KERNEL="fit.nand.itb"
+FILE_SPL="@FAT_SPL_FILE@"
+FILE_UBOOT="@FAT_UBOOT_FILE@"
+FILE_KERNEL="@FIT_NAND_FILE_NAME@"
 # Том UBI для корня: ubi0:rootfs.
-UBI_DEV="ubi0"
-UBI_VOLUME="rootfs"
+UBI_DEV="@NAND_UBI_DEVICE@"
+UBI_VOLUME="@NAND_ROOT_UBI_VOLUME@"
 # Блок стирания NAND (128 Кб) и смещение второй копии U-Boot в разделе uboot.
 # SPL ищет U-Boot в NAND по смещениям 0x80000 (начало раздела) и 0x1C0000
 # (резерв), поэтому в разделе вторая копия лежит по смещению 0x140000 (1310720).
-ERASE_BLOCK=131072
-UBOOT_REDUND_OFFSET=1310720
+ERASE_BLOCK="@NAND_ERASE_BLOCK@"
+UBOOT_REDUND_OFFSET="@NAND_UBOOT_REDUND_OFFSET@"
 
 # md5 первых байт файлов: BusyBox умеет md5sum, но не od.
 MD5_FSBL=cd91ce4084b5a93c1399a772c9774a99     # fe ff ff ea — начало FSBL

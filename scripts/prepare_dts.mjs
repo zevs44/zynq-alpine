@@ -119,10 +119,10 @@ function main() {
     text = text.replace(new RegExp("^[ \\t]*" + escapeRe(alias) + "[ \\t]*=[^\\n]*\\n", "gm"), "");
   }
 
-  text = replaceProperty(text, "bootargs", cfg.DTS_BOOTARGS_OLD, cfg.DTS_BOOTARGS_NEW);
+  text = replaceProperty(text, cfg.DTS_BOOTARGS_PROP, cfg.DTS_BOOTARGS_OLD, cfg.DTS_BOOTARGS_NEW);
   text = replaceProperty(
     text,
-    "stdout-path",
+    cfg.DTS_STDOUT_PATH_PROP,
     cfg.DTS_STDOUT_PATH_OLD,
     cfg.DTS_STDOUT_PATH_NEW
   );

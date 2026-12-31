@@ -26,8 +26,8 @@
 | `nand.env` | параметры NAND платы: блок стирания, смещения и размеры разделов (BL-014) |
 | `uenv.txt` | `uEnv.txt` для U-Boot: загрузка `fit.itb` и корень с SD |
 | `verify_sd_image.sh` | проверяет структуру и метки SD-образа |
-| `nand_install.sh` | установщик NAND: копируется в образ как `/usr/sbin/nand_install`, пишет UBIFS-корень, загрузчик и `fit.nand.itb` |
-| `run_diag.sh` | исходник `/myscripts/run_diag_boot.sh`: диагностика платы от U-Boot до Alpine |
+| `nand_install.sh` | шаблон установщика NAND: `build_rootfs.sh` подставляет значения `scripts/*.env` и ставит `/usr/sbin/nand_install`; пишет UBIFS-корень, загрузчик и `fit.nand.itb` |
+| `run_diag.sh` | шаблон `/myscripts/run_diag_boot.sh`: `build_rootfs.sh` подставляет значения `scripts/*.env`; диагностика платы от U-Boot до Alpine |
 | `build_kernel.sh` | кросс-сборка уменьшенного `linux-lts`: NAND/UBI/UBIFS, XZ, пакет `.apk` |
 | `qemu_kernel_smoke.sh` | запускает собранное ядро в qemu-system-arm и проверяет запуск (BL-018) |
 | `storage_report.sh` | показывает суммарный объём артефактов Actions по репозиториям владельца: чем занята общая квота аккаунта (RT-004, RT-028, Q108) |
@@ -56,6 +56,7 @@
 Значения, которые меняются при смене версии Alpine, ядра, загрузчика или
 параметров образа, собраны в файлах `.env` каталога `scripts/` (BL-014,
 BL-016) и подключаются одним загрузчиком `env.sh`. `run_diag.sh` и
-`nand_install.sh` устанавливаются в образ отдельными файлами и держат
-собственные константы в шапке; они дублируют значения `image.env`,
-`kernel.env` и `rootfs.env` и правятся вместе с ними.
+`nand_install.sh` — шаблоны для отдельных файлов образа (`/myscripts/run_diag_boot.sh`,
+`/usr/sbin/nand_install`): `build_rootfs.sh` подставляет значения `scripts/*.env`
+вместо плейсхолдеров `@ИМЯ@`, поэтому дублирования констант в шапке нет, а на плате
+скрипты остаются самостоятельными.
