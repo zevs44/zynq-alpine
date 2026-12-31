@@ -5,9 +5,11 @@
  * Input:  DTS_SOURCE from scripts/dts.env (read-only reference)
  * Output: DTS_DTS_PATH from scripts/dts.env
  *
- * All names, nodes and replacements live in kernel.env and dts.env (BL-014):
+ * All names, nodes and replacements live in the env files (BL-014):
  * removed nodes, removed aliases, console/bootargs replacement and the
  * required/forbidden entries come from the data files, not from this code.
+ * The data files are read in the order of the shared loader env.sh (BL-016):
+ * dts.env uses BUILD_DIR from project.env, so the order is not repeated here.
  *
  * Messages are printed in English (WC-006); comments stay in the project language.
  */
@@ -39,8 +41,18 @@ function readEnv(file, values) {
   return values;
 }
 
-const cfg = readEnv(path.join(SCRIPTS_DIR, "kernel.env"), {});
-readEnv(path.join(SCRIPTS_DIR, "dts.env"), cfg);
+/** Load every data file sourced by env.sh, in the loader's order (BL-016). */
+function loadEnv() {
+  const values = {};
+  const loader = fs.readFileSync(path.join(SCRIPTS_DIR, "env.sh"), "utf8");
+  for (const line of loader.split(/\r?\n/)) {
+    const match = line.match(/^\s*\.\s+"\$SCRIPT_DIR\/([A-Za-z0-9_.-]+)"/);
+    if (match) readEnv(path.join(SCRIPTS_DIR, match[1]), values);
+  }
+  return values;
+}
+
+const cfg = loadEnv();
 
 const SRC = path.join(ROOT, cfg.DTS_SOURCE);
 const OUT = path.join(ROOT, cfg.DTS_DTS_PATH);
