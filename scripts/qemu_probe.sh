@@ -1,8 +1,8 @@
 #!/bin/sh
-# qemu_probe.sh — ставит закреплённый пакет QEMU и проверяет его версию (BL-030).
+# qemu_probe.sh — ставит закреплённый пакет QEMU и проверяет его версию.
 # Запуск: scripts/qemu_probe.sh <qemu-user|qemu-system-arm> [дополнительные пакеты apt]
 # Имена пакетов, версии и машина qemu заданы в scripts/tooling.env; образ
-# раннера фиксирован (ubuntu-26.04). Сообщения — по-английски (WC-006).
+# раннера фиксирован (ubuntu-26.04). Сообщения — по-английски.
 
 set -eu
 
@@ -59,7 +59,7 @@ if ! out="$("$bin" --version 2>&1)"; then
 fi
 printf '%s\n' "${out}"
 case "${out}" in
-  *"version ${QEMU_EXPECTED_VERSION}"*) ;;
+  *"version ${QEMU_EXPECTED_VERSION}"*);;
   *)
     echo "ERROR: ${PACKAGE} ${version} probe failed: unexpected version: ${out}" >&2
     exit 1

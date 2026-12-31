@@ -1,5 +1,5 @@
 #!/bin/sh
-# qemu_kernel_smoke.sh — launch the built kernel in qemu-system-arm (BL-018).
+# qemu_kernel_smoke.sh — launch the built kernel in qemu-system-arm.
 #
 # Usage: scripts/qemu_kernel_smoke.sh <kernel-dir> [log]
 #   <kernel-dir> holds zImage and ${DTS_PROJECT_NAME}.dtb.
@@ -8,11 +8,11 @@
 # The board console is ttyPS0 = UART1 at 0xe0001000, so UART1 is wired
 # to stdio; UART0 stays unused. The board device tree describes 1 GiB of RAM,
 # so the machine is started with the same size.
-# Names, console and the qemu machine come from scripts/env.sh (BL-014).
+# Names, console and the qemu machine come from scripts/env.sh.
 #
 # The check confirms that the kernel starts. FPGA, NAND, Ethernet and the
-# real board are not checked here (BL-002); the board run covers them.
-# Messages are printed in English (WC-006); comments stay in the project language.
+# real board are not checked here; the board run covers them.
+# Messages are printed in English; comments stay in the project language.
 
 set -eu
 

@@ -4,9 +4,9 @@
 # Usage: scripts/build_sd_image.sh [project_root]
 # Inputs: bootloader files, ${FIT_PATH}, ${FIT_NAND_PATH}, ${ROOTFS_DIR}.
 # Output: ${SD_IMAGE_PATH}.
-# Layout, labels and file lists come from scripts/image.env (BL-014).
+# Layout, labels and file lists come from scripts/image.env.
 #
-# Messages are printed in English (WC-006); comments stay in the project language.
+# Messages are printed in English; comments stay in the project language.
 
 set -eu
 
@@ -31,7 +31,7 @@ for file in $FAT_FILES_BOOT; do
   [ -f "$BOOT/$file" ] || { echo "ERROR: missing $BOOT/$file" >&2; exit 1; }
 done
 
-# BL-012: the variant manifest is checked; BL-009/NV-007: files stay as in the source.
+# the variant manifest is checked; files stay as in the source.
 if [ -f "$BOOT/sha256sums" ]; then
   (cd "$BOOT" && sha256sum -c sha256sums) \
     || { echo "ERROR: bootloader checksums do not match ${BOOT}" >&2; exit 1; }
@@ -43,7 +43,7 @@ rm -f "$FAT_IMG" "$ROOT_IMG" "$IMG"
 echo "rootfs size: $(du -sh "$ROOTFS" | cut -f 1)"
 df -h "$ROOT" | tail -n 1
 
-# BL-022: каждый файл сверяется с целевым разделом до записи.
+# каждый файл сверяется с целевым разделом до записи.
 FAT_BYTES=$((FAT_SECTORS * SECTOR_SIZE))
 ROOT_MB=$((IMAGE_SIZE_MB - EXT4_START_SECTOR / SECTORS_PER_MB))
 ROOT_BYTES=$((ROOT_MB * 1024 * 1024))
@@ -59,7 +59,7 @@ if [ "$FIT_BYTES" -ge "$FAT_BYTES" ] || [ "$BOOT_BYTES" -ge "$FAT_BYTES" ]; then
   exit 1
 fi
 
-# BL-023: размер корня сверяется с бюджетом образа до записи.
+# размер корня сверяется с бюджетом образа до записи.
 ROOTFS_BYTES=$(du -sb "$ROOTFS" | cut -f 1)
 echo "root partition: ${ROOT_BYTES} bytes, rootfs: ${ROOTFS_BYTES} bytes"
 if [ "$ROOTFS_BYTES" -ge "$ROOT_BYTES" ]; then

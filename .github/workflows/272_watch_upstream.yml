@@ -1,15 +1,15 @@
 name: 272 watch upstream
 run-name: 272 watch upstream · daily
 
-# Фоновая задача (WF-005, RT-013, RT-014, RT-035): слежение за исходниками ядра.
+# Фоновая задача: слежение за исходниками ядра.
 # Сверяет закреплённые в scripts/kernel.env версии с upstream: пакет
 # linux-lts в aports ветки Alpine из sources.env и патчи ветки Linux
 # из kernel.env на kernel.org. Расписание — раз в сутки; ручной запуск —
 # workflow_dispatch. Найденное обновление — Issue и сводка прогона; при
 # совпадении версий открытый Issue закрывается (код 0 и 10); падение и
-# пропуск запуска по расписанию сообщаются (RT-014). Вызовы gh — gh_retry (WF-026).
-# Расширение проекта (решение владельца 31.12.2026, §8 состояния, до вердикта
-# Canon #698): в прогоне, открывшем Issue, публичный репозиторий обновляет
+# пропуск запуска по расписанию сообщаются. Вызовы gh — gh_retry.
+# Расширение проекта (решение владельца 31.12.2026, §8 состояния): в прогоне,
+# открывшем Issue, публичный репозиторий обновляет
 # пины kernel.env/sources.env, запускает 080 (ядро) и 010 (образ) и закрывает
 # Issue при успехе; одна попытка на обновление.
 
@@ -56,7 +56,7 @@ jobs:
               fi
               cat "$err" >&2; rm -f "$err"
               if [ "$attempt" -ge 3 ]; then
-                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                echo "ERROR: gh failed after 3 attempts: $*" >&2
                 return 1
               fi
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
@@ -74,7 +74,7 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           close_current() {
-            # RT-035: открытый Issue обновления закрывается, когда закреплённая версия совпала с upstream.
+            # открытый Issue обновления закрывается, когда закреплённая версия совпала с upstream.
             while IFS='|' read -r kind name current latest url; do
               [ -n "$kind" ] || continue
               [ -n "$name" ] || continue
@@ -84,7 +84,7 @@ jobs:
                 --jq '.[0].number // empty' || true)"
               [ -n "$existing" ] || continue
               gh_retry gh issue close "$existing" --reason completed \
-                --comment "Закреплена версия ${current} — обновление не требуется (RT-035)." || exit 1
+                --comment "Закреплена версия ${current} — обновление не требуется." || exit 1
               echo "closed: #${existing} (${key})" >> "$GITHUB_STEP_SUMMARY"
             done < <(grep '^WATCH_OBJECT: ' tmp/watch-upstream.txt | sed 's/^WATCH_OBJECT: //')
           }
@@ -180,7 +180,7 @@ jobs:
               fi
               cat "$err" >&2; rm -f "$err"
               if [ "$attempt" -ge 3 ]; then
-                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                echo "ERROR: gh failed after 3 attempts: $*" >&2
                 return 1
               fi
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
@@ -200,7 +200,7 @@ jobs:
           kernel_new="$(grep "^UPDATE_OBJECT: upstream|linux-${KERNEL_SOURCE_SERIES}.y|" tmp/watch-upstream.txt | cut -d'|' -f4 || true)"
           [ -n "$aports_new" ] || aports_new="$KERNEL_PACKAGE_VERSION"
           [ -n "$kernel_new" ] || kernel_new="$KERNEL_SOURCE_VERSION"
-          # Пины обновляются в пределах закреплённой ветки x.y (BL-031).
+          # Пины обновляются в пределах закреплённой ветки x.y.
           aports_ver="${aports_new%-r*}"
           new_ver="$(printf '%s\n%s\n' "$aports_ver" "$kernel_new" | sort -V | tail -n 1)"
           case "$new_ver" in
@@ -230,7 +230,7 @@ jobs:
             pkgrel="0"
           fi
           [ -n "$patch_sha" ] || { echo "ERROR: sha512 of patch-${new_ver} not found" >&2; exit 1; }
-          # Коммит aports последнего изменения APKBUILD — неизменяемый адрес конфигурации (BL-031).
+          # Коммит aports последнего изменения APKBUILD — неизменяемый адрес конфигурации.
           aports_commit="$(gh_retry gh api "repos/alpinelinux/aports/commits?sha=${ALPINE_APORTS_BRANCH}&path=main/${KERNEL_PACKAGE}/APKBUILD&per_page=1" --jq '.[0].sha')"
           [ -n "$aports_commit" ] || { echo "ERROR: aports commit not found" >&2; exit 1; }
           gh_retry git fetch origin main
@@ -274,7 +274,7 @@ jobs:
               fi
               cat "$err" >&2; rm -f "$err"
               if [ "$attempt" -ge 3 ]; then
-                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                echo "ERROR: gh failed after 3 attempts: $*" >&2
                 return 1
               fi
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
@@ -343,7 +343,7 @@ jobs:
               fi
               cat "$err" >&2; rm -f "$err"
               if [ "$attempt" -ge 3 ]; then
-                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                echo "ERROR: gh failed after 3 attempts: $*" >&2
                 return 1
               fi
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
@@ -354,7 +354,7 @@ jobs:
             exit 0
           fi
           url_base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs"
-          body="Обновление применено автоматически: linux-lts ${PINS_VERSION}, Компонент \`${KERNEL_TAG}\` (${url_base}/${RUN_KERNEL}), образ 010 (${url_base}/${RUN_PRODUCT}). Приёмка на реальной плате не выполнялась; закрыто автоматически (RT-035, решение владельца)."
+          body="Обновление применено автоматически: linux-lts ${PINS_VERSION}, Компонент \`${KERNEL_TAG}\` (${url_base}/${RUN_KERNEL}), образ 010 (${url_base}/${RUN_PRODUCT}). Приёмка на реальной плате не выполнялась; закрыто автоматически (решение владельца)."
           while read -r issue; do
             [ -n "$issue" ] || continue
             gh_retry gh issue close "$issue" --reason completed --comment "$body"
@@ -380,7 +380,7 @@ jobs:
               fi
               cat "$err" >&2; rm -f "$err"
               if [ "$attempt" -ge 3 ]; then
-                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                echo "ERROR: gh failed after 3 attempts: $*" >&2
                 return 1
               fi
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
@@ -422,7 +422,7 @@ jobs:
               fi
               cat "$err" >&2; rm -f "$err"
               if [ "$attempt" -ge 3 ]; then
-                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                echo "ERROR: gh failed after 3 attempts: $*" >&2
                 return 1
               fi
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
@@ -461,13 +461,13 @@ jobs:
               fi
               cat "$err" >&2; rm -f "$err"
               if [ "$attempt" -ge 3 ]; then
-                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                echo "ERROR: gh failed after 3 attempts: $*" >&2
                 return 1
               fi
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
             done
           }
-          # Q643: текущий плановый прогон считается запуском; пустой ответ API — SKIP.
+          # текущий плановый прогон считается запуском; пустой ответ API — SKIP.
           if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
             echo "schedule gap: current scheduled run, ok"
             exit 0
@@ -483,7 +483,7 @@ jobs:
             attempt=$(( attempt + 1 ))
           done
           if [ -z "$last" ]; then
-            echo "SKIP: API returned no scheduled runs after 3 attempts; check skipped (CP-021)"
+            echo "SKIP: API returned no scheduled runs after 3 attempts; check skipped"
             exit 0
           fi
           limit_hours="$(( SCHEDULE_HOURS + SCHEDULE_TOLERANCE_HOURS ))"

@@ -1,8 +1,8 @@
 #!/bin/sh
-# lint_scripts.sh — проверяет скрипты проекта закреплённым shellcheck (BL-008, WC-011).
+# lint_scripts.sh — проверяет скрипты проекта закреплённым shellcheck.
 # Запуск: scripts/lint_scripts.sh [project_root]
-# Анализаторы ставит Канон (install_linters.sh), версии — его templates/linters.json.
-# Сообщения печатаются по-английски (WC-006); комментарии — на языке проекта.
+# Анализаторы ставит install_linters.sh; версии берутся из .standards.
+# Сообщения печатаются по-английски; комментарии — на языке проекта.
 
 set -eu
 

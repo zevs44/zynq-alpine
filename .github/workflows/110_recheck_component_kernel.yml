@@ -1,10 +1,10 @@
 name: 110 recheck component kernel
 run-name: 110 recheck component kernel
 
-# Повторная проверка Компонента без пересборки (BL-004).
+# Повторная проверка Компонента без пересборки.
 # Принимает тег опубликованного ядра (080 component kernel), скачивает ассет
 # из Release, сверяет версию и запускает текущую версию qemu smoke.
-# BL-030: точная версия qemu-system-arm из tooling.env привязана к образу
+# Точная версия qemu-system-arm из tooling.env привязана к образу
 # Ubuntu 26.04, поэтому раннер зафиксирован, а не выбирается ubuntu-latest.
 # runner: hosted-only
 
@@ -52,7 +52,7 @@ jobs:
               fi
               cat "$err" >&2; rm -f "$err"
               if [ "$attempt" -ge 3 ]; then
-                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                echo "ERROR: gh failed after 3 attempts: $*" >&2
                 return 1
               fi
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
@@ -77,7 +77,7 @@ jobs:
           set -euo pipefail
           SCRIPT_DIR=scripts
           . scripts/env.sh
-          # BL-030: the emulator version is pinned exactly; the probe runs
+          # the emulator version is pinned exactly; the probe runs
           # before the checks and prints the runner OS and package version.
           sh scripts/qemu_probe.sh "${QEMU_SYSTEM_ARM_PACKAGE}"
 
@@ -88,7 +88,7 @@ jobs:
           . scripts/env.sh
           mkdir -p tmp
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          # BL-018: success marker — "Linux version <release>"; a root-mount
+          # success marker — "Linux version <release>"; a root-mount
           # panic is expected because no rootfs is attached.
           timeout 180 sh scripts/qemu_kernel_smoke.sh \
             build/component "${QEMU_KERNEL_LOG}"

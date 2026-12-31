@@ -5,9 +5,9 @@
 # Inputs: sources_ro/alpine minirootfs and build/kernel modules.
 # Output: build/rootfs with packages, services and initramfs.
 #
-# Names, paths and service settings come from scripts/env.sh (BL-014);
+# Names, paths and service settings come from scripts/env.sh;
 # the script keeps only the build procedure.
-# Messages are printed in English (WC-006); comments stay in the project language.
+# Messages are printed in English; comments stay in the project language.
 
 set -eu
 
@@ -28,7 +28,7 @@ die() {
   exit 1
 }
 
-# BL-014: on-board scripts are templates; replace @NAME@ placeholders with the
+# on-board scripts are templates; replace @NAME@ placeholders with the
 # values loaded from scripts/*.env, so the image keeps standalone scripts.
 render_script() {
   src="$1"
@@ -73,7 +73,7 @@ mkdir -p "$ROOTFS"
 tar -xzf "$MINIROOTFS" -C "$ROOTFS"
 ROOTFS_ABS="$(cd "$ROOTFS" && pwd)"
 
-# AL-002/AL-003: repositories are generated from sources.env (pinned branch).
+# repositories are generated from sources.env (pinned branch).
 : > "$ROOTFS/etc/apk/repositories"
 for mirror in $ALPINE_REPO_MIRRORS; do
   printf '%s\n' "${mirror}/${ALPINE_BRANCH}/main" "${mirror}/${ALPINE_BRANCH}/community" \
@@ -118,7 +118,7 @@ retry_cmd run_chroot /sbin/apk add --no-progress $ROOTFS_PACKAGES || die "apk ad
 echo "installing kernel modules"
 mkdir -p "$ROOTFS/lib/modules" "$ROOTFS/${KERNEL_MODULE_DIR}"
 tar -C "$ROOTFS/lib/modules" -xzf "$KERNEL_ART/${KERNEL_MODULES_ARCHIVE}"
-# BL-014: the archive is rooted either at lib/modules (official package) or at
+# the archive is rooted either at lib/modules (official package) or at
 # the install prefix (kernel build); flatten the latter to one layout.
 if [ -d "$ROOTFS/lib/modules/lib/modules" ]; then
   mv "$ROOTFS/lib/modules/lib/modules"/* "$ROOTFS/lib/modules/"
@@ -283,7 +283,7 @@ echo "installing board diagnostics"
 DIAG_TARGET="$ROOTFS${ROOTFS_DIAG_PATH}"
 mkdir -p "$(dirname "$DIAG_TARGET")"
 render_script "$SCRIPT_DIR/${ROOTFS_DIAG_SOURCE}" "$DIAG_TARGET"
-# LX-001/LX-002: /myscripts and its scripts are world-writable.
+# /myscripts and its scripts are world-writable.
 chmod 0777 "$(dirname "$DIAG_TARGET")"
 chmod 0777 "$DIAG_TARGET"
 
@@ -302,7 +302,7 @@ done
 
 echo "building initramfs"
 mkdir -p "$ROOTFS/boot" "$ROOTFS/etc/mkinitfs"
-# LX-006: UBI/UBIFS are needed to mount the NAND root, so the ubi feature
+# UBI/UBIFS are needed to mount the NAND root, so the ubi feature
 # is added when the kernel ships those modules (custom kernel). The official
 # kernel used for the SD-only image has no NAND driver and keeps the short list.
 features="$ROOTFS_MKINITFS_FEATURES_BASE"

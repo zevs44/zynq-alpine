@@ -1,11 +1,11 @@
 #!/bin/sh
-# verify_dtb.sh — verify the board DTB structure (BL-001, BL-015).
+# verify_dtb.sh — verify the board DTB structure.
 #
 # Usage: scripts/verify_dtb.sh <dtb>
 # One input, one exit code: 0 — structure is valid, 1 — finding.
-# Required and forbidden entries come from scripts/dts.env (BL-014).
+# Required and forbidden entries come from scripts/dts.env.
 #
-# Messages are printed in English (WC-006); comments stay in the project language.
+# Messages are printed in English; comments stay in the project language.
 
 set -eu
 

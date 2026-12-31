@@ -2,11 +2,11 @@ name: 010 build
 run-name: 010 build · custom
 
 # Конвейер продукта: итоговый SD-образ на собственном ядре.
-# Ядро — Компонент из 080 component kernel (WF-018): конвейер ссылается
-# на неизменяемую версию (RT-019, RT-020) и вкладывает component-ref.txt
+# Ядро — Компонент из 080 component kernel: конвейер ссылается
+# на неизменяемую версию и вкладывает component-ref.txt
 # в артефакт. Вид ядра приходит из Записи источника, а не объявляется здесь.
-# BL-004: повторная проверка — 110 recheck component kernel и 033 recheck image.
-# BL-030: точная версия qemu-user из tooling.env привязана к образу
+# Повторная проверка — 110 recheck component kernel и 033 recheck image.
+# Точная версия qemu-user из tooling.env привязана к образу
 # Ubuntu 26.04, поэтому раннер зафиксирован, а не выбирается ubuntu-latest.
 # runner: hosted-only
 
@@ -42,7 +42,7 @@ jobs:
       - name: 1.2 short sha
         run: echo "sha=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
 
-      - name: 1.3 clone Canon
+      - name: 1.3 clone standards
         env:
           TOKEN: ${{ secrets.STANDARDS_TOKEN }}
           STANDARDS_REF: ${{ vars.STANDARDS_REF }}
@@ -50,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          # SS-025: the repo folder keeps no .standards.version; the Canon ref
+          # the repo folder keeps no .standards.version; the ref
           # comes from the repository variable STANDARDS_REF and matches
           # the workspace .standards.version.
           sh scripts/clone_canon.sh .
@@ -72,7 +72,7 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          # CP-019: exit code 3 means "no findings, some checks skipped" and
+          # exit code 3 means "no findings, some checks skipped" and
           # must not fail the step; 1 and 2 do (the 162 template does the same).
           code=0
           node .standards/scripts/check_all.js . || code=$?
@@ -112,7 +112,7 @@ jobs:
               fi
               cat "$err" >&2; rm -f "$err"
               if [ "$attempt" -ge 3 ]; then
-                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                echo "ERROR: gh failed after 3 attempts: $*" >&2
                 return 1
               fi
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
@@ -155,7 +155,7 @@ jobs:
               fi
               cat "$err" >&2; rm -f "$err"
               if [ "$attempt" -ge 3 ]; then
-                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                echo "ERROR: gh failed after 3 attempts: $*" >&2
                 return 1
               fi
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
@@ -203,7 +203,7 @@ jobs:
           set -euo pipefail
           SCRIPT_DIR=scripts
           . scripts/env.sh
-          # BL-030: the emulator version is pinned exactly; the probe runs
+          # the emulator version is pinned exactly; the probe runs
           # before the build and prints the runner OS and package version.
           sh scripts/qemu_probe.sh "${QEMU_USER_PACKAGE}" openssl
           qemu_bin="$(command -v qemu-arm-static || command -v qemu-arm)"
@@ -255,7 +255,7 @@ jobs:
           else
             sudo env PROOT=1 QEMU="$qemu_bin" sh scripts/build_rootfs.sh .
           fi
-          # BL-021: files created under sudo are chowned for host steps.
+          # files created under sudo are chowned for host steps.
           sudo chown -R "$(id -u):$(id -g)" build/rootfs
 
       - name: 2.8 build boot container
@@ -283,7 +283,7 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          # BL-018: success marker — "RESULT: PASS" in build/qemu/board-diag-qemu.log.
+          # success marker — "RESULT: PASS" in build/qemu/board-diag-qemu.log.
           timeout 300 sh scripts/qemu_smoke.sh .
 
       - name: 2.12 pack image

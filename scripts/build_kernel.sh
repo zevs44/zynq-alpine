@@ -8,8 +8,8 @@
 # The official linux-lts package has no NAND/UBI/UBIFS modules and its zImage
 # is larger than the kernel partition. This build adds a minimal config
 # fragment (${KERNEL_CONFIG_FRAGMENT}) and checks the size before packaging.
-# Versions, paths, symbols and package metadata come from scripts/env.sh (BL-014).
-# Messages are printed in English (WC-006); comments stay in the project language.
+# Versions, paths, symbols and package metadata come from scripts/env.sh.
+# Messages are printed in English; comments stay in the project language.
 
 set -eu
 
@@ -27,7 +27,7 @@ INSTALL="$WORK/kernel-install"
 ART="$ROOT/${KERNEL_CUSTOM_DIR_PREFIX}${VARIANT}"
 
 CROSS_COMPILE="${CROSS_COMPILE:-$KERNEL_CROSS_COMPILE_DEFAULT}"
-# Q27: ccache reuses object files between runs; the workflow caches ~/.ccache.
+# ccache reuses object files between runs; the workflow caches ~/.ccache.
 CC_TARGET="${CROSS_COMPILE}gcc"
 if command -v ccache >/dev/null 2>&1; then
   CC_TARGET="ccache ${CC_TARGET}"
@@ -90,7 +90,7 @@ make -C "$SRC" O="$OUT" ARCH="$KERNEL_ARCH" CROSS_COMPILE="$CROSS_COMPILE" CC="$
 
 release="$(make -C "$SRC" O="$OUT" -s kernelrelease)"
 [ "$release" = "$KERNEL_RELEASE" ] \
-  || die "unexpected kernel release: $release (expected $KERNEL_RELEASE, BL-003)"
+  || die "unexpected kernel release: $release (expected $KERNEL_RELEASE)"
 cp "$OUT/${KERNEL_IMAGE_PATH}" "$ART/${KERNEL_IMAGE_NAME}"
 cp "$OUT/.config" "$ART/${KERNEL_CONFIG_ARTIFACT}"
 cp "$OUT/System.map" "$ART/${KERNEL_SYSTEM_MAP}"

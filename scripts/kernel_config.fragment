@@ -1,5 +1,5 @@
 CONFIG_ARM_AMBA=y
-# Q35: the NAND root is mounted by the kernel itself, so MTD, NAND, UBI
+# the NAND root is mounted by the kernel itself, so MTD, NAND, UBI
 # and UBIFS are built in; the initramfs stays small and has no ubi feature.
 CONFIG_MTD=y
 CONFIG_MTD_NAND_CORE=y

@@ -1,10 +1,10 @@
 name: 033 recheck image
 run-name: 033 recheck image
 
-# Повторная проверка SD-образа без пересборки (BL-004).
+# Повторная проверка SD-образа без пересборки.
 # Принимает номер завершённого прогона 010 build, скачивает образ,
 # сверяет разделы и FIT и повторяет запуск qemu-user на корне из образа.
-# BL-030: точная версия qemu-user из tooling.env привязана к образу
+# Точная версия qemu-user из tooling.env привязана к образу
 # Ubuntu 26.04, поэтому раннер зафиксирован, а не выбирается ubuntu-latest.
 # runner: hosted-only
 
@@ -60,7 +60,7 @@ jobs:
               fi
               cat "$err" >&2; rm -f "$err"
               if [ "$attempt" -ge 3 ]; then
-                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                echo "ERROR: gh failed after 3 attempts: $*" >&2
                 return 1
               fi
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
@@ -96,7 +96,7 @@ jobs:
           set -euo pipefail
           SCRIPT_DIR=scripts
           . scripts/env.sh
-          # BL-030: the emulator version is pinned exactly; the probe runs
+          # the emulator version is pinned exactly; the probe runs
           # before the checks and prints the runner OS and package version.
           sh scripts/qemu_probe.sh "${QEMU_USER_PACKAGE}" dosfstools mtools e2fsprogs fdisk u-boot-tools
 
@@ -138,7 +138,7 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$BUILD_LOG") 2>&1
-          # BL-018: success marker — "RESULT: PASS" in build/qemu/board-diag-qemu.log.
+          # success marker — "RESULT: PASS" in build/qemu/board-diag-qemu.log.
           timeout 300 sh scripts/qemu_smoke.sh .
 
       - name: 1.9 upload report
