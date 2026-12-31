@@ -4,10 +4,10 @@
 # Usage: scripts/build_fit.sh [project_root]
 # Inputs: ${KERNEL_STOCK_DIR}, ${DTS_OUTPUT_DIR}, ${ROOTFS_DIR}/boot/${KERNEL_INITRAMFS_NAME}.
 # Output: ${FIT_PATH}, ${FIT_NAND_PATH}.
-# Names, addresses and the image lists come from scripts/env.sh (BL-014);
+# Names, addresses and the image lists come from scripts/env.sh;
 # the FIT source is generated from FIT_IMAGES and FIT_NAND_IMAGES.
 #
-# Messages are printed in English (WC-006); comments stay in the project language.
+# Messages are printed in English; comments stay in the project language.
 
 set -eu
 
@@ -32,7 +32,7 @@ done
 mkdir -p "$ROOT/${TMP_DIR}" "$(dirname -- "$OUT")" "$(dirname -- "$NAND_OUT")"
 
 # emit_image <name> — print one FIT image node: the node name selects the
-# type, description, flags and data token from image.env (BL-014).
+# type, description, flags and data token from image.env.
 emit_image() {
   img_name="$1"
   img_desc=""
@@ -104,7 +104,7 @@ mkimage -f "$ITS.resolved" "$OUT"
 echo "OK: $(basename "$OUT") $(wc -c < "$OUT") bytes"
 
 # NAND variant: kernel and DTB only, no ramdisk; root is mounted from UBIFS
-# by the built-in UBI/UBIFS drivers (LX-006). The kernel partition is 10 MB,
+# by the built-in UBI/UBIFS drivers. The kernel partition is 10 MB,
 # so a FIT without the 5 MB initramfs fits it.
 emit_its "$NAND_ITS" "$FIT_NAND_DESC" "$FIT_NAND_IMAGES"
 sed -e "s|KERNEL_PATH|${KERNEL}|" \

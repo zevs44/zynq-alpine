@@ -4,8 +4,8 @@
 # Usage: scripts/fetch_sources.sh [output_dir]
 # Default output: sources_ro/alpine/
 #
-# Versions, URLs and checksums live in sources.env (BL-014).
-# Messages are printed in English (WC-006); comments stay in the project language.
+# Versions, URLs and checksums live in sources.env.
+# Messages are printed in English; comments stay in the project language.
 
 set -eu
 

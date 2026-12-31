@@ -3,14 +3,14 @@
 # Шаблон: build_rootfs.sh подставляет значения env и ставит /myscripts/run_diag_boot.sh.
 # Запуск на плате: sh /myscripts/run_diag_boot.sh [--no-network] [--quick]
 # Вывод: консоль UART и /var/log/board-diag-<ГГГГММДД>-<ЧЧММСС>.log.
-# Сообщения печатаются по-английски (WC-006); комментарии — на языке проекта.
+# Сообщения печатаются по-английски; комментарии — на языке проекта.
 
 set -u
 
 # Идентификаторы платы и образа. run_diag.sh — шаблон: build_rootfs.sh
 # подставляет значения scripts/*.env вместо плейсхолдеров @ИМЯ@ при установке
 # в образ (/myscripts/run_diag_boot.sh), поэтому на плате скрипт остаётся
-# отдельным файлом без env.sh (BL-014).
+# отдельным файлом без env.sh.
 DIAG_TITLE="@ROOTFS_DIAG_TITLE@"
 CONSOLE_TTY="@ROOTFS_CONSOLE_TTY@"
 SD_BLOCK="@SD_BLOCK_DEVICE@"
@@ -117,7 +117,7 @@ pass() {
 }
 
 warn() {
-  # BG-001 allows only PASS, FAIL and SKIP; a warning is reported as SKIP.
+  # allows only PASS, FAIL and SKIP; a warning is reported as SKIP.
   SKIP=$((SKIP + 1))
   say "SKIP: $1 (warning)"
 }
@@ -199,8 +199,8 @@ if [ "$QEMU" -eq 1 ]; then
 else
   ROOT_LINE=$(awk '$2 == "/" { print; exit }' /proc/mounts)
   case "$ROOT_LINE" in
-    *${SD_ROOT_MARK}*) BOOT_SRC=sd ;;
-    *${NAND_ROOT_PATTERN}*|*ubifs*) BOOT_SRC=nand ;;
+    *${SD_ROOT_MARK}*) BOOT_SRC=sd;;
+    *${NAND_ROOT_PATTERN}*|*ubifs*) BOOT_SRC=nand;;
   esac
   say "boot source: $BOOT_SRC"
 fi
@@ -388,9 +388,9 @@ show "mounts" cat /proc/mounts
 show "disk usage" df -h
 say "root mount: $ROOT_LINE"
 case "$ROOT_LINE" in
-  *${SD_ROOT_MARK}*) pass "root is mounted from the SD card" ;;
-  *${NAND_ROOT_PATTERN}*|*ubifs*) pass "root is mounted from NAND (ubi0:rootfs)" ;;
-  *) fail "root mount source is not recognized: $ROOT_LINE" ;;
+  *${SD_ROOT_MARK}*) pass "root is mounted from the SD card";;
+  *${NAND_ROOT_PATTERN}*|*ubifs*) pass "root is mounted from NAND (ubi0:rootfs)";;
+  *) fail "root mount source is not recognized: $ROOT_LINE";;
 esac
 
 SD_PRESENT=0
@@ -620,7 +620,7 @@ if [ "$QEMU" -eq 1 ]; then
     else
       case "$root_hash" in
         ''|'!'*|'*'*) fail "root password is not set" ;;
-        *) pass "root password is set" ;;
+        *) pass "root password is set";;
       esac
     fi
   fi
@@ -675,7 +675,7 @@ if [ -r /etc/shadow ]; then
   else
     case "$root_hash" in
       ''|'!'*|'*'*) fail "root password is not set" ;;
-      *) pass "root password is set" ;;
+      *) pass "root password is set";;
     esac
   fi
 fi

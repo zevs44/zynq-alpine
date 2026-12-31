@@ -1,11 +1,11 @@
 #!/bin/sh
-# verify_sd_image.sh — verify the SD image structure and labels (BL-001, BL-015).
+# verify_sd_image.sh — verify the SD image structure and labels.
 #
 # Usage: scripts/verify_sd_image.sh [project_root]
 # One input, one exit code: 0 — image is valid, 1 — finding.
-# Expected files, labels and limits come from scripts/env.sh (BL-014).
+# Expected files, labels and limits come from scripts/env.sh.
 #
-# Messages are printed in English (WC-006); comments stay in the project language.
+# Messages are printed in English; comments stay in the project language.
 
 set -eu
 

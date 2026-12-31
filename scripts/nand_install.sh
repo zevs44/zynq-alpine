@@ -11,9 +11,9 @@
 # bootcmd и bootargs встроены в образ и задают загрузку из kernel.
 #
 # Использование: nand_install [--full|--system] [--dry-run] [--yes] [--force]
-# Сообщения печатаются по-английски (WC-006); комментарии — на языке проекта.
+# Сообщения печатаются по-английски; комментарии — на языке проекта.
 
-# Шаблон (BL-014): build_rootfs.sh подставляет значения scripts/*.env вместо
+# Шаблон: build_rootfs.sh подставляет значения scripts/*.env вместо
 # плейсхолдеров @ИМЯ@ при установке в образ (/usr/sbin/nand_install).
 
 set -eu
@@ -86,7 +86,7 @@ while [ $# -gt 0 ]; do
 		--yes)     YES=1 ;;
 		--force)   FORCE=1 ;;
 		-h|--help) usage; exit 0 ;;
-		*) echo "Unknown argument: $1" >&2; usage; exit 2 ;;
+		*) echo "Unknown argument: $1" >&2; usage; exit 2;;
 	esac
 	shift
 done
@@ -95,9 +95,9 @@ done
 
 # --- 1. Проверка источника загрузки ------------------------------------------
 case "$(cat /proc/cmdline)" in
-	*"root=${UBI_DEV}"*) die "system booted from NAND — writing would damage it; boot from the SD card" ;;
-	*"root=${SD_ROOT_DEV}"*) ;;
-	*) die "system is not booted from the SD card (/proc/cmdline has no root=${SD_ROOT_DEV})" ;;
+	*"root=${UBI_DEV}"*) die "system booted from NAND — writing would damage it; boot from the SD card";;
+	*"root=${SD_ROOT_DEV}"*);;
+	*) die "system is not booted from the SD card (/proc/cmdline has no root=${SD_ROOT_DEV})";;
 esac
 
 # --- 2. Разделы NAND ---------------------------------------------------------

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # storage_report.sh — суммарный объём артефактов Actions по репозиториям
-# владельца. Только чтение: показывает, чем занята общая квота аккаунта
-# (RT-004, RT-028, Q108). Запуск: bash scripts/storage_report.sh [владелец]
+# владельца. Только чтение: показывает, чем занята общая квота аккаунта.
+# Запуск: bash scripts/storage_report.sh [владелец]
 set -euo pipefail
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 owner="${1:-}"

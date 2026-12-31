@@ -1,16 +1,16 @@
 #!/bin/sh
-# clone_canon.sh — клонирует Канон закреплённой версии в .standards с повторами (SS-025, WF-024, WF-026).
+# clone_canon.sh — клонирует закреплённую версию набора проверок в .standards с повторами.
 # Запуск: scripts/clone_canon.sh [project_root]
 # Переменные окружения: STANDARDS_REPO и STANDARDS_REF (переменные репозитория),
-# TOKEN — необязательный секрет для приватного Канона.
-# Сообщения печатаются по-английски (WC-006); комментарии — на языке проекта.
+# TOKEN — необязательный секрет для приватного источника.
+# Сообщения печатаются по-английски; комментарии — на языке проекта.
 
 set -eu
 
 ROOT="${1:-.}"
 ref="${STANDARDS_REF:-}"
 if [ -z "$ref" ]; then
-  echo "ERROR: the Canon ref is empty (SS-025)" >&2
+  echo "ERROR: STANDARDS_REF is empty" >&2
   exit 1
 fi
 if [ -z "${STANDARDS_REPO:-}" ]; then
@@ -33,7 +33,7 @@ gh_retry() {
     fi
     cat "$err" >&2; rm -f "$err"
     if [ "$attempt" -ge 3 ]; then
-      echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+      echo "ERROR: gh failed after 3 attempts: $*" >&2
       return 1
     fi
     echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
@@ -42,4 +42,4 @@ gh_retry() {
 
 rm -rf "${ROOT%/}/.standards"
 gh_retry git clone --depth 1 --branch "$ref" "$url" "${ROOT%/}/.standards"
-echo "OK: Canon ${STANDARDS_REPO}@${ref} cloned"
+echo "OK: ${STANDARDS_REPO}@${ref} cloned"

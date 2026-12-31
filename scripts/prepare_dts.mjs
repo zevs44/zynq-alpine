@@ -5,13 +5,13 @@
  * Input:  DTS_SOURCE from scripts/dts.env (read-only reference)
  * Output: DTS_DTS_PATH from scripts/dts.env
  *
- * All names, nodes and replacements live in the env files (BL-014):
+ * All names, nodes and replacements live in the env files:
  * removed nodes, removed aliases, console/bootargs replacement and the
  * required/forbidden entries come from the data files, not from this code.
- * The data files are read in the order of the shared loader env.sh (BL-016):
+ * The data files are read in the order of the shared loader env.sh:
  * dts.env uses BUILD_DIR from project.env, so the order is not repeated here.
  *
- * Messages are printed in English (WC-006); comments stay in the project language.
+ * Messages are printed in English; comments stay in the project language.
  */
 
 import fs from "node:fs";
@@ -41,7 +41,7 @@ function readEnv(file, values) {
   return values;
 }
 
-/** Load every data file sourced by env.sh, in the loader's order (BL-016). */
+/** Load every data file sourced by env.sh, in the loader's order. */
 function loadEnv() {
   const values = {};
   const loader = fs.readFileSync(path.join(SCRIPTS_DIR, "env.sh"), "utf8");

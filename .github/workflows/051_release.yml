@@ -1,12 +1,12 @@
 name: 051 release
 run-name: 051 release · ${{ inputs.tag || github.ref_name }}
 
-# Публикация релиза Продукта (RL-001–RL-003, RT-012, RT-015, CS-006).
+# Публикация релиза Продукта.
 # Тег публикует, а не собирает: образ берётся из успешного прогона
 # 010 build того же коммита; коммит прогона сверяется с коммитом тега.
 # Заметки — раздел CHANGELOG.md; контрольная сумма, размер, номер прогона
-# и коммит подставляются скриптом scripts/release_notes.mjs (RN-004, RN-020).
-# Решение Q69 (вариант C): выпуск допускается без приёмки платы.
+# и коммит подставляются скриптом scripts/release_notes.mjs.
+# Решение владельца (вариант C): выпуск допускается без приёмки платы.
 
 on:
   workflow_dispatch:
@@ -70,7 +70,7 @@ jobs:
               fi
               cat "$err" >&2; rm -f "$err"
               if [ "$attempt" -ge 3 ]; then
-                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                echo "ERROR: gh failed after 3 attempts: $*" >&2
                 return 1
               fi
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
@@ -79,7 +79,7 @@ jobs:
           tag="${INPUT_TAG:-$GITHUB_REF_NAME}"
           case "$tag" in
             v[0-9]*.[0-9]*.[0-9]*) ;;
-            *) echo "ERROR: $tag is not a release version vX.Y.Z" >&2; exit 1 ;;
+            *) echo "ERROR: $tag is not a release version vX.Y.Z" >&2; exit 1;;
           esac
           gh_retry git fetch --tags --force origin "refs/tags/${tag}:refs/tags/${tag}"
           tag_sha="$(git rev-list -n 1 "$tag")"
@@ -107,21 +107,21 @@ jobs:
             exit 1
           fi
           if [ "$head_sha" != "$tag_sha" ]; then
-            # RL-010: заметки можно поправить после сборки отдельным коммитом.
+            # заметки можно поправить после сборки отдельным коммитом.
             diff_files="$(git diff --name-only "$head_sha" "$tag_sha")"
             unexpected=""
             while IFS= read -r changed; do
               [ -n "$changed" ] || continue
               case "$changed" in
                 CHANGELOG.md|release_notes.json|release_notes.md) ;;
-                *) unexpected="$unexpected $changed" ;;
+                *) unexpected="$unexpected $changed";;
               esac
             done <<< "$diff_files"
             if [ -n "$unexpected" ]; then
-              echo "ERROR: source run $source_run is $head_sha, tag $tag is $tag_sha; diff touches files outside notes:$unexpected (RL-001, RL-010)" >&2
+              echo "ERROR: source run $source_run is $head_sha, tag $tag is $tag_sha; diff touches files outside notes:$unexpected" >&2
               exit 1
             fi
-            echo "notes-only commit: publication allowed by RL-010 ($head_sha -> $tag_sha)"
+            echo "notes-only commit: publication allowed ($head_sha -> $tag_sha)"
           fi
           SCRIPT_DIR=scripts
           . scripts/env.sh
@@ -149,22 +149,22 @@ jobs:
               fi
               cat "$err" >&2; rm -f "$err"
               if [ "$attempt" -ge 3 ]; then
-                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                echo "ERROR: gh failed after 3 attempts: $*" >&2
                 return 1
               fi
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
             done
           }
-          # RL-004: существующий релиз без явного разрешения не перезаписывается.
+          # существующий релиз без явного разрешения не перезаписывается.
           if gh_retry gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "ERROR: release $TAG exists; RL-004 forbids rewriting without an owner decision" >&2
+            echo "ERROR: release $TAG exists; rewriting requires an owner decision" >&2
             exit 1
           fi
 
       - name: 1.4 verify tag signature
         run: |
           set -euo pipefail
-          # CS-018: подпись тега проверяется файлом allowed_signers.
+          # подпись тега проверяется файлом allowed_signers.
           git config gpg.ssh.allowedSignersFile .github/allowed_signers
           git tag -v "$TAG"
 
@@ -183,7 +183,7 @@ jobs:
               fi
               cat "$err" >&2; rm -f "$err"
               if [ "$attempt" -ge 3 ]; then
-                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                echo "ERROR: gh failed after 3 attempts: $*" >&2
                 return 1
               fi
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
@@ -222,7 +222,7 @@ jobs:
           set -euo pipefail
           img="$(find tmp/image -name '*.img.gz' -print -quit)"
           node scripts/release_notes.mjs . "$TAG" "$SOURCE_RUN" "$img" > tmp/release-notes.md
-          # RT-012: the release body carries the Source-Run line before publication.
+          # the release body carries the Source-Run line before publication.
           grep -q "^Source-Run: ${SOURCE_RUN}$" tmp/release-notes.md
           grep -c '' tmp/release-notes.md
 
@@ -241,7 +241,7 @@ jobs:
               fi
               cat "$err" >&2; rm -f "$err"
               if [ "$attempt" -ge 3 ]; then
-                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                echo "ERROR: gh failed after 3 attempts: $*" >&2
                 return 1
               fi
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
@@ -268,7 +268,7 @@ jobs:
               fi
               cat "$err" >&2; rm -f "$err"
               if [ "$attempt" -ge 3 ]; then
-                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                echo "ERROR: gh failed after 3 attempts: $*" >&2
                 return 1
               fi
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
@@ -295,7 +295,7 @@ jobs:
               fi
               cat "$err" >&2; rm -f "$err"
               if [ "$attempt" -ge 3 ]; then
-                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                echo "ERROR: gh failed after 3 attempts: $*" >&2
                 return 1
               fi
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))

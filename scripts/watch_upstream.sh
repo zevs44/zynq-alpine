@@ -6,7 +6,7 @@
 # Checks: пакет linux-lts в aports ветки Alpine <ветка>-stable и патчи
 #         Linux <major>.<minor>.y на kernel.org против пинов kernel.env.
 # Exit codes: 0 — пины актуальны, 10 — есть новая версия, 1 — ошибка.
-# Messages are printed in English (WC-006); comments stay in the project language.
+# Messages are printed in English; comments stay in the project language.
 
 set -eu
 
@@ -24,7 +24,7 @@ die() {
   exit 1
 }
 
-# kernel.env подключает env.sh (BL-016).
+# kernel.env подключает env.sh.
 alpine_pinned="$KERNEL_PACKAGE_VERSION"
 
 # Ветка aports того же выпуска Alpine задана в sources.env.

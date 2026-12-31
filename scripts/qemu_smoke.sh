@@ -1,5 +1,5 @@
 #!/bin/sh
-# qemu_smoke.sh — run the Alpine armv7 userspace under qemu-user (BL-001, BL-002).
+# qemu_smoke.sh — run the Alpine armv7 userspace under qemu-user.
 #
 # Usage: scripts/qemu_smoke.sh [project_root]
 # One input, one exit code: 0 — userspace starts, 1 — finding.
@@ -8,7 +8,7 @@
 # through qemu-arm-static in a chroot. It does not boot the kernel and does not
 # test the bootloader, NAND or Ethernet — those are checked on the board.
 #
-# Messages are printed in English (WC-006); comments stay in the project language.
+# Messages are printed in English; comments stay in the project language.
 
 set -eu
 
