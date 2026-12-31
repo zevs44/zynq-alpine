@@ -1,6 +1,6 @@
 # Сборка корня и SD-образа
 
-> Дата: 31.12.2026.
+> Дата: 01.01.2027.
 
 **Содержание**
 
@@ -166,9 +166,11 @@ NAND, FIT без initramfs, корень UBIFS в записи, сеть DHCP. �
 `sdcard-alpine-3.25.0-2b24b06-mainline-custom` (`run_diag.sh` и `nand_install.sh`
 рендерятся `build_rootfs.sh` из шаблонов), #53018915820 (31.12.2026) —
 `sdcard-alpine-3.25.0-a40347b-mainline-custom` (`prepare_dts.mjs` читает env-файлы
-в порядке `env.sh`); SD-образ и qemu smoke прошли.
+в порядке `env.sh`), #53036052150 (01.01.2027) —
+`sdcard-alpine-3.25.0-6075138-mainline-custom` (Компонент `kernel-custom-d3a7009`);
+SD-образ и qemu smoke прошли.
 Не проверено: загрузка образов `7e24759` (выпуск), `247ca4a`, `f60b9b4`,
-`705fa5b`, `2b24b06` и `a40347b` на плате, включая `pseudofs`, `need modules root`,
+`705fa5b`, `2b24b06`, `a40347b` и `6075138` на плате, включая `pseudofs`, `need modules root`,
 `openssh-client` и генерируемые скрипты платы; причина отказа
 `apk update` на NAND-загрузке — вывод будет виден в консоли при следующем
 запуске диагностики; поведение при пустом разделе `fpga`.
