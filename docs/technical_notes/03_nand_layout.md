@@ -39,7 +39,7 @@
 | `fpga` | mtd2 | `0x300000` | 4 Мб | не пишется, не стирается |
 | `uboot_env` | mtd3 | `0x700000` | 512 Кб | не пишется (окружение не хранится) |
 | `kernel` | mtd4 | `0x780000` | 10 Мб | `fit.nand.itb` без initramfs |
-| `rootfs` | mtd5 | `0x1180000` | 238 Мб | `ubiformat`, том `rootfs`, образ UBIFS |
+| `rootfs` | mtd5 | `0x1180000` | 238,5 Мб | `ubiformat`, том `rootfs`, образ UBIFS |
 
 Размеры разделов и их порядок задаёт DTS платы
 (`sources_ro/dts/zynq-s9.dts`); установщик берёт имена из
