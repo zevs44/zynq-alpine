@@ -77,40 +77,9 @@ jobs:
           set -euo pipefail
           SCRIPT_DIR=scripts
           . scripts/env.sh
-          sudo apt-get update -qq
           # BL-030: the emulator version is pinned exactly; the probe runs
           # before the checks and prints the runner OS and package version.
-          version="${QEMU_SYSTEM_ARM_VERSION}"
-          if ! sudo apt-get install -y -qq "qemu-system-arm=${version}"; then
-            echo "ERROR: qemu-system-arm ${version} is not available" >&2
-            apt-cache madison qemu-system-arm >&2 || true
-            exit 1
-          fi
-          # shellcheck disable=SC1091
-          . /etc/os-release
-          installed="$(dpkg-query -W -f='${Version}' qemu-system-arm 2>/dev/null || true)"
-          echo "OK: runner ${PRETTY_NAME:-unknown}, qemu-system-arm package ${installed}"
-          if ! out="$(qemu-system-arm --version 2>&1)"; then
-            echo "ERROR: qemu-system-arm ${version} probe failed: ${out}" >&2
-            exit 1
-          fi
-          printf '%s\n' "${out}"
-          case "${out}" in
-            *"version ${QEMU_EXPECTED_VERSION}"*) ;;
-            *)
-              echo "ERROR: qemu-system-arm ${version} probe failed: unexpected version: ${out}" >&2
-              exit 1
-              ;;
-          esac
-          if [ ! -f scripts/tooling.env ]; then
-            echo "ERROR: qemu-system-arm ${version} probe failed: host file is not visible" >&2
-            exit 1
-          fi
-          if ! qemu-system-arm -M help 2>/dev/null | grep -q "${QEMU_SYSTEM_ARM_MACHINE}"; then
-            echo "ERROR: qemu-system-arm ${version} probe failed: ${QEMU_SYSTEM_ARM_MACHINE} machine is missing" >&2
-            exit 1
-          fi
-          echo "OK: qemu-system-arm ${version} probe passed"
+          sh scripts/qemu_probe.sh "${QEMU_SYSTEM_ARM_PACKAGE}"
 
       - name: 1.4 qemu smoke
         run: |

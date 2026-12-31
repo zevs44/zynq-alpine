@@ -17,7 +17,7 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 . "$SCRIPT_DIR/env.sh"
 
 ROOT="${1:-.}"
-WORK="$ROOT/tmp/qemu"
+WORK="$ROOT/${TMP_DIR}/qemu"
 LOG="$ROOT/${QEMU_SMOKE_LOG}"
 MINIROOTFS="$ROOT/${ALPINE_SOURCES_DIR}/${ALPINE_MINIROOTFS}"
 BUILT_ROOTFS="$ROOT/${ROOTFS_DIR}"

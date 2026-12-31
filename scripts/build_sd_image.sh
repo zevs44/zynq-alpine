@@ -20,7 +20,7 @@ FIT="$ROOT/${FIT_PATH}"
 FIT_NAND="$ROOT/${FIT_NAND_PATH}"
 ROOTFS="$ROOT/${ROOTFS_DIR}"
 IMG="$ROOT/${SD_IMAGE_PATH}"
-TMP="$ROOT/tmp/image-build"
+TMP="$ROOT/${TMP_DIR}/image-build"
 FAT_IMG="$TMP/fat.img"
 ROOT_IMG="$TMP/root.img"
 
