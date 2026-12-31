@@ -8,6 +8,10 @@ run-name: 272 watch upstream · daily
 # workflow_dispatch. Найденное обновление — Issue и сводка прогона; при
 # совпадении версий открытый Issue закрывается (код 0 и 10); падение и
 # пропуск запуска по расписанию сообщаются (RT-014). Вызовы gh — gh_retry (WF-026).
+# Расширение проекта (решение владельца 31.12.2026, §8 состояния, до вердикта
+# Canon #698): в прогоне, открывшем Issue, публичный репозиторий обновляет
+# пины kernel.env/sources.env, запускает 080 (ядро) и 010 (образ) и закрывает
+# Issue при успехе; одна попытка на обновление.
 
 on:
   schedule:
@@ -15,8 +19,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  actions: read
-  contents: read
+  actions: write
+  contents: write
   issues: write
 
 concurrency:
@@ -26,12 +30,17 @@ concurrency:
 jobs:
   check:
     runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
-    timeout-minutes: 10
+    # Ядро 080 — до 240 мин, образ 010 — до 15 мин (решение владельца: цепочка 080 → 010).
+    timeout-minutes: 300
+    env:
+      BUILD_KERNEL_WORKFLOW: 080_component_kernel.yml
+      BUILD_PRODUCT_WORKFLOW: 010_build.yml
     steps:
       - name: 1.1 checkout
         uses: actions/checkout@v7
 
       - name: 2.1 watch upstream
+        id: watch
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -53,7 +62,8 @@ jobs:
               echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
             done
           }
-          mkdir -p tmp
+          mkdir -p tmp tmp/auto
+          : > tmp/auto/issues.txt
           code=0
           sh scripts/watch_upstream.sh . > tmp/watch-upstream.txt || code=$?
           {
@@ -128,8 +138,13 @@ jobs:
                     echo "### ${title}"
                     echo "$body"
                   } >> "$GITHUB_STEP_SUMMARY"
-                  gh_retry gh issue create --title "$title" --body "$body" --label "kind:task" --label "kind:update" --type Task \
-                    || echo "WARN: issue create failed; see summary for ${title}" >&2
+                  if issue_url="$(gh_retry gh issue create --title "$title" --body "$body" --label "kind:task" --label "kind:update" --type Task)"; then
+                    issue_number="${issue_url##*/}"
+                    echo "$issue_number" >> tmp/auto/issues.txt
+                    echo "created issue #${issue_number}"
+                  else
+                    echo "WARN: issue create failed; see summary for ${title}" >&2
+                  fi
                 fi
                 created=$((created + 1))
               done < <(grep '^UPDATE_OBJECT: ' tmp/watch-upstream.txt | sed 's/^UPDATE_OBJECT: //')
@@ -137,11 +152,258 @@ jobs:
                 echo "ERROR: update detected but no UPDATE_OBJECT lines found" >&2
                 exit 1
               fi
+              if [ -s tmp/auto/issues.txt ]; then
+                echo "found=true" >> "$GITHUB_OUTPUT"
+                echo "new_issue=true" >> "$GITHUB_OUTPUT"
+              fi
               ;;
             *)
               exit "$code"
               ;;
           esac
+
+      - name: 2.2 update kernel pins
+        id: pins
+        if: steps.watch.outputs.found == 'true' && steps.watch.outputs.new_issue == 'true' && github.event.repository.private == false
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh_retry() {
+            attempt=1
+            while [ "$attempt" -le 3 ]; do
+              err="$(mktemp)"
+              if "$@" 2>"$err"; then rm -f "$err"; return 0; fi
+              if ! grep -Eq "no route to host|Could not resolve host|Couldn't connect|Connection (refused|reset)|timed out|Temporary failure in name resolution|HTTP 5[0-9][0-9]|HTTP 429|rate limit" "$err"; then
+                cat "$err" >&2; rm -f "$err"; return 1
+              fi
+              cat "$err" >&2; rm -f "$err"
+              if [ "$attempt" -ge 3 ]; then
+                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                return 1
+              fi
+              echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
+            done
+          }
+          comment_created() {
+            [ -s tmp/auto/issues.txt ] || return 0
+            while read -r issue; do
+              [ -n "$issue" ] || continue
+              gh_retry gh issue comment "$issue" --body "$1" || echo "WARN: comment failed for #${issue}" >&2
+            done < tmp/auto/issues.txt
+          }
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
+          # Новые версии из вывода сверки (2.1): пакет aports и патч kernel.org.
+          aports_new="$(grep "^UPDATE_OBJECT: upstream|${KERNEL_PACKAGE}|" tmp/watch-upstream.txt | cut -d'|' -f4 || true)"
+          kernel_new="$(grep "^UPDATE_OBJECT: upstream|linux-${KERNEL_SOURCE_SERIES}.y|" tmp/watch-upstream.txt | cut -d'|' -f4 || true)"
+          [ -n "$aports_new" ] || aports_new="$KERNEL_PACKAGE_VERSION"
+          [ -n "$kernel_new" ] || kernel_new="$KERNEL_SOURCE_VERSION"
+          # Пины обновляются в пределах закреплённой ветки x.y (BL-031).
+          aports_ver="${aports_new%-r*}"
+          new_ver="$(printf '%s\n%s\n' "$aports_ver" "$kernel_new" | sort -V | tail -n 1)"
+          case "$new_ver" in
+            "${KERNEL_SOURCE_SERIES}."*) ;;
+            *)
+              echo "SKIP: kernel series changed (${KERNEL_SOURCE_SERIES} -> ${new_ver}); pins are updated manually"
+              comment_created "Обновление linux-lts ${new_ver} относится к другой ветке ядра (${KERNEL_SOURCE_SERIES}); автоматическое обновление пинов не выполняется, пины обновляются вручную."
+              exit 0
+              ;;
+          esac
+          branch_apkbuild="tmp/auto/APKBUILD"
+          curl -fsSL --retry 3 -o "$branch_apkbuild" "${ALPINE_APORTS_REPO}/${ALPINE_APORTS_BRANCH}/main/${KERNEL_PACKAGE}/APKBUILD"
+          aports_pkgver="$(sed -n 's/^pkgver=//p' "$branch_apkbuild" | head -n 1)"
+          aports_pkgrel="$(sed -n 's/^pkgrel=//p' "$branch_apkbuild" | head -n 1)"
+          [ -n "$aports_pkgver" ] || { echo "ERROR: pkgver not found in aports APKBUILD" >&2; exit 1; }
+          sums() { awk -v name="$1" '$2 == name { print $1; exit }' "$branch_apkbuild"; }
+          config_sha="$(sums "$KERNEL_CONFIG_FILE")"
+          [ -n "$config_sha" ] || { echo "ERROR: sha512 of ${KERNEL_CONFIG_FILE} not found in APKBUILD" >&2; exit 1; }
+          if [ "$new_ver" = "$aports_pkgver" ]; then
+            # Патч и конфигурация новой версии уже в sha512sums APKBUILD.
+            patch_sha="$(sums "patch-${new_ver}.patch.xz")"
+            pkgrel="$aports_pkgrel"
+          else
+            # Патч kernel.org новее пакета aports: сумма считается по скачанному патчу.
+            curl -fsSL --retry 3 -o tmp/auto/patch.xz "${KERNEL_ORG_MIRROR}/v${KERNEL_SOURCE_MAJOR}.x/patch-${new_ver}.xz"
+            patch_sha="$(sha512sum tmp/auto/patch.xz | cut -d' ' -f1)"
+            pkgrel="0"
+          fi
+          [ -n "$patch_sha" ] || { echo "ERROR: sha512 of patch-${new_ver} not found" >&2; exit 1; }
+          # Коммит aports последнего изменения APKBUILD — неизменяемый адрес конфигурации (BL-031).
+          aports_commit="$(gh_retry gh api "repos/alpinelinux/aports/commits?sha=${ALPINE_APORTS_BRANCH}&path=main/${KERNEL_PACKAGE}/APKBUILD&per_page=1" --jq '.[0].sha')"
+          [ -n "$aports_commit" ] || { echo "ERROR: aports commit not found" >&2; exit 1; }
+          gh_retry git fetch origin main
+          git checkout -B main origin/main
+          sed -i -E \
+            -e "s|^KERNEL_SOURCE_VERSION=.*|KERNEL_SOURCE_VERSION=\"${new_ver}\"|" \
+            -e "s|^KERNEL_PACKAGE_REVISION=.*|KERNEL_PACKAGE_REVISION=\"${pkgrel}\"|" \
+            -e "s|^KERNEL_PATCH_SHA512=.*|KERNEL_PATCH_SHA512=\"${patch_sha}\"|" \
+            -e "s|^KERNEL_CONFIG_SHA512=.*|KERNEL_CONFIG_SHA512=\"${config_sha}\"|" \
+            scripts/kernel.env
+          sed -i -E "s|^ALPINE_APORTS_COMMIT=.*|ALPINE_APORTS_COMMIT=\"${aports_commit}\"|" scripts/sources.env
+          git config user.name "$GIT_USER_NAME"
+          git config user.email "$GIT_USER_EMAIL"
+          git add scripts/kernel.env scripts/sources.env
+          if git diff --cached --quiet; then
+            echo "pins are already at linux-lts ${new_ver}-r${pkgrel}; nothing to commit"
+          else
+            git commit -m "Bump kernel pins to linux-lts ${new_ver}-r${pkgrel}"
+            gh_retry git push origin main
+            echo "pinned linux-lts ${new_ver}-r${pkgrel}, aports ${aports_commit}"
+          fi
+          echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "version=${new_ver}-r${pkgrel}" >> "$GITHUB_OUTPUT"
+
+      - name: 2.3 trigger build chain
+        id: chain
+        if: steps.pins.outputs.commit_sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PINS_VERSION: ${{ steps.pins.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh_retry() {
+            attempt=1
+            while [ "$attempt" -le 3 ]; do
+              err="$(mktemp)"
+              if "$@" 2>"$err"; then rm -f "$err"; return 0; fi
+              if ! grep -Eq "no route to host|Could not resolve host|Couldn't connect|Connection (refused|reset)|timed out|Temporary failure in name resolution|HTTP 5[0-9][0-9]|HTTP 429|rate limit" "$err"; then
+                cat "$err" >&2; rm -f "$err"; return 1
+              fi
+              cat "$err" >&2; rm -f "$err"
+              if [ "$attempt" -ge 3 ]; then
+                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                return 1
+              fi
+              echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
+            done
+          }
+          SCRIPT_DIR=scripts
+          . scripts/env.sh
+          variant="$KERNEL_VARIANT_DEFAULT"
+          echo "dispatching ${BUILD_KERNEL_WORKFLOW} for linux-lts ${PINS_VERSION}"
+          gh_retry gh workflow run "$BUILD_KERNEL_WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref main -f "variant=${variant}"
+          run_kernel=""
+          for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            run_kernel="$(gh_retry gh run list --workflow "$BUILD_KERNEL_WORKFLOW" --event workflow_dispatch \
+              --branch main --limit 1 --json databaseId -q '.[0].databaseId // empty')"
+            [ -n "$run_kernel" ] && break
+            sleep 5
+          done
+          if [ -z "$run_kernel" ]; then
+            echo "ERROR: the dispatched kernel build did not appear" >&2
+            exit 1
+          fi
+          echo "run_kernel=${run_kernel}" >> "$GITHUB_OUTPUT"
+          kernel_sha="$(gh_retry gh run view "$run_kernel" --repo "$GITHUB_REPOSITORY" --json headSha --jq '.headSha')"
+          sha7="${kernel_sha:0:7}"
+          tag="kernel-${variant}-${sha7}"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "kernel build started: ${run_kernel} (commit ${sha7}, tag ${tag})"
+          gh_retry gh run watch "$run_kernel" --repo "$GITHUB_REPOSITORY" --exit-status --interval 60
+          gh_retry gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null
+          echo "dispatching ${BUILD_PRODUCT_WORKFLOW} with ${tag}"
+          gh_retry gh workflow run "$BUILD_PRODUCT_WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref main -f "kernel_tag=${tag}"
+          run_product=""
+          for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            run_product="$(gh_retry gh run list --workflow "$BUILD_PRODUCT_WORKFLOW" --event workflow_dispatch \
+              --branch main --limit 1 --json databaseId -q '.[0].databaseId // empty')"
+            [ -n "$run_product" ] && break
+            sleep 5
+          done
+          if [ -z "$run_product" ]; then
+            echo "ERROR: the dispatched product build did not appear" >&2
+            exit 1
+          fi
+          echo "run_product=${run_product}" >> "$GITHUB_OUTPUT"
+          echo "product build started: ${run_product}"
+          gh_retry gh run watch "$run_product" --repo "$GITHUB_REPOSITORY" --exit-status --interval 30
+          echo "build chain succeeded: ${run_kernel} -> ${run_product} (${tag})"
+
+      - name: 2.4 close update issue
+        if: steps.chain.outputs.run_product != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PINS_VERSION: ${{ steps.pins.outputs.version }}
+          RUN_KERNEL: ${{ steps.chain.outputs.run_kernel }}
+          RUN_PRODUCT: ${{ steps.chain.outputs.run_product }}
+          KERNEL_TAG: ${{ steps.chain.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh_retry() {
+            attempt=1
+            while [ "$attempt" -le 3 ]; do
+              err="$(mktemp)"
+              if "$@" 2>"$err"; then rm -f "$err"; return 0; fi
+              if ! grep -Eq "no route to host|Could not resolve host|Couldn't connect|Connection (refused|reset)|timed out|Temporary failure in name resolution|HTTP 5[0-9][0-9]|HTTP 429|rate limit" "$err"; then
+                cat "$err" >&2; rm -f "$err"; return 1
+              fi
+              cat "$err" >&2; rm -f "$err"
+              if [ "$attempt" -ge 3 ]; then
+                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                return 1
+              fi
+              echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
+            done
+          }
+          if [ ! -s tmp/auto/issues.txt ]; then
+            echo "no created issues to close"
+            exit 0
+          fi
+          url_base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs"
+          body="Обновление применено автоматически: linux-lts ${PINS_VERSION}, Компонент \`${KERNEL_TAG}\` (${url_base}/${RUN_KERNEL}), образ 010 (${url_base}/${RUN_PRODUCT}). Приёмка на реальной плате не выполнялась; закрыто автоматически (RT-035, решение владельца)."
+          while read -r issue; do
+            [ -n "$issue" ] || continue
+            gh_retry gh issue close "$issue" --reason completed --comment "$body"
+            echo "issue #${issue} closed"
+          done < tmp/auto/issues.txt
+
+      - name: 2.5 comment build failure
+        if: failure() && steps.watch.outputs.new_issue == 'true' && github.event.repository.private == false && steps.pins.outcome != 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_KERNEL: ${{ steps.chain.outputs.run_kernel }}
+          RUN_PRODUCT: ${{ steps.chain.outputs.run_product }}
+        run: |
+          set -euo pipefail
+          gh_retry() {
+            attempt=1
+            while [ "$attempt" -le 3 ]; do
+              err="$(mktemp)"
+              if "$@" 2>"$err"; then rm -f "$err"; return 0; fi
+              if ! grep -Eq "no route to host|Could not resolve host|Couldn't connect|Connection (refused|reset)|timed out|Temporary failure in name resolution|HTTP 5[0-9][0-9]|HTTP 429|rate limit" "$err"; then
+                cat "$err" >&2; rm -f "$err"; return 1
+              fi
+              cat "$err" >&2; rm -f "$err"
+              if [ "$attempt" -ge 3 ]; then
+                echo "ERROR: gh failed after 3 attempts (WF-026): $*" >&2
+                return 1
+              fi
+              echo "retry $attempt/3" >&2; sleep 2; attempt=$(( attempt + 1 ))
+            done
+          }
+          if [ ! -s tmp/auto/issues.txt ]; then
+            echo "no created issues to comment"
+            exit 0
+          fi
+          url_base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs"
+          reason="обновление пинов или запуск сборки завершились ошибкой"
+          if [ -n "${RUN_PRODUCT:-}" ]; then
+            conclusion="$(gh_retry gh run view "$RUN_PRODUCT" --repo "$GITHUB_REPOSITORY" --json conclusion --jq '.conclusion // "unknown"' || true)"
+            reason="сборка образа 010 (${url_base}/${RUN_PRODUCT}) — ${conclusion:-unknown}"
+          elif [ -n "${RUN_KERNEL:-}" ]; then
+            conclusion="$(gh_retry gh run view "$RUN_KERNEL" --repo "$GITHUB_REPOSITORY" --json conclusion --jq '.conclusion // "unknown"' || true)"
+            reason="сборка ядра 080 (${url_base}/${RUN_KERNEL}) — ${conclusion:-unknown}"
+          fi
+          body="Автоматическое обновление не применено: ${reason}. Issue остаётся открытым; повторная автоматическая сборка не выполняется (решение владельца, одна попытка)."
+          while read -r issue; do
+            [ -n "$issue" ] || continue
+            gh_retry gh issue comment "$issue" --body "$body" || echo "WARN: comment failed for #${issue}" >&2
+          done < tmp/auto/issues.txt
 
       - name: 9.1 report failure
         if: failure()
